@@ -41,6 +41,7 @@ data/recordings/
 ml/checkpoints/
 ml/runs/
 deployments/*.local.json
+deployments/transactions.local.md
 .pnpm-store/
 next-env.d.ts
 apps/web/AGENTS.md

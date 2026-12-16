@@ -17,6 +17,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { authorizeTestnet, type NeuralSigner } from "./index.ts";
+import { testnetJournal } from "./journal.mjs";
 
 const network = Networks.TESTNET;
 const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 30000 });
@@ -31,6 +32,7 @@ let stage = "startup";
 let heartbeatTime = 0;
 const includeExpiry = process.argv.includes("--expiry");
 const eeg = process.argv.includes("--eeg");
+const journal = testnetJournal(eeg ? "replay" : "synthetic", sender);
 
 function ensure(pass: unknown, reason: string): asserts pass {
   if (!pass) throw new SmokeError(reason);
@@ -50,8 +52,7 @@ async function draft(op: xdr.Operation) {
 async function simulate(op: xdr.Operation, mode: "record" | "enforce") {
   const tx = await draft(op);
   const sim = await server.simulateTransaction(tx, undefined, mode, true);
-  if (rpc.Api.isSimulationError(sim))
-    throw new SmokeError(`Simulation rejected: ${sim.error.slice(0, 300)}`);
+  if (rpc.Api.isSimulationError(sim)) throw new SmokeError("Simulation rejected");
   ensure(sim.result, "Missing simulation result");
   return { tx, sim, invocation: sim.result };
 }
@@ -76,18 +77,21 @@ async function submit(label: string, op: xdr.Operation, control?: xdr.Operation)
     }
     const post = await server.simulateTransaction(tx, undefined, "enforce", true);
     ensure(rpc.Api.isSimulationError(post), "Expired heartbeat still passed simulation");
-    console.log("Expired simulation", post.error.slice(0, 250));
+    console.log("Expired simulation rejected");
   }
   prepared.sign(payer);
   const hash = Buffer.from(prepared.hash()).toString("hex");
   stage = `${label} submission`;
+  journal.prepared(label, hash);
   const sent = await server.sendTransaction(prepared);
+  journal.submitted(label, hash, sent);
   ensure(
     sent.hash === hash && ["PENDING", "DUPLICATE"].includes(sent.status),
-    `Refused by RPC: ${sent.status}`,
+    "Submission not accepted by RPC",
   );
   stage = `${label} confirmation`;
   const result = await server.pollTransaction(hash, { attempts: 25, sleepStrategy: () => 2000 });
+  journal.confirmed(label, hash, result);
   ensure(result.status !== "NOT_FOUND", "No inclusion confirmed");
   console.log(label, result.status, hash);
   ensure(
@@ -132,10 +136,14 @@ async function main() {
     );
   }
   stage = "Friendbot";
-  const funding = await fetch(`https://friendbot.stellar.org/?addr=${sender}`, {
-    signal: AbortSignal.timeout(45000),
-    redirect: "error",
-  });
+  const funding = await journal.friendbot(
+    () =>
+      fetch(`https://friendbot.stellar.org/?addr=${sender}`, {
+        signal: AbortSignal.timeout(45000),
+        redirect: "error",
+      }),
+    (hash) => server.getTransaction(hash),
+  );
   ensure(funding.ok, `Friendbot returned ${funding.status}`);
   stage = "ephemeral signing key";
   const args = eeg ? ["scripts/eeg_signer.py", sender] : ["scripts/testnet_signer.py"];
@@ -306,9 +314,6 @@ async function main() {
   }
 }
 main().catch((error) => {
-  console.error(
-    stage,
-    error instanceof SmokeError ? error.message : (error?.cause?.code ?? error?.name),
-  );
+  console.error(stage, error instanceof SmokeError ? error.message : "Testnet run stopped");
   process.exitCode = 1;
 });

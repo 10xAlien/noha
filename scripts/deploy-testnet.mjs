@@ -2,6 +2,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { testnetJournal } from "../packages/sdk/src/journal.mjs";
 
 const requireSdk = createRequire(new URL("../packages/sdk/package.json", import.meta.url));
 const { Address, Keypair, Networks, Operation, TransactionBuilder, rpc } =
@@ -21,15 +22,21 @@ const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 class DeploymentError extends Error {}
 let stage = "reading deployment inputs";
 let payer;
+let journal;
 
 async function loadPayer() {
   if (payer) return payer;
   stage = "funding a new testnet account with Friendbot";
   payer = Keypair.random();
-  const response = await fetch(`https://friendbot.stellar.org/?addr=${payer.publicKey()}`, {
-    signal: AbortSignal.timeout(45_000),
-    redirect: "error",
-  });
+  journal = testnetJournal("deploy", payer.publicKey());
+  const response = await journal.friendbot(
+    () =>
+      fetch(`https://friendbot.stellar.org/?addr=${payer.publicKey()}`, {
+        signal: AbortSignal.timeout(45_000),
+        redirect: "error",
+      }),
+    (hash) => server.getTransaction(hash),
+  );
   if (!response.ok) throw new DeploymentError(`Friendbot returned HTTP ${response.status}`);
   console.log("Funded testnet deployer", payer.publicKey());
   return payer;
@@ -48,12 +55,15 @@ async function submit(label, operation) {
   stage = `submitting ${label}`;
   const hash = Buffer.from(tx.hash()).toString("hex");
   console.log(label, hash);
+  journal.prepared(label, hash);
   const sent = await server.sendTransaction(tx);
+  journal.submitted(label, hash, sent);
   if (sent.hash !== hash || !["PENDING", "DUPLICATE"].includes(sent.status)) {
     throw new DeploymentError(`RPC did not accept transaction ${hash}`);
   }
   stage = `checking ${hash}`;
   const result = await server.pollTransaction(hash, { attempts: 20, sleepStrategy: () => 2000 });
+  journal.confirmed(label, hash, result);
   if (result.status !== "SUCCESS") throw new DeploymentError(`No confirmed success for ${hash}`);
   return { hash, value: result.returnValue, deployer: signer.publicKey() };
 }
