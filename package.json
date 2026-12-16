@@ -9,7 +9,7 @@
     "demo": "make demo",
     "check": "make check",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit && pnpm --filter web typecheck",
+    "typecheck": "tsc --noEmit && corepack pnpm --filter web typecheck",
     "test": "vitest run packages",
     "protocol": "node scripts/protocol.mjs"
   },
