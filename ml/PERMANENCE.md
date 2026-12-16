@@ -38,3 +38,30 @@ The [machine-readable report](metrics/permanence.json) keeps the experiments sep
 | 60 s | 18.75% | 3.75% | 43.75% | 18.33% | 1.21% | 63.33% |
 
 The fixed 20-second test accepted 21 of 720 impostor comparisons and rejected 29 of 48 genuine probes. Conditional on the gallery and calibrated cutoff, 1,000 probe-subject bootstrap draws gave 95% percentile intervals of 12.36–31.25% EER, 0.97–5.14% FAR and 39.58–79.22% FRR. Small samples, session artifacts and reuse of the cohort limit interpretation. No result here measures headset liveness or validates recovery of a signing key.
+
+## Offline signature recovery
+
+**No genuine probe recovered a signature in this run.** Despite fewer matcher false accepts, the cross-month model failed to unlock any signer. A system that rejects every attempt cannot establish useful authentication performance.
+
+The [new report](metrics/visit_recovery.json) covers participants 45–60. We fit the 90-dimensional VisitMetric on 01–32 and selected the original duration-specific cutoffs on 33–44 using the same fixed protocol as above. We then ran the unchanged [recovery procedure](RECOVERY.md). For comparison, the first two rows below reproduce the [earlier run](metrics/recovery.json) with the 16-dimensional PhysioNet model and its original cutoffs, on the same cross-month recordings.
+
+| Encoder | Comparison | Matcher passed | Verified signature | Both passed |
+| --- | --- | ---: | ---: | ---: |
+| PhysioNet transfer | Same person | 17/45 | 25/45 | 17/45 |
+| PhysioNet transfer | Different people | 80/675 | 239/675 | 80/675 |
+| VisitMetric | Same person | 14/45 | 0/45 | 0/45 |
+| VisitMetric | Different people | 8/675 | 0/675 | 0/675 |
+
+In both runs 15 of 16 participants enrolled, with one quality failure. Each enrolled signer was tested against three disjoint 20-second probes from each participant, including the person who failed enrollment. The matcher checks signal quality, three overlapping 12-second scores and the complete 20-second score. These additional checks and the smaller gallery explain why matcher counts differ from the single-score experiment above.
+
+All 48 probes yielded embeddings, each tested against 15 enrolled signers for 720 comparisons. The evaluator tried signing a disposable digest even when matching failed, supplying the correct local device key and checking any resulting signer commitment and signature. A separate synthetic test confirms that the adapter can sign with identical repeated input. No live challenges, accounts or ledger transactions were involved.
+
+The original verification model, thresholds and gate remain unchanged. No retries or outcome-based adjustments were made. Each run uses fresh random keys and a separate random projection per enrolled signer. Results can vary with those projections. This comparison changes the feature space and calibration together, and it cannot isolate a cause for the failed recoveries. Trials share people, templates and enrollment conditions.
+
+Run from the repository root after setup. The [evaluator](eval/visit_recovery.py) replaces only the new aggregate report. It retains no credentials or individual outcomes.
+
+```sh
+export PYTHONPATH=services/neuro:. NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+.venv/bin/python -m pytest -q ml/eval/test_visit_recovery.py
+.venv/bin/python -m ml.eval.visit_recovery
+```

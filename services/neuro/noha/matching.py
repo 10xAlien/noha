@@ -1,16 +1,26 @@
 """Local operating point for one 60 s enrollment and disjoint 20 s attempts."""
 
+from typing import Protocol
+
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
 from .encoder import SAMPLE_RATE as HZ
-from .encoder import Encoder, Matrix
+from .encoder import Matrix
 
 ENROLL = 60
 PROBE = 20
 HOP = 2
 # These correlated windows are one decision, never three independent trials.
 CHECKS = (16, 18, PROBE)
+
+
+class MatchingModel(Protocol):
+    """A unit embedding and a calibrated threshold for each supported decision duration."""
+
+    def embed(self, samples: Matrix) -> Matrix: ...
+
+    def threshold(self, seconds: int) -> float: ...
 
 
 def usable(samples: Matrix) -> bool:
@@ -33,7 +43,7 @@ def usable(samples: Matrix) -> bool:
     )
 
 
-def step(model: Encoder, template: Matrix, probe: Matrix) -> bool:
+def step(model: MatchingModel, template: Matrix, probe: Matrix) -> bool:
     """Gate the latest 12 s, then also require the entire 20 s at the final hop."""
     if probe.shape[1] not in (n * HZ for n in CHECKS) or not usable(probe):
         return False
@@ -47,7 +57,7 @@ def step(model: Encoder, template: Matrix, probe: Matrix) -> bool:
         return False
 
 
-def matches(model: Encoder, template: Matrix, probe: Matrix) -> bool:
+def matches(model: MatchingModel, template: Matrix, probe: Matrix) -> bool:
     """Reproduce the streaming decision on a complete probe for offline evaluation."""
     return probe.shape == (4, PROBE * HZ) and all(
         step(model, template, probe[:, : n * HZ]) for n in CHECKS

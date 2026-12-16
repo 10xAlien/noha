@@ -9,7 +9,7 @@ from secrets import token_bytes
 import numpy as np
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
 from noha.encoder import MODEL, SAMPLE_RATE, Encoder, Matrix
-from noha.matching import ENROLL, PROBE, matches, usable
+from noha.matching import ENROLL, PROBE, MatchingModel, matches, usable
 from noha.vault.gate import Credential, UnlockError
 from noha.vault.signing import CONTEXT
 
@@ -71,7 +71,7 @@ def _recover(credential: Credential, key: bytes, embedding: Matrix) -> bool:
     return True
 
 
-def evaluate(model: Encoder, recordings: Matrix) -> dict[str, float]:
+def evaluate(model: MatchingModel, recordings: Matrix) -> dict[str, float]:
     """Enroll once, then compare every disjoint probe against each available credential."""
     if recordings.shape[1:] != (2, 4, ENROLL * SAMPLE_RATE) or len(recordings) < 2:
         raise ValueError("Expected at least two complete pairs of one-minute recordings")
