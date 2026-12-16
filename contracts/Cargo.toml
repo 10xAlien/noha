@@ -1,5 +1,10 @@
 [workspace]
-members = ["mldsa-verifier", "presence-policy"]
+members = [
+    "mldsa-verifier",
+    "presence-policy",
+    "noha-account",
+    "noha-account/spend-limit-policy",
+]
 resolver = "2"
 
 [workspace.dependencies]

@@ -22,3 +22,9 @@ jobs:
       - run: make build
       - run: corepack pnpm exec playwright install --with-deps chromium
       - run: make e2e
+      - name: Build Wasm and verify the account in a local host
+        run: |
+          curl -fLsS --retry 3 -o "$RUNNER_TEMP/stellar-cli.tgz" https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+          echo "48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f  $RUNNER_TEMP/stellar-cli.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/stellar-cli.tgz" -C "$RUNNER_TEMP" stellar
+          make contracts STELLAR="$RUNNER_TEMP/stellar"

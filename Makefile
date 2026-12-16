@@ -66,3 +66,18 @@ eval:
 check test: check-sdk
 check-sdk:
 	$(PNPM) test
+
+STELLAR ?= stellar
+.PHONY: check-rust test-rust contracts
+check: check-rust
+test: test-rust
+check-rust: test-rust
+	cd contracts && cargo fmt --all -- --check
+	cd contracts && cargo clippy --workspace --all-targets --locked -- -D warnings
+
+test-rust:
+	cd contracts && cargo test --workspace --locked
+
+contracts:
+	cd contracts && "$(STELLAR)" contract build --locked
+	cd contracts && cargo test --locked -p noha-account -- --ignored
