@@ -40,3 +40,7 @@ Each cell lists **EER / FAR / FRR** as percentages. Counts are comparisons, with
 On 20-second probes the refit accepted 12 of 720 impostor comparisons and rejected 43 of 48 genuine attempts. Its 95% percentile bootstrap ranges were 18.75–39.58% EER, 0.14–3.20% FAR and 77.08–97.92% FRR. The report uses 1,000 resamples of entire probe participants, conditional on the enrolled templates and fixed thresholds. It does not account for uncertainty in training or calibration.
 
 The transfer comparison changes dataset, equipment, temporal electrode locations, time interval and verification condition together. It cannot isolate the effect of elapsed time alone. These recordings contain no liveness challenges, independent hardware trials or key-recovery measurements.
+
+## Exploratory follow-up
+
+The [follow-up](PERMANENCE.md) tests a separate model designed for recordings separated by a month. It uses the same dataset after these results were known. Its results are exploratory.

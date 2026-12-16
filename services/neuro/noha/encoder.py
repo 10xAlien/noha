@@ -26,6 +26,13 @@ FEATURES = len(_ROW) * (len(_EDGES) - 1)
 
 def spectral_features(samples: Matrix) -> Matrix:
     """Extract log spectral covariances from complete 4 s windows, in AF7/AF8/T9/T10 order."""
+    return log_covariances(samples, _EDGES)
+
+
+def log_covariances(
+    samples: Matrix, edges: tuple[int, ...], *, detrend: bool = False
+) -> Matrix:
+    """Keep FFT frames inside the current window for both research protocols."""
     if samples.ndim != 2 or samples.shape[0] != 4 or samples.shape[1] < WINDOW:
         raise ValueError("Expected four EEG channels and at least four seconds")
     if not np.isfinite(samples).all() or np.any(np.abs(samples) > 1):
@@ -38,9 +45,13 @@ def spectral_features(samples: Matrix) -> Matrix:
     # Three overlapping Hann frames per independent verification window.
     frames = np.stack([windows[:, :, i : i + _FRAME] for i in (0, SAMPLE_RATE, _FRAME)], axis=2)
     frames = (frames - frames.mean(axis=-1, keepdims=True)) * 1e6
+    if detrend:
+        time = np.linspace(-1, 1, _FRAME)
+        slope = (frames @ time) / (time @ time)
+        frames -= slope[..., None] * time
     spectrum = np.fft.rfft(frames * _TAPER, axis=-1)
     bands: list[Matrix] = []
-    for lo, hi in pairwise(_EDGES):
+    for lo, hi in pairwise(edges):
         bins = spectrum[..., (_FREQUENCIES >= lo) & (_FREQUENCIES < hi)].reshape(count, 4, -1)
         covariance = (bins @ bins.conj().swapaxes(-1, -2)).real
         values, axes = np.linalg.eigh(covariance)
