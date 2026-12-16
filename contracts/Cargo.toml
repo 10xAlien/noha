@@ -1,0 +1,16 @@
+[workspace]
+members = ["mldsa-verifier"]
+resolver = "2"
+
+[workspace.dependencies]
+soroban-sdk = "=30.0.0"
+stellar-accounts = { git = "https://github.com/OpenZeppelin/stellar-contracts", rev = "a3725b841f2209cb686e7597258b71e852c928f1" }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = false
+strip = "symbols"
+lto = true
+codegen-units = 1
+panic = "abort"
