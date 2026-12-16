@@ -13,7 +13,7 @@ from data import eegmmidb as eeg
 def test_public_manifest() -> None:
     assert set(eeg.HASHES) == {
         f"S{s:03}/S{s:03}R{run:02}.edf" for s in range(1, 110) for run in (1, 2)
-    }
+    } | {"S001/S001R03.edf", "S002/S002R03.edf"}
     assert all(len(bytes.fromhex(value)) == 32 for value in eeg.HASHES.values())
 
 
@@ -25,7 +25,7 @@ def test_normalizes_channel_labels() -> None:
         eeg.channel_order([*eeg.CHANNELS, "Af7."])
 
 
-@pytest.mark.parametrize("subject,run", [(0, 1), (110, 1), (1, 0), (1, 3)])
+@pytest.mark.parametrize("subject,run", [(0, 1), (110, 1), (1, 0), (3, 3)])
 def test_reject_unlisted_input(tmp_path: Path, subject: int, run: int) -> None:
     with pytest.raises(ValueError, match="subject"):
         eeg.prepare(subject, run, tmp_path)

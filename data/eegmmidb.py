@@ -1,4 +1,4 @@
-"""Prepare only the two public EEGMMIDB baselines for each requested subject."""
+"""Prepare public EEGMMIDB baselines or isolated demo blink source runs."""
 
 import argparse
 from collections.abc import Sequence
@@ -16,7 +16,7 @@ SAMPLE_RATE = 160
 CHANNELS = ("AF7", "AF8", "T9", "T10")
 # Protocol positions only. Retain physical labels in FIF and during analysis.
 DISPLAY_CHANNELS = ("AF7", "AF8", "TP9", "TP10")
-RUNS = {1: "eyes open", 2: "eyes closed"}
+RUNS = {1: "eyes open", 2: "eyes closed", 3: "hand movement, replay blink source"}
 MAX_BYTES = 8 * 1024 * 1024
 HASHES = {
     path: digest
@@ -83,7 +83,7 @@ def prepare(subject: int, run: int, cache: Path = CACHE) -> Path:
     """Rebuild FIF from a checksum-verified public EDF, reusing the local download."""
     remote = f"S{subject:03}/S{subject:03}R{run:02}.edf"
     if remote not in HASHES or run not in RUNS:
-        raise ValueError("Expected an EEGMMIDB subject from 1 to 109 and run 1 or 2")
+        raise ValueError("Expected subject 1–109 and run 1 or 2, or run 3 for subject 1 or 2")
 
     cache.mkdir(parents=True, exist_ok=True, mode=0o700)
     with TemporaryDirectory(dir=cache) as work:
@@ -100,7 +100,7 @@ def load_replay(cache: Path = CACHE, *, subject: int = 1, run: int = 1) -> NDArr
 
     stem = f"S{subject:03}R{run:02}"
     if f"S{subject:03}/{stem}.edf" not in HASHES:
-        raise ValueError("Unknown EEGMMIDB baseline")
+        raise ValueError("Unknown EEGMMIDB recording")
     path = cache / f"{stem}_raw.fif"
     if not path.is_file() or path.is_symlink():
         raise FileNotFoundError("Missing public replay. Run make data first.")

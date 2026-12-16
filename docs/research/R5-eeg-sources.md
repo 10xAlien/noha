@@ -35,3 +35,7 @@ Start with checksum-pinned R01/R02 from two subjects for replay and alternate-su
 ## Open questions
 
 How reliably does the target headset report units and missing contacts? Can a local-only LSL setup be verified on each supported OS? Are the Muse 2 archive terms compatible with public demos?
+
+## Cross-visit follow-up
+
+[Wang et al.](https://www.nature.com/articles/s41597-022-01607-9) provide eyes-open measurements on two visits one month apart. The [dataset release](https://doi.org/10.18112/openneuro.ds004148.v1.0.0) includes the four target positions. Verified the CC0 declaration, channel units, reference, sampling frequency, file layout and support for range requests. This allows a bounded download for the [repeat-visit experiment](../../data/README.md#cross-visit-research-data). Use participants 01–32 for fitting, 33–44 for calibration and 45–60 for evaluation. Flag any follow-up analysis of the same participants after initial testing.
