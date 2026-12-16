@@ -9,7 +9,13 @@ The [shared manifest](../deployments/testnet.json) records the Wasm hashes, publ
 | Spending policy | [CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54](https://stellar.expert/explorer/testnet/contract/CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54) |
 | Noha account Wasm SHA-256 | `ebf11c0c034c4de5d46dc6b4b9ec071acc49f2efcc302a83b38ef42c42221d88` |
 
-## What was exercised
+The [complete test transaction log](TRANSACTIONS.md) includes all five faucet transactions, the seven shared uploads and deployments, and the transactions from four wallet runs. The [intermediate run](../deployments/intermediate.json) was recovered from ledger history. Its original signing input cannot be confirmed. Each new network test records public progress in `deployments/transactions.local.md`.
+
+## EEG replay
+
+The [replay wallet](https://stellar.expert/explorer/testnet/contract/CBDWRHIU6SJ663Q6AZWZZE4NHRQLSI4JAE2S4C4Q33NTFEIC6FSOZKEY) received one test XLM. The Python engine reconstructed the authorized calls and verified a new EEG probe for each. The [heartbeat](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) and [payment](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12) both succeeded, returning the balance to zero. Blink responses were simulated. Public receipts can verify the [authorization details](INTENT.md). They cannot establish a particular biometric or live human.
+
+## Earlier tests
 
 The [initial payment](../deployments/first-payment.json) used a disposable ML-DSA-44 seed without a biometric gate. The [full expiry run](../deployments/expiry.json) used an encrypted credential unlocked by **synthetic vectors** in a Python process. Neither used human recordings or a live liveness check. An ephemeral Ed25519 account acquired free test XLM from Friendbot, funded the wallet, submitted transactions and received the payments. The asset was the testnet native XLM Stellar Asset Contract.
 
@@ -28,6 +34,7 @@ For the invalid-signature test, the script budgets a valid call, then supplies a
 
 ## Reproduce
 
-- `make verify-testnet` queries the [Stellar RPC](https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction) for both checked-in runs. It recomputes each transaction hash and checks the payer, included ledger, outcome, charged fee, envelope length and recorded timestamps. The simulation instruction budget is a resource request, not a ledger measurement of CPU consumed.
+- `make verify-testnet` queries the [Stellar RPC](https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction) for all four wallet runs and the full ledger. It recomputes each transaction hash and checks the payer, included ledger, outcome, charged fee, envelope length and recorded timestamps. The simulation instruction budget is a resource request, not a ledger measurement of CPU consumed.
+- `make auth-testnet` runs a fresh disposable replay experiment and writes `deployments/eeg.local.json`. Never fund the disposable wallet.
 - `make smoke-testnet` runs a new test with fresh keys and writes `deployments/smoke.local.json`. Allow a few minutes. This command creates public testnet records. It needs no owner keys. Never fund a demo address. The keys are discarded when the process exits.
 - After a reset or expiry of the shared instances, run `make deploy-testnet` with the pinned Rust toolchain and a compatible Stellar CLI, inspect any manifest changes, then run a fresh test. An unchanged deployment rechecks code and instances without funding or submitting. Testnet history and explorer indexing have finite retention. An unavailable historical receipt must be reported as unavailable.

@@ -1,0 +1,128 @@
+{
+  "network": "testnet",
+  "payers": {
+    "GAS77URQZU6NQ32BJMC4C5XRL7MQ6Y6JZUJOMEGUCZ32UVNQE2LHMQ4I": {
+      "funding": {
+        "createdAt": 1797459684,
+        "hash": "05059209ac64c10e81ce0156813ec30edc92a3d8e6aff6be6e3228491107f913",
+        "status": "SUCCESS",
+        "ledger": 6287206,
+        "feeStroops": "100",
+        "envelopeBytes": 320
+      },
+      "fundingSource": "GBGX23HBXQ4CG2WU4ESZCWOJ4ZVCMENOFEPFCVLG4HSBMXTLFONYPNUF",
+      "startingTestXlm": "10000",
+      "lastSequence": "27003344153214983"
+    },
+    "GDEMNDX25UEWHTXJHJXKDCXC2M7S5DWO7WO3A64JAGAYPLNDP5YHTAHN": {
+      "funding": {
+        "createdAt": 1797459819,
+        "hash": "de7806c3ef5a31a8dcf8f4d3f48163519c81b537787525483c657627d9d7c9ae",
+        "status": "SUCCESS",
+        "ledger": 6287233,
+        "feeStroops": "100",
+        "envelopeBytes": 320
+      },
+      "fundingSource": "GBRAQNBZTI2BDVX6QANGGXZCJQPCRCQNYTVVXYBSFQZCSG6WLTWMANQX",
+      "startingTestXlm": "10000",
+      "lastSequence": "27003460117331973"
+    },
+    "GCXYSW7V3X4TO5XOIF64FLAW3M2IMZ67ED37EFEWOQTHCC2Y7MINFBVE": {
+      "funding": {
+        "createdAt": 1797459904,
+        "hash": "322c706d79e2e7f2637752a9780af13894c89a91fce59ba9b8143c620ae36b25",
+        "status": "SUCCESS",
+        "ledger": 6287250,
+        "feeStroops": "100",
+        "envelopeBytes": 320
+      },
+      "fundingSource": "GANIQ4V2DZYUZ6336J6LNOZUITL66WTGVVFDMSPAZN5XBAPWPJFYJ26M",
+      "startingTestXlm": "10000",
+      "lastSequence": "27003533131776005"
+    },
+    "GBGHKWPIKYXG2CVFLG5ENX4SS3PBOAMNZJKLR23OO6C5BGVG4UYVDDSA": {
+      "funding": {
+        "createdAt": 1797460124,
+        "hash": "9e967260a7e0ce105e2f46bed9d154d8f2fd9048c3d7079a7e0578d8065fff8b",
+        "status": "SUCCESS",
+        "ledger": 6287294,
+        "feeStroops": "100",
+        "envelopeBytes": 320
+      },
+      "fundingSource": "GB7FQB3PBNEMTAVZ2YN36TM2ML2HBKKUMX67GEI56KKWJXCMIALNKMYP",
+      "startingTestXlm": "10000",
+      "lastSequence": "27003722110337032"
+    },
+    "GDJFRHZ4JZ66ZOLNQ764PGH5EKANNIOXWWHS5OIUUAOMIPLO3SLNHHRY": {
+      "funding": {
+        "createdAt": 1797464879,
+        "hash": "0eea84615273c6fdcd01f4327c20061408b7910a150dea7b87be1418d6e3eba0",
+        "status": "SUCCESS",
+        "ledger": 6288245,
+        "feeStroops": "100",
+        "envelopeBytes": 320
+      },
+      "fundingSource": "GCMY2WFSZWEPDCDG7D7LDV4AOFOEBH642MDRVUZMLTRNDVY2UNDVY4GH",
+      "startingTestXlm": "10000",
+      "lastSequence": "27007806624235524"
+    }
+  },
+  "shared": {
+    "verifierUpload": {
+      "createdAt": 1797459689,
+      "hash": "1b6e8d61c7ec8c23b7ee70d3998b61fc09beac8bcd0a61ae809a3d7d3ed05021",
+      "status": "SUCCESS",
+      "ledger": 6287207,
+      "feeStroops": "8243579",
+      "envelopeBytes": 1956
+    },
+    "verifierDeploy": {
+      "createdAt": 1797459694,
+      "hash": "63f5d977415f3cb890a1a1d66708e4391dbd595d40725b10096255440526c805",
+      "status": "SUCCESS",
+      "ledger": 6287208,
+      "feeStroops": "53098",
+      "envelopeBytes": 536
+    },
+    "presenceUpload": {
+      "createdAt": 1797459699,
+      "hash": "ca06d3806017422e47c2872882334de89a576a73554c44cbfdf5326b26020ef1",
+      "status": "SUCCESS",
+      "ledger": 6287209,
+      "feeStroops": "35780765",
+      "envelopeBytes": 13828
+    },
+    "presenceDeploy": {
+      "createdAt": 1797459704,
+      "hash": "e9d8c8b652b4207b1b08de6e31342a5138fd0f84b10a0e328eef7f32ea55ee39",
+      "status": "SUCCESS",
+      "ledger": 6287210,
+      "feeStroops": "53159",
+      "envelopeBytes": 536
+    },
+    "spendingUpload": {
+      "createdAt": 1797459709,
+      "hash": "aadb1beacc0e458552c3831f543db817e6ce29ff86e0f75484039f60426e94df",
+      "status": "SUCCESS",
+      "ledger": 6287211,
+      "feeStroops": "38643734",
+      "envelopeBytes": 15792
+    },
+    "spendingDeploy": {
+      "createdAt": 1797459714,
+      "hash": "6562c7be3352f1d2163cd068721417fbe1bacd78e6e4cb8fb981a13828535cb8",
+      "status": "SUCCESS",
+      "ledger": 6287212,
+      "feeStroops": "53153",
+      "envelopeBytes": 536
+    },
+    "accountUpload": {
+      "createdAt": 1797459719,
+      "hash": "3c805d3701c53f04be23611f814fff722f4f23398d57356d912f869d44b4bc82",
+      "status": "SUCCESS",
+      "ledger": 6287213,
+      "feeStroops": "90971002",
+      "envelopeBytes": 30280
+    }
+  }
+}
