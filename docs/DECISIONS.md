@@ -15,3 +15,9 @@
 - R4 and R7 select PyCA cryptography for in-process signing, authenticated wrapping and backups. Galois is a variable-time research decoder. Do not treat recovery or reissue as a production guarantee.
 - R5–R9 favor verified public PhysioNet baselines, in-process playback and disjoint calibration and evaluation subjects. Defer live LSL, recordings and personal-data handling. Do not ship a score oracle or use a research-only foundation model for authentication.
 - R10 sets the design handoff. Keep the platform viewer disposable. Show uncertainty, provenance and proxy channel labels whenever a source is replayed.
+
+## 2026-12-16 · Account scope
+
+- For the first testnet account, install two immutable OpenZeppelin rules. Permit a heartbeat for the everyday rule and positive transfers of one pinned Stellar Asset Contract within the cap. The full management API would create new authorization routes before the independent admin factors and timelock exist. Omit it from this version. A lost key can strand assets.
+- Use disposable keys and the public testnet only. Share the three deployed verifier and policy instances. Instantiate a fresh account per integration test. Verify the deployed code on rerun. A regular demo never starts a transaction or asks the user to provide secrets.
+- The public cross-condition baseline is too inaccurate for an authentication decision. Separate signal playback from a synthetic vault integration check. Report any receipt with the provenance of its signer.

@@ -81,3 +81,7 @@ test-rust:
 contracts:
 	cd contracts && "$(STELLAR)" contract build --locked
 	cd contracts && cargo test --locked -p noha-account -- --ignored
+
+.PHONY: deploy-testnet
+deploy-testnet: contracts
+	node scripts/deploy-testnet.mjs

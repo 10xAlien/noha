@@ -35,7 +35,7 @@ For deployment use [Stellar CLI 30.0.1 or newer](https://github.com/stellar/stel
 
 ## Open questions
 
-The system CLI reported 26.1.0. A checksum-verified, temporary official 30.0.1 binary built the verifier successfully. The testnet RPC hostname did not resolve in the research environment. The current network size cap, complete signed envelope size, resource fees, deployment and end-to-end verification remain unconfirmed. A rejected simulation alone yields no failed transaction on the ledger.
+The system CLI reported 26.1.0. A checksum-verified, temporary official 30.0.1 binary built the verifier successfully. The RPC later confirmed Protocol 30. The testnet settings query returned 132,096 bytes for `contract_bandwidth_v0.tx_max_size_bytes`. Run `stellar network settings --network testnet --output json-formatted` before relying on this value. Deployment and measured transaction evidence live under `deployments/`. A rejected simulation alone yields no failed transaction on the ledger.
 
 ## Sources
 
