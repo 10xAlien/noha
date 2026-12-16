@@ -1,0 +1,82 @@
+{
+  "network": "testnet",
+  "wallet": "CD6ZWVJ5N4YVPRSC7YTYCVJBLXQL34PAR773T5BLLX4SFK6V6C2G2TL3",
+  "payer": "GBGHKWPIKYXG2CVFLG5ENX4SS3PBOAMNZJKLR23OO6C5BGVG4UYVDDSA",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "commitment": "14d9ade79221d93f1cbe0090d58b8a5aff6c9e560df9b3a630ac1321ebac2a35",
+  "simulation": "Disposable vault with synthetic embeddings, no EEG",
+  "receipts": {
+    "deploy": {
+      "createdAt": 1797460139,
+      "hash": "01b31bd877af185570e3f1fb15bdc8d5202db07a9129c9bd914e46a891862b3a",
+      "status": "SUCCESS",
+      "ledger": 6287297,
+      "feeStroops": "1696139",
+      "envelopeBytes": 2572,
+      "simulationInstructionBudget": 4589538
+    },
+    "fund": {
+      "createdAt": 1797460144,
+      "hash": "b13e171d29f3cf139ca525d1c89446ca542655103dbb009bf38fc305dd4299ce",
+      "status": "SUCCESS",
+      "ledger": 6287298,
+      "feeStroops": "454643",
+      "envelopeBytes": 732,
+      "simulationInstructionBudget": 242286
+    },
+    "heartbeat": {
+      "createdAt": 1797460149,
+      "hash": "052c30b1619017f92ec1aa265956e51d5b27d5f7a9f43d70b92f7a1d5985931b",
+      "status": "SUCCESS",
+      "ledger": 6287299,
+      "feeStroops": "917312",
+      "envelopeBytes": 5060,
+      "simulationInstructionBudget": 4143453
+    },
+    "payment": {
+      "createdAt": 1797460154,
+      "hash": "2c0cc878fb8a33847b231fb90fb9c5db712658d318d47261c9b370c0457e881c",
+      "status": "SUCCESS",
+      "ledger": 6287300,
+      "feeStroops": "2256789",
+      "envelopeBytes": 5744,
+      "simulationInstructionBudget": 5357664
+    },
+    "invalidSignature": {
+      "createdAt": 1797460159,
+      "hash": "fc96252e812c4f6205437f4ff1d04c57e2980bb9f2203ce76fe3ae5e3d21acb8",
+      "status": "FAILED",
+      "ledger": 6287301,
+      "feeStroops": "21136",
+      "envelopeBytes": 5744,
+      "simulationInstructionBudget": 5350275
+    },
+    "expired": {
+      "createdAt": 1797460249,
+      "hash": "15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910",
+      "status": "FAILED",
+      "ledger": 6287319,
+      "feeStroops": "21136",
+      "envelopeBytes": 5744,
+      "simulationInstructionBudget": 5350275
+    },
+    "renewal": {
+      "createdAt": 1797460259,
+      "hash": "378d346547dddeca1fcf9ba14036118534509dba0c1da358d96f520131882dca",
+      "status": "SUCCESS",
+      "ledger": 6287321,
+      "feeStroops": "17435",
+      "envelopeBytes": 5060,
+      "simulationInstructionBudget": 4140797
+    },
+    "restored": {
+      "createdAt": 1797460264,
+      "hash": "8a8f235bd8dd772a403e187c4731302daf08e41a3c438768f4e36418c8c717ee",
+      "status": "SUCCESS",
+      "ledger": 6287322,
+      "feeStroops": "23801",
+      "envelopeBytes": 5744,
+      "simulationInstructionBudget": 5363429
+    }
+  }
+}

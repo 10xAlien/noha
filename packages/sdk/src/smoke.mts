@@ -1,0 +1,278 @@
+/** Opt-in integration test with free, disposable testnet credentials. No EEG is involved. */
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+  Address,
+  Asset,
+  Keypair,
+  Networks,
+  nativeToScVal,
+  Operation,
+  rpc,
+  scValToNative,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
+import { authorizeTestnet, type NeuralSigner } from "./index.ts";
+
+const network = Networks.TESTNET;
+const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 30000 });
+const payer = Keypair.random();
+const sender = payer.publicKey();
+const token = Asset.native().contractId(network);
+const address = (id: string) => Address.fromString(id).toScVal();
+const amount = (n: bigint) => nativeToScVal(n, { type: "i128" });
+const unit = 10_000_000n;
+const receipts: Record<string, object> = {};
+let stage = "startup";
+let heartbeatTime = 0;
+const includeExpiry = process.argv.includes("--expiry");
+
+function ensure(pass: unknown, reason: string): asserts pass {
+  if (!pass) throw new SmokeError(reason);
+}
+class SmokeError extends Error {}
+
+async function draft(op: xdr.Operation) {
+  return new TransactionBuilder(await server.getAccount(sender), {
+    fee: "1000",
+    networkPassphrase: network,
+  })
+    .addOperation(op)
+    .setTimeout(180)
+    .build();
+}
+
+async function simulate(op: xdr.Operation, mode: "record" | "enforce") {
+  const tx = await draft(op);
+  const sim = await server.simulateTransaction(tx, undefined, mode, true);
+  if (rpc.Api.isSimulationError(sim))
+    throw new SmokeError(`Simulation rejected: ${sim.error.slice(0, 300)}`);
+  ensure(sim.result, "Missing simulation result");
+  return { tx, sim, invocation: sim.result };
+}
+
+async function submit(label: string, op: xdr.Operation, control?: xdr.Operation) {
+  stage = `${label} simulation`;
+  // For a negative control, obtain the budget and footprint with the valid signature.
+  const { tx, sim } = await simulate(
+    control ?? op,
+    label === "deploy" || label === "fund" ? "record" : "enforce",
+  );
+  const prepared = rpc.assembleTransaction(control ? await draft(op) : tx, sim).build();
+  if (label === "expired") {
+    stage = "waiting for presence expiry";
+    console.log("Waiting for the 90-second ledger window to expire");
+    const deadline = Date.now() + 130_000;
+    while (true) {
+      const latest = await server.getLatestLedger();
+      if (Number(latest.closeTime) > heartbeatTime + 90) break;
+      ensure(Date.now() < deadline, "Ledger timestamp did not advance");
+      await sleep(3000);
+    }
+    const post = await server.simulateTransaction(tx, undefined, "enforce", true);
+    ensure(rpc.Api.isSimulationError(post), "Expired heartbeat still passed simulation");
+    console.log("Expired simulation", post.error.slice(0, 250));
+  }
+  prepared.sign(payer);
+  const hash = Buffer.from(prepared.hash()).toString("hex");
+  stage = `${label} submission`;
+  const sent = await server.sendTransaction(prepared);
+  ensure(
+    sent.hash === hash && ["PENDING", "DUPLICATE"].includes(sent.status),
+    `Refused by RPC: ${sent.status}`,
+  );
+  stage = `${label} confirmation`;
+  const result = await server.pollTransaction(hash, { attempts: 25, sleepStrategy: () => 2000 });
+  ensure(result.status !== "NOT_FOUND", "No inclusion confirmed");
+  console.log(label, result.status, hash);
+  ensure(
+    result.status === (control || label === "expired" ? "FAILED" : "SUCCESS"),
+    "Unexpected ledger result",
+  );
+  if (label === "heartbeat") heartbeatTime = Number(result.createdAt);
+  receipts[label] = {
+    createdAt: Number(result.createdAt),
+    hash,
+    status: result.status,
+    ledger: result.ledger,
+    feeStroops: result.resultXdr.feeCharged.toString(),
+    envelopeBytes: prepared.toEnvelope().toXdr().length,
+    simulationInstructionBudget: sim.transactionData.build().resources.instructions,
+  };
+  return result.status === "SUCCESS" ? result.returnValue : undefined;
+}
+
+async function main() {
+  const manifest = JSON.parse(readFileSync("deployments/testnet.json", "utf8"));
+  const { presence, spending, verifier, account } = manifest.contracts;
+  const info = await server.getNetwork();
+  ensure(
+    info.passphrase === network &&
+      Number(info.protocolVersion) >= 30 &&
+      manifest.network === "testnet",
+    "Expected Stellar testnet",
+  );
+  for (const record of [presence, spending, verifier]) {
+    const { executable } = await server.getContractInstance(record.contractId);
+    ensure(
+      executable.type === "contractExecutableWasm" &&
+        Buffer.from(executable.value.value).toString("hex") === record.wasmHash,
+      "Unexpected shared Wasm",
+    );
+  }
+  stage = "Friendbot";
+  const funding = await fetch(`https://friendbot.stellar.org/?addr=${sender}`, {
+    signal: AbortSignal.timeout(45000),
+    redirect: "error",
+  });
+  ensure(funding.ok, `Friendbot returned ${funding.status}`);
+  stage = "ephemeral signing key";
+  const child = spawn(".venv/bin/python", ["scripts/testnet_signer.py"], {
+    env: { ...process.env, PYTHONPATH: "services/neuro" },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  async function read(bytes: number) {
+    const line = await lines.next();
+    ensure(!line.done && line.value.length === bytes * 2, "Signer stopped");
+    return Buffer.from(line.value, "hex");
+  }
+  try {
+    console.log("Synthetic gate · no EEG or live liveness check");
+    const commitment = await read(32);
+    const signer: NeuralSigner = {
+      verifier: verifier.contractId,
+      commitment,
+      async sign(digest) {
+        child.stdin.write(`${Buffer.from(digest).toString("hex")}\n`);
+        const raw = await read(1312 + 2420);
+        return { publicKey: raw.subarray(0, 1312), signature: raw.subarray(1312) };
+      },
+    };
+    const fields: Record<string, xdr.ScVal> = {
+      commitment: xdr.ScVal.scvBytes(commitment),
+      limit: amount(5n * unit),
+      period_ledgers: xdr.ScVal.scvU32(100),
+      presence: address(presence.contractId),
+      spending: address(spending.contractId),
+      token: address(token),
+      verifier: address(verifier.contractId),
+    };
+    const config = xdr.ScVal.scvMap(
+      Object.entries(fields).map(
+        ([key, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(key), val }),
+      ),
+    );
+    const created = await submit(
+      "deploy",
+      Operation.createCustomContract({
+        address: Address.fromString(sender),
+        wasmHash: Buffer.from(account.wasmHash, "hex"),
+        salt: randomBytes(32),
+        constructorArgs: [config],
+      }),
+    );
+    ensure(created, "Missing contract address");
+    const wallet = Address.fromScVal(created).toString();
+    console.log("Wallet", wallet);
+    const invoke = Operation.invokeContractFunction;
+    const balance = async () =>
+      BigInt(
+        scValToNative(
+          (
+            await simulate(
+              invoke({ contract: token, function: "balance", args: [address(wallet)] }),
+              "record",
+            )
+          ).invocation.retval,
+        ),
+      );
+    await submit(
+      "fund",
+      invoke({
+        contract: token,
+        function: "transfer",
+        args: [address(sender), address(wallet), amount(2n * unit)],
+      }),
+    );
+    ensure((await balance()) === 2n * unit, "Funding balance mismatch");
+    async function authorized(rule: number, label: string, negative = false) {
+      stage = `${label} authorization`;
+      const call =
+        rule === 0
+          ? {
+              contract: presence.contractId,
+              function: "heartbeat",
+              args: [address(wallet), xdr.ScVal.scvU32(1)],
+            }
+          : {
+              contract: token,
+              function: "transfer",
+              args: [address(wallet), address(sender), amount(unit)],
+            };
+      const { invocation, sim } = await simulate(invoke(call), "record");
+      const [entry] = invocation.auth;
+      ensure(entry && invocation.auth.length === 1, "Expected one authorization");
+      const expected = new xdr.InvokeContractArgs({
+        contractAddress: Address.fromString(call.contract).toScAddress(),
+        functionName: call.function,
+        args: call.args,
+      });
+      const fn = entry.rootInvocation.function;
+      ensure(
+        fn.type === "sorobanAuthorizedFunctionTypeContractFn" &&
+          fn.contractFn.toXdr("hex") === expected.toXdr("hex"),
+        "Simulation changed the approved call",
+      );
+      const until = sim.latestLedger + (label === "expired" ? 100 : 12);
+      const signed = await authorizeTestnet(entry, wallet, rule, until, signer);
+      const good = invoke({ ...call, auth: [signed] });
+      if (!negative) return submit(label, good);
+      // Corrupt a byte of this disposable wallet's signature. Leave every other field intact.
+      const broken = await authorizeTestnet(entry, wallet, rule, until, {
+        ...signer,
+        async sign(digest, ctx) {
+          const signed = await signer.sign(digest, ctx);
+          signed.signature[0] = (signed.signature[0] ?? 0) ^ 1;
+          return signed;
+        },
+      });
+      await submit(label, invoke({ ...call, auth: [broken] }), good);
+    }
+    await authorized(0, "heartbeat");
+    await authorized(1, "payment");
+    ensure((await balance()) === unit, "Payment did not debit exactly one test XLM");
+    await authorized(1, "invalidSignature", true);
+    ensure((await balance()) === unit, "Failed payment affected the wallet");
+    if (includeExpiry) {
+      await authorized(1, "expired");
+      ensure((await balance()) === unit, "Expired payment affected the wallet");
+      await authorized(0, "renewal");
+      await authorized(1, "restored");
+      ensure((await balance()) === 0n, "Renewed payment did not clear the test balance");
+    }
+    const report = {
+      network: "testnet",
+      wallet,
+      payer: sender,
+      token,
+      commitment: commitment.toString("hex"),
+      simulation: "Disposable vault with synthetic embeddings, no EEG",
+      receipts,
+    };
+    writeFileSync("deployments/smoke.local.json", `${JSON.stringify(report, null, 2)}\n`);
+  } finally {
+    child.stdin.end();
+  }
+}
+main().catch((error) => {
+  console.error(
+    stage,
+    error instanceof SmokeError ? error.message : (error?.cause?.code ?? error?.name),
+  );
+  process.exitCode = 1;
+});

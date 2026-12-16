@@ -1,0 +1,50 @@
+{
+  "network": "testnet",
+  "wallet": "CAYYL4DXMJOPDGCZVCMXRRUY42T6UOZBFRWI2ZOXYA672FPHZFP6SCOL",
+  "payer": "GDEMNDX25UEWHTXJHJXKDCXC2M7S5DWO7WO3A64JAGAYPLNDP5YHTAHN",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "commitment": "d7d1ebdeb679d2ea71b0ef31dc8637130126447131f5809d0e29b55713069c89",
+  "simulation": "Disposable key, no EEG",
+  "receipts": {
+    "deploy": {
+      "hash": "6a58198fa8d8eeb210788b97807c67fc82828c49feb515baa0bd66f368c30b77",
+      "status": "SUCCESS",
+      "ledger": 6287234,
+      "feeStroops": "1695106",
+      "envelopeBytes": 2572,
+      "simulationInstructionBudget": 4597125
+    },
+    "fund": {
+      "hash": "e9f6b59b971d8dea6550ac9f8a8d234bd47206c8a712ab45f8c63cce6f1453a1",
+      "status": "SUCCESS",
+      "ledger": 6287235,
+      "feeStroops": "454363",
+      "envelopeBytes": 732,
+      "simulationInstructionBudget": 242286
+    },
+    "heartbeat": {
+      "hash": "d86419740383092adb130a1217a10d3aae0244eee1ffadb859ea50edf7d5860b",
+      "status": "SUCCESS",
+      "ledger": 6287236,
+      "feeStroops": "916749",
+      "envelopeBytes": 5060,
+      "simulationInstructionBudget": 4139999
+    },
+    "payment": {
+      "hash": "990ce8c5fe173fe59861935a5dfb7bfac7143730950065ed5531ec19eacada24",
+      "status": "SUCCESS",
+      "ledger": 6287237,
+      "feeStroops": "2255394",
+      "envelopeBytes": 5744,
+      "simulationInstructionBudget": 5365710
+    },
+    "invalidSignature": {
+      "hash": "1b8a6aba776623fce7ca4167b368238e745664ab897e26b816af331585db5064",
+      "status": "FAILED",
+      "ledger": 6287238,
+      "feeStroops": "21137",
+      "envelopeBytes": 5744,
+      "simulationInstructionBudget": 5354936
+    }
+  }
+}

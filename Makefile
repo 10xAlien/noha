@@ -8,7 +8,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | build'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | eval | contracts | deploy-testnet | smoke-testnet | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -89,3 +89,10 @@ deploy-testnet: contracts
 .PHONY: test-replay
 test-replay:
 	NOHA_E2E=replay $(PNPM) exec playwright test
+
+.PHONY: smoke-testnet verify-testnet
+smoke-testnet:
+	node packages/sdk/src/smoke.mts --expiry
+
+verify-testnet:
+	node packages/sdk/src/verify.mts

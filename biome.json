@@ -4,6 +4,7 @@
       "apps/**/*.ts",
       "apps/**/*.tsx",
       "packages/sdk/**/*.ts",
+      "packages/sdk/**/*.mts",
       "scripts/**/*.mjs",
       "tests/**/*.ts",
       "playwright.config.ts",

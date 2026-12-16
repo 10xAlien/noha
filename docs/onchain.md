@@ -1,0 +1,33 @@
+# Stellar testnet evidence
+
+The [shared manifest](../deployments/testnet.json) records the Wasm hashes, public deployment accounts, contract addresses and transaction hashes for this deployment. The first three contracts are shared. Each new wallet gets its own signer commitment and instance of the account code.
+
+| Component | Address or code hash |
+| --- | --- |
+| ML-DSA verifier | [CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y](https://stellar.expert/explorer/testnet/contract/CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y) |
+| Presence policy | [CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4](https://stellar.expert/explorer/testnet/contract/CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4) |
+| Spending policy | [CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54](https://stellar.expert/explorer/testnet/contract/CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54) |
+| Noha account Wasm SHA-256 | `ebf11c0c034c4de5d46dc6b4b9ec071acc49f2efcc302a83b38ef42c42221d88` |
+
+## What was exercised
+
+The [initial payment](../deployments/first-payment.json) used a disposable ML-DSA-44 seed without a biometric gate. The [full expiry run](../deployments/expiry.json) used an encrypted credential unlocked by **synthetic vectors** in a Python process. Neither used human recordings or a live liveness check. An ephemeral Ed25519 account acquired free test XLM from Friendbot, funded the wallet, submitted transactions and received the payments. The asset was the testnet native XLM Stellar Asset Contract.
+
+[Expiry run wallet](https://stellar.expert/explorer/testnet/contract/CD6ZWVJ5N4YVPRSC7YTYCVJBLXQL34PAR773T5BLLX4SFK6V6C2G2TL3)
+
+| Operation | Ledger result | Transaction |
+| --- | --- | --- |
+| Record heartbeat | Success | [052c30b1…](https://stellar.expert/explorer/testnet/tx/052c30b1619017f92ec1aa265956e51d5b27d5f7a9f43d70b92f7a1d5985931b) |
+| Pay one test XLM | Success | [2c0cc878…](https://stellar.expert/explorer/testnet/tx/2c0cc878fb8a33847b231fb90fb9c5db712658d318d47261c9b370c0457e881c) |
+| Invalid signature | Failed | [fc96252e…](https://stellar.expert/explorer/testnet/tx/fc96252e812c4f6205437f4ff1d04c57e2980bb9f2203ce76fe3ae5e3d21acb8) |
+| Signed payment after heartbeat expiry | Failed | [15b982b2…](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910) |
+| Refresh heartbeat | Success | [378d3465…](https://stellar.expert/explorer/testnet/tx/378d346547dddeca1fcf9ba14036118534509dba0c1da358d96f520131882dca) |
+| Pay remaining test XLM | Success | [8a8f235b…](https://stellar.expert/explorer/testnet/tx/8a8f235bd8dd772a403e187c4731302daf08e41a3c438768f4e36418c8c717ee) |
+
+For the invalid-signature test, the script budgets a valid call, then supplies an invalid signature of the same length. For expiry it signs and successfully simulates a payment while fresh. It waits for ledger time to pass the inclusive 90-second policy window, confirms that the same authorization fails simulation, then submits it with the original budget and a still-valid authorization lifetime. The two failed submissions leave the wallet's balance unchanged. The fee payer incurs network fees. The observed simulation failure was a generic authorization error. The local policy tests isolate the exact expiry condition.
+
+## Reproduce
+
+- `make verify-testnet` queries the [Stellar RPC](https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction) for both checked-in runs. It recomputes each transaction hash and checks the payer, included ledger, outcome, charged fee, envelope length and recorded timestamps. The simulation instruction budget is a resource request, not a ledger measurement of CPU consumed.
+- `make smoke-testnet` runs a new test with fresh keys and writes `deployments/smoke.local.json`. Allow a few minutes. This command creates public testnet records. It needs no owner keys. Never fund a demo address. The keys are discarded when the process exits.
+- After a reset or expiry of the shared instances, run `make deploy-testnet` with the pinned Rust toolchain and a compatible Stellar CLI, inspect any manifest changes, then run a fresh test. An unchanged deployment rechecks code and instances without funding or submitting. Testnet history and explorer indexing have finite retention. An unavailable historical receipt must be reported as unavailable.

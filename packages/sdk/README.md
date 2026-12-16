@@ -1,3 +1,9 @@
 # @noha/sdk
 
 The SDK constructs the OpenZeppelin authorization digest, external signer map and signature XDR, and signs direct address-bound testnet V2 entries through a callback. Run `corepack pnpm test` from the root. Rust tests compute the same digest independently. The SDK does not decide whether an intent is safe. Verify the intended invocation, expiration and registered commitment before requesting a signature. Never pass a private seed to the SDK.
+
+## Public testnet integration
+
+Run `make smoke-testnet` after setup to exercise [the recorded testnet deployment](../../deployments/testnet.json). This creates a fresh disposable wallet, uses a local Python child with synthetic gate inputs, and submits real testnet transactions. It waits for heartbeat expiry, renews presence and spends the remaining test balance. Only the public commitment and signatures leave the child. Closing the process discards the credential. There is no network signing endpoint.
+
+`make verify-testnet` reads historical results without creating a wallet. See [on-chain evidence](../../docs/onchain.md) for retention limits and reproduction instructions.
