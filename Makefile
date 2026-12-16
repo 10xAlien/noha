@@ -1,0 +1,48 @@
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+export PYTHONPATH := services/neuro:.
+export NEXT_TELEMETRY_DISABLED := 1
+export UV_CACHE_DIR ?= $(CURDIR)/.cache/uv
+PY := .venv/bin
+PNPM := corepack pnpm
+
+.PHONY: help setup deps check test demo dev mock web protocol e2e build
+help:
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | build'
+
+setup:
+	bash scripts/setup.sh --hooks
+
+deps:
+	bash scripts/setup.sh
+
+protocol:
+	node scripts/protocol.mjs
+
+check:
+	bash scripts/check-hook.sh
+	$(PY)/ruff check services apps/mock scripts $(wildcard data ml)
+	$(PY)/ruff format --check services apps/mock scripts $(wildcard data ml)
+	$(PY)/pyright
+	node scripts/protocol.mjs --check
+	$(PNPM) lint
+	$(PNPM) typecheck
+	$(PY)/pytest -q -m 'not slow'
+
+test:
+	$(PY)/pytest -q
+
+e2e:
+	$(PNPM) exec playwright test
+
+build:
+	$(PNPM) --filter web build
+
+web:
+	$(PNPM) --filter web dev
+
+mock:
+	$(PY)/python -m uvicorn apps.mock.server:create_app --factory --host 127.0.0.1 --port 8787
+
+demo dev: deps
+	$(PY)/python scripts/demo.py mock

@@ -1,0 +1,75 @@
+"""Supervise loopback-only services. Always clean up both on exit."""
+
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+import webbrowser
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+
+WEB = "http://127.0.0.1:3000"
+API = "http://127.0.0.1:8787"
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def stop(*_: object) -> None:
+    raise KeyboardInterrupt
+
+
+def main() -> None:
+    signal.signal(signal.SIGTERM, stop)
+    mode = sys.argv[1]
+    if mode not in ("mock", "replay"):
+        raise SystemExit("Choose mock or replay")
+    for port in [3000, 8787]:
+        with socket.socket() as probe:
+            if probe.connect_ex(("127.0.0.1", port)) == 0:
+                raise SystemExit(f"Port {port} is in use. Stop the local server and retry.")
+    processes: list[subprocess.Popen[bytes]] = []
+    try:
+        for name in (mode, "web"):
+            processes.append(subprocess.Popen(["make", name], cwd=ROOT, start_new_session=True))
+        for url in (API + "/health", WEB):
+            until = time.monotonic() + 90
+            while True:
+                if any(proc.poll() is not None for proc in processes):
+                    raise SystemExit(
+                        "A demo service stopped. Check the startup messages above."
+                    )
+                try:
+                    with urlopen(url, timeout=3) as response:
+                        if response.status == 200:
+                            break
+                except (URLError, TimeoutError):
+                    pass
+                if time.monotonic() > until:
+                    raise SystemExit(f"Timed out waiting for {url}")
+                time.sleep(0.3)
+        print(f"Noha · {mode.upper()} · {WEB} · Ctrl-C to stop", flush=True)
+        if os.environ.get("NOHA_OPEN", "1") == "1" and not os.environ.get("CI"):
+            webbrowser.open(WEB)
+        while all(proc.poll() is None for proc in processes):
+            time.sleep(0.5)
+        raise SystemExit("A demo service exited unexpectedly")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for proc in processes:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        for proc in processes:
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,307 @@
+// Generated from noha.protocol by make protocol. Do not edit.
+
+export type EngineEvent =
+  | SystemModeEvent
+  | EegFrameEvent
+  | EegQualityEvent
+  | EegBandsEvent
+  | AuthScoreEvent
+  | PresenceStateEvent
+  | LivenessChallengeEvent
+  | LivenessResultEvent
+  | ChainTxEvent
+  | ChainHeartbeatEvent
+  | AgentRequestEvent
+  | AttackStepEvent;
+
+/**
+ * Schema entry point used by the TypeScript generator.
+ */
+export interface Protocol {
+  event: EngineEvent;
+  request: Source | Intent;
+  response:
+    | Health
+    | Sources
+    | Enrollment
+    | Prompt
+    | Account
+    | Built
+    | Approval
+    | Submitted
+    | Reissued
+    | Metrics
+    | Run
+    | Requests
+    | Resolution;
+}
+export interface SystemModeEvent {
+  type: "system.mode";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: System;
+}
+export interface System {
+  mode: "mock" | "replay" | "live";
+  labels: string[];
+}
+export interface EegFrameEvent {
+  type: "eeg.frame";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Frame;
+}
+/**
+ * Synthetic display samples only. Suppressed for live and personal recordings.
+ */
+export interface Frame {
+  fs: number;
+  channels: Samples;
+}
+export interface Samples {
+  /**
+   * @minItems 1
+   * @maxItems 512
+   */
+  AF7: [number, ...number[]];
+  /**
+   * @minItems 1
+   * @maxItems 512
+   */
+  AF8: [number, ...number[]];
+  /**
+   * @minItems 1
+   * @maxItems 512
+   */
+  TP9: [number, ...number[]];
+  /**
+   * @minItems 1
+   * @maxItems 512
+   */
+  TP10: [number, ...number[]];
+}
+export interface EegQualityEvent {
+  type: "eeg.quality";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Quality;
+}
+export interface Quality {
+  perChannel: ContactQuality;
+  overall: number;
+}
+export interface ContactQuality {
+  AF7: number;
+  AF8: number;
+  TP9: number;
+  TP10: number;
+}
+export interface EegBandsEvent {
+  type: "eeg.bands";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: ChannelsBands;
+}
+export interface ChannelsBands {
+  AF7: Bands;
+  AF8: Bands;
+  TP9: Bands;
+  TP10: Bands;
+}
+export interface Bands {
+  delta: number;
+  theta: number;
+  alpha: number;
+  beta: number;
+  gamma: number;
+}
+export interface AuthScoreEvent {
+  type: "auth.score";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Score;
+}
+export interface Score {
+  confidence: number;
+  decision: "accept" | "reject" | "pending";
+  windows: number;
+}
+export interface PresenceStateEvent {
+  type: "presence.state";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Presence;
+}
+export interface Presence {
+  state: "LOCKED" | "ACQUIRING" | "CHALLENGE" | "PRESENT" | "DEGRADED";
+  reason?: ("no_signal" | "poor_contact" | "mismatch" | "challenge_failed" | "headset_off") | null;
+  since: number;
+}
+export interface LivenessChallengeEvent {
+  type: "liveness.challenge";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Challenge;
+}
+export interface Challenge {
+  id: string;
+  pattern: number[];
+  deadline: number;
+}
+export interface LivenessResultEvent {
+  type: "liveness.result";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Result;
+}
+export interface Result {
+  id: string;
+  passed: boolean;
+  simulated: boolean;
+}
+export interface ChainTxEvent {
+  type: "chain.tx";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Transaction;
+}
+export interface Transaction {
+  intentId: string;
+  status: "built" | "signed" | "submitted" | "success" | "failed";
+  hash?: string | null;
+  explorerUrl?: string | null;
+  cost?: Cost | null;
+  error?: string | null;
+}
+export interface Cost {
+  cpuInsns: number;
+  feeStroops: number;
+}
+export interface ChainHeartbeatEvent {
+  type: "chain.heartbeat";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Heartbeat;
+}
+export interface Heartbeat {
+  lastAt: number;
+  nextAt: number;
+  windowSeconds: number;
+  hash?: string | null;
+}
+export interface AgentRequestEvent {
+  type: "agent.request";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: AgentRequest;
+}
+export interface AgentRequest {
+  id: string;
+  merchant: string;
+  amount: string;
+  asset: string;
+  reason: string;
+}
+export interface AttackStepEvent {
+  type: "attack.step";
+  ts: number;
+  mode: "mock" | "replay" | "live";
+  data: Attack;
+}
+export interface Attack {
+  runId: string;
+  scenario:
+    | "impostor"
+    | "replay"
+    | "synthetic"
+    | "edited"
+    | "stolen_device"
+    | "forged_signature"
+    | "fee_payer"
+    | "helper_leak"
+    | "signature_replay"
+    | "stale_heartbeat";
+  step: string;
+  status: "running" | "blocked" | "accepted" | "error";
+  detail: string;
+  hash?: string | null;
+}
+export interface Source {
+  kind: "replay" | "live";
+  subjectId?: string | null;
+  streamName?: string | null;
+}
+export interface Intent {
+  kind: "transfer" | "rotate" | "revoke" | "agent_approve";
+  params: {
+    [k: string]: string;
+  };
+}
+export interface Health {
+  mode: "mock" | "replay" | "live";
+  engine: boolean;
+  chain: boolean;
+  data: boolean;
+}
+export interface Sources {
+  mode: "mock" | "replay" | "live";
+  sources: Source[];
+}
+export interface Enrollment {
+  mode: "mock" | "replay" | "live";
+  state: "idle" | "collecting" | "enrolled";
+  progress: number;
+}
+export interface Prompt {
+  mode: "mock" | "replay" | "live";
+  challengeId: string;
+  pattern: number[];
+  deadline: number;
+}
+export interface Account {
+  mode: "mock" | "replay" | "live";
+  address: string | null;
+  signers: string[];
+  rules: string[];
+  balances: {
+    [k: string]: string;
+  };
+  lastHeartbeat: number | null;
+}
+export interface Built {
+  mode: "mock" | "replay" | "live";
+  intentId: string;
+  summary: string;
+  requiredFactors: string[];
+}
+export interface Approval {
+  mode: "mock" | "replay" | "live";
+  signatureRef: string;
+}
+export interface Submitted {
+  mode: "mock" | "replay" | "live";
+  txHash: string | null;
+}
+export interface Reissued {
+  mode: "mock" | "replay" | "live";
+  credentialId: string;
+}
+export interface Metrics {
+  mode: "mock" | "replay" | "live";
+  measurements: {
+    [k: string]: number;
+  };
+}
+export interface Run {
+  mode: "mock" | "replay" | "live";
+  runId: string;
+}
+export interface Requests {
+  mode: "mock" | "replay" | "live";
+  requests: AgentRequest[];
+}
+export interface Resolution {
+  mode: "mock" | "replay" | "live";
+  id: string;
+  decision: "approve" | "deny";
+}

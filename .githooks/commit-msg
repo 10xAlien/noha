@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Commit message rules: one line, Conventional Commits, max 72 chars, no AI attribution.
+set -euo pipefail
+msg_file="$1"
+# Ignore git comment lines and blank lines.
+content="$(grep -v '^#' "$msg_file" | grep -v '^[[:space:]]*$' || true)"
+first="$(printf '%s\n' "$content" | head -n 1)"
+count="$(printf '%s\n' "$content" | grep -c . || true)"
+# Git's own merge messages are allowed as-is.
+if [[ "$first" =~ ^Merge\  ]] && [[ "$count" -eq 1 ]]; then exit 0; fi
+fail() { echo "commit-msg: $1" >&2; echo "  got: $first" >&2; exit 1; }
+[[ "$count" -eq 1 ]] || fail "use exactly one line: no body, no trailers"
+(( ${#first} <= 72 )) || fail "keep the message at 72 characters or fewer"
+[[ "$first" =~ ^(feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert)(\([a-z0-9._/-]+\))!?:\ [^[:space:]].*$ ]] \
+  || fail "format is 'type(scope): summary', e.g. 'feat(contracts): add ML-DSA verifier'"
+if printf '%s' "$first" | grep -Eiq 'co-authored-by|signed-off-by|generated (with|by)|claude|codex|chatgpt|copilot|anthropic|openai|ai-generated|🤖'; then
+  fail "no AI attribution or trailers in commit messages"
+fi
+exit 0

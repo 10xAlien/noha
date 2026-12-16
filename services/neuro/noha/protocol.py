@@ -1,0 +1,264 @@
+"""Wire contracts. Timestamps are Unix milliseconds. Never send raw personal EEG."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+
+Mode = Literal["mock", "replay", "live"]
+Unit = Annotated[float, Field(ge=0, le=1)]
+Positive = Annotated[int, Field(gt=0)]
+Timestamp = Annotated[int, Field(ge=0)]
+State = Literal["LOCKED", "ACQUIRING", "CHALLENGE", "PRESENT", "DEGRADED"]
+Reason = Literal["no_signal", "poor_contact", "mismatch", "challenge_failed", "headset_off"]
+Scenario = Literal[
+    "impostor",
+    "replay",
+    "synthetic",
+    "edited",
+    "stolen_device",
+    "forged_signature",
+    "fee_payer",
+    "helper_leak",
+    "signature_replay",
+    "stale_heartbeat",
+]
+
+
+class Wire(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+
+class Channels[T](Wire):
+    AF7: T
+    AF8: T
+    TP9: T
+    TP10: T
+
+
+class Frame(Wire):
+    """Synthetic display samples only. Suppressed for live and personal recordings."""
+
+    fs: Positive
+    channels: Channels[Annotated[list[float], Field(min_length=1, max_length=512)]]
+
+    @model_validator(mode="after")
+    def same_length(self) -> "Frame":
+        if len({len(values) for _, values in self.channels}) != 1:
+            raise ValueError("channel lengths differ")
+        return self
+
+
+class Quality(Wire):
+    perChannel: Channels[Unit]
+    overall: Unit
+
+
+class Bands(Wire):
+    delta: Annotated[float, Field(ge=0)]
+    theta: Annotated[float, Field(ge=0)]
+    alpha: Annotated[float, Field(ge=0)]
+    beta: Annotated[float, Field(ge=0)]
+    gamma: Annotated[float, Field(ge=0)]
+
+
+class Score(Wire):
+    confidence: Unit
+    decision: Literal["accept", "reject", "pending"]
+    windows: Timestamp
+
+
+class Presence(Wire):
+    state: State
+    reason: Reason | None = None
+    since: Timestamp
+
+
+class Challenge(Wire):
+    id: str
+    pattern: list[Positive]
+    deadline: Timestamp
+
+
+class Result(Wire):
+    id: str
+    passed: bool
+    simulated: bool
+
+
+class Cost(Wire):
+    cpuInsns: Timestamp
+    feeStroops: Timestamp
+
+
+class Transaction(Wire):
+    intentId: str
+    status: Literal["built", "signed", "submitted", "success", "failed"]
+    hash: str | None = None
+    explorerUrl: str | None = None
+    cost: Cost | None = None
+    error: str | None = None
+
+
+class Heartbeat(Wire):
+    lastAt: Timestamp
+    nextAt: Timestamp
+    windowSeconds: Positive
+    hash: str | None = None
+
+
+class AgentRequest(Wire):
+    id: str
+    merchant: str
+    amount: str
+    asset: str
+    reason: str
+
+
+class Attack(Wire):
+    runId: str
+    scenario: Scenario
+    step: str
+    status: Literal["running", "blocked", "accepted", "error"]
+    detail: str
+    hash: str | None = None
+
+
+class System(Wire):
+    mode: Mode
+    labels: list[str]
+
+
+class Message[K: str, T](Wire):
+    type: K
+    ts: Timestamp
+    mode: Mode
+    data: T
+
+    @model_validator(mode="after")
+    def consistent(self) -> "Message[K, T]":
+        if isinstance(self.data, System) and self.data.mode != self.mode:
+            raise ValueError("conflicting modes")
+        if isinstance(self.data, Frame) and self.mode != "mock":
+            raise ValueError("only synthetic display frames may leave the engine")
+        if isinstance(self.data, Result) and (self.mode == "live") == self.data.simulated:
+            raise ValueError("incorrect liveness label")
+        return self
+
+
+Event = Annotated[
+    Message[Literal["system.mode"], System]
+    | Message[Literal["eeg.frame"], Frame]
+    | Message[Literal["eeg.quality"], Quality]
+    | Message[Literal["eeg.bands"], Channels[Bands]]
+    | Message[Literal["auth.score"], Score]
+    | Message[Literal["presence.state"], Presence]
+    | Message[Literal["liveness.challenge"], Challenge]
+    | Message[Literal["liveness.result"], Result]
+    | Message[Literal["chain.tx"], Transaction]
+    | Message[Literal["chain.heartbeat"], Heartbeat]
+    | Message[Literal["agent.request"], AgentRequest]
+    | Message[Literal["attack.step"], Attack],
+    Field(discriminator="type"),
+]
+events: TypeAdapter[Event] = TypeAdapter(Event)
+
+
+class Source(Wire):
+    kind: Literal["replay", "live"]
+    subjectId: str | None = None
+    streamName: str | None = None
+
+
+class Intent(Wire):
+    kind: Literal["transfer", "rotate", "revoke", "agent_approve"]
+    params: dict[str, str]
+
+
+class Response(Wire):
+    mode: Mode
+
+
+class Health(Response):
+    engine: bool
+    chain: bool
+    data: bool
+
+
+class Sources(Response):
+    sources: list[Source]
+
+
+class Enrollment(Response):
+    state: Literal["idle", "collecting", "enrolled"]
+    progress: Unit
+
+
+class Prompt(Response):
+    challengeId: str
+    pattern: list[Positive]
+    deadline: Timestamp
+
+
+class Account(Response):
+    address: str | None
+    signers: list[str]
+    rules: list[str]
+    balances: dict[str, str]
+    lastHeartbeat: Timestamp | None
+
+
+class Built(Response):
+    intentId: str
+    summary: str
+    requiredFactors: list[str]
+
+
+class Approval(Response):
+    signatureRef: str
+
+
+class Submitted(Response):
+    txHash: str | None
+
+
+class Reissued(Response):
+    credentialId: str
+
+
+class Metrics(Response):
+    measurements: dict[str, float]
+
+
+class Run(Response):
+    runId: str
+
+
+class Requests(Response):
+    requests: list[AgentRequest]
+
+
+class Resolution(Response):
+    id: str
+    decision: Literal["approve", "deny"]
+
+
+class Protocol(Wire):
+    """Schema entry point used by the TypeScript generator."""
+
+    event: Event
+    request: Source | Intent
+    response: (
+        Health
+        | Sources
+        | Enrollment
+        | Prompt
+        | Account
+        | Built
+        | Approval
+        | Submitted
+        | Reissued
+        | Metrics
+        | Run
+        | Requests
+        | Resolution
+    )
