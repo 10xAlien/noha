@@ -1,5 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
+export NUMBA_NUM_THREADS := 1
 export PYTHONPATH := services/neuro:.
 export NEXT_TELEMETRY_DISABLED := 1
 export UV_CACHE_DIR ?= $(CURDIR)/.cache/uv
@@ -8,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | eval | contracts | deploy-testnet | smoke-testnet | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | train | eval | eval-visits | contracts | deploy-testnet | smoke-testnet | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -58,9 +59,16 @@ demo: deps
 	$(PY)/python -m data.eegmmidb --subjects 1 --runs 1
 	$(PY)/python scripts/demo.py replay
 
-.PHONY: eval
+.PHONY: train eval eval-visits
+train:
+	$(PY)/python -m ml.train.metric
+
 eval:
 	$(PY)/python -m ml.eval.baseline
+	$(PY)/python -m ml.eval.metric
+
+eval-visits:
+	$(PY)/python -m ml.eval.visits
 
 .PHONY: check-sdk
 check test: check-sdk
