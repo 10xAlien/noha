@@ -8,11 +8,13 @@ dependencies = [
   "uvicorn[standard]>=0.38,<1",
   "cryptography==51.0.1",
   "galois==0.4.13",
+  "stellar-sdk==17.0.2",
   "numpy>=2.2,<3",
 ]
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "hypothesis>=6,<7", "httpx2>=2,<3", "pyright>=1.1.400,<2", "ruff>=0.14,<1"]
+live = ["mne-lsl==1.15.0", "scipy>=1.15,<2"]
 replay = ["mne>=1.10,<2", "scipy>=1.15,<2"]
 
 [tool.pytest.ini_options]
