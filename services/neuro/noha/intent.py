@@ -1,0 +1,71 @@
+"""Reconstruct the two allowed testnet authorizations offline, independently of the client."""
+
+from hashlib import sha256
+
+from stellar_sdk import Address, Asset, Network, StrKey, scval, xdr
+
+# Pin the reviewed deployment. Clients cannot select a different presence contract.
+PRESENCE = "CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4"
+TEST_XLM = Asset.native().contract_id(Network.TESTNET_NETWORK_PASSPHRASE)
+_NETWORK_ID = Network.testnet_network().network_id()
+
+
+def testnet_digest(wallet: str, payer: str, rule: int, nonce: int, expires: int) -> bytes:
+    """Return the 32-byte OZ digest for one direct invocation on the demo account.
+
+    The caller pins the approved pair, controls call order and checks ledger freshness.
+    The heartbeat has no recipient argument. Only the transfer binds the payer.
+    """
+    if type(wallet) is not str or not StrKey.is_valid_contract(wallet):
+        raise ValueError("Expected a contract wallet")
+    if type(payer) is not str or not StrKey.is_valid_ed25519_public_key(payer):
+        raise ValueError("Expected a classic fee payer")
+    if type(rule) is not int or rule not in (0, 1):
+        raise ValueError("Unsupported testnet rule")
+    if type(nonce) is not int or not -(2**63) <= nonce < 2**63:
+        raise ValueError("Expected a signed 64-bit nonce")
+    if type(expires) is not int or not 1 <= expires < 2**32:
+        raise ValueError("Expected a positive 32-bit expiration ledger")
+
+    account = Address(wallet)
+    source = scval.to_address(account)
+    if rule == 0:
+        call = xdr.InvokeContractArgs(
+            Address(PRESENCE).to_xdr_sc_address(),
+            xdr.SCSymbol(b"heartbeat"),
+            [source, scval.to_uint32(1)],  # refresh the everyday spending rule
+        )
+    else:
+        call = xdr.InvokeContractArgs(
+            Address(TEST_XLM).to_xdr_sc_address(),
+            xdr.SCSymbol(b"transfer"),
+            [source, scval.to_address(payer), scval.to_int128(10_000_000)],
+        )
+
+    invocation = xdr.SorobanAuthorizedInvocation(
+        function=xdr.SorobanAuthorizedFunction(
+            xdr.SorobanAuthorizedFunctionType.SOROBAN_AUTHORIZED_FUNCTION_TYPE_CONTRACT_FN,
+            contract_fn=call,
+        ),
+        sub_invocations=[],
+    )
+    preimage = xdr.HashIDPreimage(
+        xdr.EnvelopeType.ENVELOPE_TYPE_SOROBAN_AUTHORIZATION_WITH_ADDRESS,
+        soroban_authorization_with_address=xdr.HashIDPreimageSorobanAuthorizationWithAddress(
+            network_id=xdr.Hash(_NETWORK_ID),
+            nonce=xdr.Int64(nonce),
+            signature_expiration_ledger=xdr.Uint32(expires),
+            address=account.to_xdr_sc_address(),
+            invocation=invocation,
+        ),
+    )
+    payload = sha256(preimage.to_xdr_bytes()).digest()
+    # Canonical Soroban struct field order. Rule IDs are u32 values, even for a single call.
+    digest_input = scval.to_map(
+        {
+            scval.to_symbol("account"): source,
+            scval.to_symbol("context_rule_ids"): scval.to_vec([scval.to_uint32(rule)]),
+            scval.to_symbol("signature_payload"): scval.to_bytes(payload),
+        }
+    )
+    return sha256(digest_input.to_xdr_bytes()).digest()

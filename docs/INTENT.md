@@ -1,0 +1,32 @@
+# Testnet signing intent
+
+The Python signer can reconstruct exactly two authorizations for the disposable demo. It takes a contract wallet, classic payer account, rule ID, signed 64-bit nonce and positive 32-bit expiration ledger. No client-selected network, token, method, amount, sub-invocation or serialized transaction enters this function.
+
+| Rule | Approved invocation |
+| --- | --- |
+| 0 | `heartbeat(wallet, 1u32)` on the [pinned presence deployment](../deployments/testnet.json). The argument selects the everyday spending rule. |
+| 1 | `transfer(wallet, payer, 10_000_000i128)` on the testnet native asset contract. That returns one test XLM to the approved payer. |
+
+[The implementation](../services/neuro/noha/intent.py) uses the [Stellar Python SDK](https://stellar-sdk.readthedocs.io/en/latest/api.html) to build one invocation with no children. It hashes the [address-bound authorization XDR](https://github.com/stellar/stellar-xdr/blob/master/Stellar-transaction.x) with SHA-256. That preimage includes the testnet network ID, nonce, expiration ledger, wallet and invocation. The signer then hashes the Soroban struct containing `account`, `context_rule_ids` and `signature_payload` in [OpenZeppelin's field order](research/R2-accounts.md#authorization-and-encoding). Send the resulting 32 bytes to the gate under `noha:auth:v1` only after approval.
+
+## Session responsibilities
+
+The function is deterministic and offline. It cannot verify who paid the fee, authenticate a wallet deployment, check the latest ledger or track prior approvals. The surrounding session must approve and pin the wallet and payer together, allow the heartbeat once, then allow one payment. The heartbeat does not contain the payer. The payment commits to that recipient, independent of who submits the outer transaction.
+
+Preserve nonces as signed decimal strings across JSON and parse them into integers without passing through a JavaScript `Number`. Check expiry against a recent trusted ledger. Compare the proposed digest against the independently reconstructed bytes and reject any discrepancy before signing. A new testnet deployment requires review and an explicit update of the pinned presence address and vectors.
+
+## Offline verification
+
+Run `.venv/bin/pytest -q services/neuro/tests/test_intent.py` from the repository root. The fixed vectors were captured at the signer callback in [`authorizeTestnet`](../packages/sdk/src/index.ts) using `@stellar/stellar-sdk` 17.5.0. They use a synthetic C address from 32 bytes of `01` and a G address from 32 bytes of `02`. Each V2 entry started with an empty signature, zero expiration and the [demo invocation](../packages/sdk/src/smoke.mts). The callback received the digest after applying the final expiration ledger. Cases include the signed 64-bit nonce endpoints, both rules and a one-stroop increase as a negative control. No credentials, device, RPC or transaction submission are required.
+
+## Check recorded testnet transactions
+
+After `make deps`, run `make verify-testnet` from the repository root. This command uses read-only Stellar RPC calls. It needs no signing key, headset or EEG dataset. [Stellar RPC retains a limited history](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/getTransaction). A missing transaction stops verification and leaves the older result unconfirmed.
+
+The four reports contain 22 transactions and 14 wallet authorizations. The [first payment](../deployments/first-payment.json) and [intermediate run](../deployments/intermediate.json) each include a deliberately damaged signature. The intermediate run was reconstructed from public records. Its unlock input remains unknown. Across all four reports there are 18 successful transactions, three invalid-signature controls and one expired-presence control.
+
+[The receipt checker](../packages/sdk/src/verify.mts) verifies each signed transaction envelope, fee payer, ledger order, status and fees. It checks the account Wasm hash, deployment result and wallet configuration against the [deployment manifest](../deployments/testnet.json) and the report's public key commitment. It requires the actual invocation and the authorized invocation to match the fixed call, including every argument. For each V2 entry, it checks the signer, rule, expiration and SHA-256 commitment of the revealed ML-DSA public key.
+
+[The offline Python helper](../scripts/verify_receipts.py) rebuilds each digest, compares it with the SDK result and verifies the public ML-DSA-44 signature using `noha:auth:v1`. For each intentionally damaged signature, verification must fail and reversing the one-bit change must restore validity. The [expired-presence example](../deployments/expiry.json) has a valid signature. Its transaction failed 100 seconds after the prior heartbeat, outside the 90-second presence window.
+
+In the [EEG replay](../deployments/eeg.json), the fee payer funded the wallet with one test XLM. The [heartbeat at ledger 6288254](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) refreshed rule 1. Five seconds later, the [payment at ledger 6288255](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12) returned exactly one test XLM to that payer. These records establish which authorizations reached the ledger. They cannot establish how the signing key was unlocked, who wore a headset or whether anyone was live.
