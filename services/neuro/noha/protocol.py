@@ -2,7 +2,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
 Mode = Literal["mock", "replay", "live"]
 Unit = Annotated[float, Field(ge=0, le=1)]
@@ -65,6 +65,35 @@ class Score(Wire):
     confidence: Unit
     decision: Literal["accept", "reject", "pending"]
     windows: Timestamp
+
+
+class Trial(Wire):
+    """One cached offline experiment on public recordings with simulated blink cues."""
+
+    status: Literal["running", "verified", "failed"]
+    simulatedResponse: Literal[True]
+    localOnly: Literal[True]
+    finishedAt: Timestamp | None
+
+    @field_validator("simulatedResponse", "localOnly", mode="before")
+    @classmethod
+    def require_true(cls, value: object) -> Literal[True]:
+        if value is not True:
+            raise ValueError("An offline trial requires both simulation and locality flags")
+        return True
+
+    @model_validator(mode="after")
+    def consistent(self) -> "Trial":
+        if (self.status == "running") != (self.finishedAt is None):
+            raise ValueError("A completed trial requires a finish time")
+        return self
+
+
+class AuthTrialEvent(Wire):
+    type: Literal["auth.trial"]
+    ts: Timestamp
+    mode: Literal["replay"]
+    data: Trial
 
 
 class Presence(Wire):
@@ -151,6 +180,7 @@ Event = Annotated[
     | Message[Literal["eeg.quality"], Quality]
     | Message[Literal["eeg.bands"], Channels[Bands]]
     | Message[Literal["auth.score"], Score]
+    | AuthTrialEvent
     | Message[Literal["presence.state"], Presence]
     | Message[Literal["liveness.challenge"], Challenge]
     | Message[Literal["liveness.result"], Result]

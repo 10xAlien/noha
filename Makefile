@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | contracts | deploy-testnet | smoke-testnet | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -56,8 +56,8 @@ replay:
 	$(PY)/python -m uvicorn noha.replay:create_app --factory --host 127.0.0.1 --port 8787
 
 demo: deps
-	$(PY)/python -m data.eegmmidb --subjects 1 --runs 1
-	$(PY)/python scripts/demo.py replay
+	$(MAKE) auth-data
+	NOHA_TRIAL=1 $(PY)/python scripts/demo.py replay
 
 .PHONY: train eval eval-visits
 train:
@@ -105,6 +105,11 @@ smoke-testnet:
 
 verify-testnet:
 	node packages/sdk/src/verify.mts
+	$(PY)/python scripts/transactions.py --verify
+
+.PHONY: transactions
+transactions:
+	$(PY)/python scripts/transactions.py
 
 .PHONY: auth-data auth auth-live auth-testnet eval-recovery
 auth-data:
@@ -122,3 +127,4 @@ auth-testnet: auth-data
 
 eval-recovery:
 	$(PY)/python -m ml.eval.recovery
+	$(PY)/python -m ml.eval.visit_recovery

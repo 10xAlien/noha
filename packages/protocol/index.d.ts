@@ -6,6 +6,7 @@ export type EngineEvent =
   | EegQualityEvent
   | EegBandsEvent
   | AuthScoreEvent
+  | AuthTrialEvent
   | PresenceStateEvent
   | LivenessChallengeEvent
   | LivenessResultEvent
@@ -125,6 +126,21 @@ export interface Score {
   confidence: number;
   decision: "accept" | "reject" | "pending";
   windows: number;
+}
+export interface AuthTrialEvent {
+  type: "auth.trial";
+  ts: number;
+  mode: "replay";
+  data: Trial;
+}
+/**
+ * One cached offline experiment on public recordings with simulated blink cues.
+ */
+export interface Trial {
+  status: "running" | "verified" | "failed";
+  simulatedResponse: true;
+  localOnly: true;
+  finishedAt: number | null;
 }
 export interface PresenceStateEvent {
   type: "presence.state";

@@ -1,9 +1,14 @@
-"""Loop public EEG summaries locally, without signing or streaming samples."""
+"""Loop public EEG summaries and optionally report one isolated offline trial."""
 
 import asyncio
 import json
+import os
+import sys
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager, suppress
 from itertools import cycle
 from pathlib import Path
+from subprocess import DEVNULL, SubprocessError
 from time import time_ns
 
 import numpy as np
@@ -20,27 +25,32 @@ from data.eegmmidb import DISPLAY_CHANNELS, SAMPLE_RATE, load_replay
 from noha import protocol as p
 
 ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
-PILOT = Path(__file__).resolve().parents[3] / "ml" / "metrics" / "baseline.json"
-PUBLIC_METRICS = {
-    f"baseline_{seconds}s_{stat}"
-    for seconds in (4, 12)
-    for stat in (
-        "eer",
-        "genuine_trials",
-        "impostor_trials",
-        "far",
-        "far_low",
-        "far_high",
-        "frr",
-        "frr_low",
-        "frr_high",
-    )
+ROOT = Path(__file__).resolve().parents[3]
+PILOT = ROOT / "ml" / "metrics" / "baseline.json"
+PAIRED = ROOT / "ml" / "metrics" / "metric.json"
+STATS = (
+    "eer",
+    "genuine_trials",
+    "impostor_trials",
+    "far",
+    "far_low",
+    "far_high",
+    "frr",
+    "frr_low",
+    "frr_high",
+)
+PILOT_KEYS = {f"baseline_{seconds}s_{stat}" for seconds in (4, 12) for stat in STATS}
+PAIRED_KEYS = {
+    f"{method}_{seconds}s_{stat}"
+    for method in ("metric", "reference")
+    for seconds in (4, 12, 20, 60)
+    for stat in (*STATS, "eer_low", "eer_high")
 }
 LABELS = [
     "REPLAYED • PhysioNet EEGMMIDB S001R01 • eyes open",
     "T9/T10 proxies for TP9/TP10",
-    "Signal variation only • no authentication or chain activity",
 ]
+TRIAL_TIMEOUT = 120
 WINDOW = 2 * SAMPLE_RATE
 HOP = SAMPLE_RATE
 TAPER = np.hanning(WINDOW)
@@ -98,10 +108,86 @@ async def _send(ws: WebSocket, kind: str, data: object) -> None:
     await ws.send_text(event.model_dump_json())
 
 
+def _measurements(path: Path, allowed: set[str]) -> dict[str, float]:
+    """Read one optional report without exposing its metadata or other experiments."""
+    try:
+        if path.is_symlink():
+            raise ValueError("Unexpected metrics path")
+        report = json.loads(path.read_text())
+        if report["mode"] != "replay":
+            raise ValueError("Unexpected metrics mode")
+        measured = p.Metrics(mode="replay", measurements=report["measurements"]).measurements
+        return {key: measured[key] for key in sorted(allowed) if key in measured}
+    except FileNotFoundError:
+        return {}
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        raise HTTPException(503, "Invalid aggregate metrics. Run make eval.") from exc
+
+
+async def _trial() -> p.Trial:
+    """Only the fixed public replay command can run. Only its exit status is consumed."""
+    verified = False
+    try:
+        process = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-m",
+            "noha.trial",
+            cwd=ROOT,
+            env={
+                "PYTHONPATH": os.pathsep.join((str(ROOT / "services" / "neuro"), str(ROOT))),
+                "PYTHONNOUSERSITE": "1",
+                "NUMBA_NUM_THREADS": "1",
+                "OPENBLAS_NUM_THREADS": "1",
+            },
+            stdin=DEVNULL,
+            stdout=DEVNULL,
+            stderr=DEVNULL,
+        )
+        try:
+            verified = await asyncio.wait_for(process.wait(), timeout=TRIAL_TIMEOUT) == 0
+        finally:
+            if process.returncode is None:
+                with suppress(ProcessLookupError):
+                    process.kill()
+                await process.wait()
+    except (OSError, SubprocessError):
+        # Includes timeout and failure to launch. Never relay diagnostics over the wire.
+        pass
+    return p.Trial(
+        status="verified" if verified else "failed",
+        simulatedResponse=True,
+        localOnly=True,
+        finishedAt=time_ns() // 1_000_000,
+    )
+
+
 def create_app() -> FastAPI:
     """Prepare aggregate events before serving to keep the raw recording out of handlers."""
     summaries = _summaries()
-    app = FastAPI(title="Noha · REPLAYED", version="0")
+    enabled = os.getenv("NOHA_TRIAL") == "1"
+    labels = [
+        *LABELS,
+        "Separate offline signature trial • simulated blink response • no chain activity"
+        if enabled
+        else "Signal variation only • no authentication or chain activity",
+    ]
+    trial: asyncio.Task[p.Trial] | None = None
+    running = p.Trial(status="running", simulatedResponse=True, localOnly=True, finishedAt=None)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        nonlocal trial
+        if enabled:
+            trial = asyncio.create_task(_trial())
+        try:
+            yield
+        finally:
+            if trial is not None:
+                trial.cancel()
+                with suppress(asyncio.CancelledError):
+                    await trial
+
+    app = FastAPI(title="Noha · REPLAYED", version="0", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
     app.add_middleware(CORSMiddleware, allow_origins=ORIGINS)
 
@@ -123,22 +209,9 @@ def create_app() -> FastAPI:
 
     @app.get("/metrics")
     def metrics() -> p.Metrics:
-        """Serve only aggregate fields from the optional cross-condition pilot."""
-        try:
-            if PILOT.is_symlink():
-                raise ValueError("Unexpected metrics path")
-            report = json.loads(PILOT.read_text())
-            if report["mode"] != "replay":
-                raise ValueError("Unexpected metrics mode")
-            measured = p.Metrics(
-                mode="replay", measurements=report["measurements"]
-            ).measurements
-            data = {key: measured[key] for key in sorted(PUBLIC_METRICS) if key in measured}
-            return p.Metrics(mode="replay", measurements=data)
-        except FileNotFoundError:
-            return p.Metrics(mode="replay", measurements={})
-        except (KeyError, OSError, TypeError, ValueError) as exc:
-            raise HTTPException(503, "Invalid pilot metrics. Run make eval.") from exc
+        """Serve the pilot and held-out paired benchmark independently of the local trial."""
+        data = _measurements(PILOT, PILOT_KEYS) | _measurements(PAIRED, PAIRED_KEYS)
+        return p.Metrics(mode="replay", measurements=data)
 
     @app.websocket("/ws")
     async def feed(ws: WebSocket) -> None:
@@ -147,10 +220,12 @@ def create_app() -> FastAPI:
             return
         await ws.accept()
         try:
-            await _send(ws, "system.mode", p.System(mode="replay", labels=LABELS))
-            for quality, bands in cycle(summaries):
+            await _send(ws, "system.mode", p.System(mode="replay", labels=labels))
+            for tick, (quality, bands) in enumerate(cycle(summaries)):
                 await _send(ws, "eeg.quality", quality)
                 await _send(ws, "eeg.bands", bands)
+                if trial is not None and tick % 3 == 0:
+                    await _send(ws, "auth.trial", trial.result() if trial.done() else running)
                 await asyncio.sleep(HOP / SAMPLE_RATE)
         except WebSocketDisconnect:
             return

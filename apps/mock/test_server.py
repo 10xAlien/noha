@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from noha import protocol as p
 from pydantic import ValidationError
 
-from apps.mock.server import create_app, signals
+from apps.mock.server import create_app, event, signals
 
 
 @pytest.fixture
@@ -56,7 +56,13 @@ def test_ui_tour(client: TestClient) -> None:
         assert phases == ["built", "signed", "submitted", "success", "failed"]
         assert seen == set(
             p.Protocol.model_json_schema()["properties"]["event"]["discriminator"]["mapping"]
-        ) - {"system.mode"}
+        ) - {"system.mode", "auth.trial"}
+
+
+def test_mock_cannot_emit_a_replay_trial() -> None:
+    result = p.Trial(status="verified", simulatedResponse=True, localOnly=True, finishedAt=1)
+    with pytest.raises(ValidationError):
+        event("auth.trial", result, 2)
 
 
 def test_session_reset_and_agent(client: TestClient) -> None:

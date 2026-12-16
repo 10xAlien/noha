@@ -20,12 +20,12 @@ uv run --group replay python -m pytest services/neuro/tests/test_replay.py
 uv run --group replay python -m uvicorn noha.replay:create_app --factory --app-dir services/neuro --host 127.0.0.1 --port 8787
 ```
 
-The service exposes `GET /health`, `GET /metrics` and `/ws`. Metrics are cohort aggregates from the [offline cross-condition pilot](../ml/MODEL_CARD.md), separate from the displayed recording. A missing report yields an empty measurements object. Each WebSocket starts at the first complete two-second window of S001R01 and advances by one second. Windows loop within the file. Only replay labels and aggregate measurements leave the engine.
+The service exposes `GET /health`, `GET /metrics` and `/ws`. Metrics are cohort aggregates from the [offline pilot and paired comparison](../ml/MODEL_CARD.md), separate from the displayed recording. A missing report yields an empty measurements object. Each WebSocket starts at the first complete two-second window of S001R01 and advances by one second. Windows loop within the file. Only replay labels and aggregate measurements leave the engine.
 
 - `eeg.quality` reports the fraction of consecutive samples with different values and the mean across channels. This simple flatline indicator cannot measure electrode contact or distinguish movement from signal.
 - `eeg.bands` reports integrated one-sided power in µV² after demeaning and applying a Hann window. Intervals include the lower bound and exclude the upper bound. Delta covers 1–4 Hz, theta 4–8 Hz, alpha 8–13 Hz, beta 13–30 Hz and gamma 30–40 Hz.
 
-No liveness, identity or spending decisions are made in this stream.
+Standalone replay makes no liveness, identity or spending decisions. In `make demo` a separate child runs one [local signature experiment](../docs/AUTHENTICATION.md). The service repeats its cached `auth.trial` state. No caller can request a signature or start another trial over the socket.
 
 ## Data attribution
 
