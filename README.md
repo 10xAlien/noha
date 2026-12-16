@@ -2,7 +2,7 @@
 
 Noha is an experimental Stellar smart account for people who want spending permissions to expire when they step away. A local signer authorizes a heartbeat, and the contract checks how recently it arrived before allowing a payment. The account also enforces a rolling spending limit.
 
-**Testnet only. Unaudited. Never use real funds.** The contract works on Stellar testnet. The EEG study is exploratory and does not authorize payments.
+**Testnet only. Unaudited. Never use real funds.** A disposable wallet has accepted a payment authorized using recorded EEG and a simulated blink response. This experiment cannot establish live identity. The matcher accepts some other people's recordings.
 
 ## How to run
 
@@ -12,13 +12,19 @@ Use macOS or Linux with Make, Node from [.node-version](.node-version), Corepack
 make demo
 ```
 
-The [local monitor](http://127.0.0.1:3000) displays public EEG summaries. Use `NOHA_OPEN=0 make demo` for a headless run. Ctrl-C stops both services. Keep ports 3000 and 8787 free.
+The [local monitor](http://127.0.0.1:3000) displays public EEG summaries. Watch `auth.trial` for the result of one isolated local signing experiment. Its simulated blink response and cached result are labeled. No payment is sent. Use `NOHA_OPEN=0 make demo` for a headless run. Ctrl-C stops both services. Keep ports 3000 and 8787 free.
 
 | Command | What you can verify |
 | --- | --- |
-| `make demo` or `pnpm demo` | **REPLAYED** public PhysioNet data. Signal variation and band power only. Raw recordings stay local. |
+| `make demo` or `pnpm demo` | **REPLAYED** public PhysioNet data. Band power, signal variation and an offline signature trial. Raw recordings stay local. |
 | `make dev` | **MOCK** controls. Simulate a blink and payment, then try an impostor or remove the headset. No transaction leaves the browser and local mock service. |
-| `make eval` | Recreate [the baseline measurements](ml/metrics/baseline.json) from checksum-verified public recordings. |
+| `make auth` | Enroll on one public recording, verify two separate EEG probes, reject three controls and discard the key. Simulated blink response. |
+| `make auth-testnet` | Use the public replay to sign a real Stellar **testnet** heartbeat and pay one free test XLM back to the payer. This creates public ledger entries. |
+| `make auth-live` | After explicit consent, use a named local LSL stream to attempt a one-time local proof. No storage or payment. [Hardware requirements](docs/LIVE.md). |
+| `make train` and `make eval` | Rebuild the learned projection and compare it against the [baseline](ml/MODEL_CARD.md) on separate participants. |
+| `make eval-visits` | Reproduce the [one-month study](ml/VISITS.md) and [exploratory follow-up](ml/PERMANENCE.md). About 880 MB for first use. |
+| `make eval-recovery` | Test real signature recovery across participants. Random gate projections can change the [recorded results](ml/RECOVERY.md). |
+| `make transactions` | Regenerate the [complete transaction log](docs/TRANSACTIONS.md) offline from the public receipts. |
 | `make verify-testnet` | Read back historical testnet transactions and check hashes, outcomes and fees. History can expire. |
 | `make smoke-testnet` | Create a fresh disposable wallet with free test XLM. Exercise actual signatures, transfers, invalid authorization, heartbeat expiry and renewal. The vault receives **synthetic embeddings**. No headset is involved. |
 
@@ -26,7 +32,9 @@ Run `make setup` once before individual commands if you skipped the demo. No own
 
 ## On-chain
 
-The [testnet wallet](https://stellar.expert/explorer/testnet/contract/CD6ZWVJ5N4YVPRSC7YTYCVJBLXQL34PAR773T5BLLX4SFK6V6C2G2TL3) accepted a [signed payment](https://stellar.expert/explorer/testnet/tx/2c0cc878fb8a33847b231fb90fb9c5db712658d318d47261c9b370c0457e881c), rejected an [invalid signature](https://stellar.expert/explorer/testnet/tx/fc96252e812c4f6205437f4ff1d04c57e2980bb9f2203ce76fe3ae5e3d21acb8) and rejected a [signed payment after expiry](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). A [new heartbeat](https://stellar.expert/explorer/testnet/tx/378d346547dddeca1fcf9ba14036118534509dba0c1da358d96f520131882dca) restored [spending](https://stellar.expert/explorer/testnet/tx/8a8f235bd8dd772a403e187c4731302daf08e41a3c438768f4e36418c8c717ee).
+The [EEG replay](deployments/eeg.json) authorized a [heartbeat](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) and a [one-test-XLM payment](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12) from two disjoint 20-second segments of S001R02. The [local experiment](docs/AUTHENTICATION.md) and [receipt checker](docs/INTENT.md) explain what can be verified. [All test transactions](docs/TRANSACTIONS.md) include funding and deliberate failures.
+
+In a separate run with synthetic embeddings, the [testnet wallet](https://stellar.expert/explorer/testnet/contract/CD6ZWVJ5N4YVPRSC7YTYCVJBLXQL34PAR773T5BLLX4SFK6V6C2G2TL3) accepted a [signed payment](https://stellar.expert/explorer/testnet/tx/2c0cc878fb8a33847b231fb90fb9c5db712658d318d47261c9b370c0457e881c), rejected an [invalid signature](https://stellar.expert/explorer/testnet/tx/fc96252e812c4f6205437f4ff1d04c57e2980bb9f2203ce76fe3ae5e3d21acb8) and rejected a [signed payment after expiry](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). A [new heartbeat](https://stellar.expert/explorer/testnet/tx/378d346547dddeca1fcf9ba14036118534509dba0c1da358d96f520131882dca) restored [spending](https://stellar.expert/explorer/testnet/tx/8a8f235bd8dd772a403e187c4731302daf08e41a3c438768f4e36418c8c717ee).
 
 | Contract | Testnet ID |
 | --- | --- |
@@ -39,11 +47,13 @@ The [testnet wallet](https://stellar.expert/explorer/testnet/contract/CD6ZWVJ5N4
 
 ## Evaluation and limitations
 
-In [the public pilot](ml/MODEL_CARD.md), four-second probes produced a 17.56% false accept rate and a 50% false reject rate on six held-out subjects. Enrollment used eyes-open recordings and testing used eyes-closed recordings. These cap recordings do not establish performance across days or on a consumer headset. T9 and T10 stand in for TP9 and TP10. The replay's variation metric detects flat signals. It cannot establish contact, identity or liveness.
+On [16 held-out participants](ml/MODEL_CARD.md), equal error rate for 20-second verification fell from 31.25% for band power and covariance to 4.17% for a learned linear metric. [EEGNet](ml/deep/README.md) reached 14.58%. At the linear model's calibrated threshold it accepted 6 of 720 wrong-person comparisons and rejected 14 of 48 same-person comparisons. The data came from the same visit. Equipment, contact, muscle and movement artifacts can influence the result. T9 and T10 stand in for TP9 and TP10.
+
+The [one-month evaluation](ml/VISITS.md) used a different lab, electrode configuration and participants. The transferred model's equal error rate rose to 41.67%. An [exploratory model](ml/PERMANENCE.md) improved it to 21.25%. In the [actual recovery test](ml/RECOVERY.md) with the original model, the combination of the matcher and BCH gate accepted 3 of 405 wrong-person comparisons within a visit and 80 of 675 across visits. The exploratory cross-month model recovered **0 of 45 genuine signatures** with the same gate in its [recovery test](ml/metrics/visit_recovery.json). Hardware performance remains unknown.
 
 - On-chain presence means a recent authorized heartbeat. A compromised signing key can refresh it. The clock starts when the ledger executes the call.
 - ML-DSA protects the account authorization. The classic fee payer still uses Ed25519. This version has one immutable signer, one supported asset and no passkey or recovery route. Lost keys can strand the balance.
-- The local gate's BCH decoder has timing limitations. Reissuing a gate preserves the account's public commitment. Old credentials and backups may remain usable. No personal recording, hardware authentication or production keystore is provided.
+- The local gate's BCH decoder has timing limitations. Reissuing a gate preserves the account's public commitment. Old credentials and backups may remain usable. The opt-in local stream has been tested with synthetic input only. No personal recording or production keystore is provided.
 
 See [security](docs/SECURITY.md), [threat model](docs/THREAT_MODEL.md) and [progress](docs/PROGRESS.md).
 
@@ -65,6 +75,6 @@ make contracts
 
 ## Sources and license
 
-Public replay uses Gerwin Schalk's [PhysioNet EEGMMIDB](https://physionet.org/content/eegmmidb/1.0.0/) under ODC-By. See [data attribution](data/README.md). No recordings or model weights are distributed. The implementation uses MNE, OpenZeppelin Stellar Contracts and the Stellar SDK. [Related projects](docs/research/R3-prior-art.md) include Starseal. [Braindecode candidates](docs/research/R6-eeg-biometrics.md) are research directions.
+Public replay uses Gerwin Schalk's [PhysioNet EEGMMIDB](https://physionet.org/content/eegmmidb/1.0.0/) under ODC-By. See [data attribution](data/README.md). The repository contains shared linear coefficients, aggregate evaluations and checksums. It excludes recordings, personal templates and neural-network weights. The implementation uses MNE, OpenZeppelin Stellar Contracts and the Stellar SDK. [Related projects](docs/research/R3-prior-art.md) include Starseal. [EEG model research](docs/research/R6-eeg-biometrics.md) informed the evaluation.
 
 Noha code is licensed under [Apache-2.0](LICENSE).

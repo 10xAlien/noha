@@ -2,7 +2,7 @@
 
 ## Run locally
 
-Use the Node version in `.node-version`, Corepack and uv. Run `make demo` to open the local engine monitor. Run `make dev` for synthetic mock controls. These previews perform no network payments. See [README](README.md) for test and build commands.
+Use the Node version in `.node-version`, Corepack and uv. Run `make demo` to open the local engine monitor with an offline EEG replay trial. Run `make auth` for its terminal-only version. Run `make dev` for synthetic mock controls. These previews perform no network payments. See [README](README.md) for test and build commands.
 
 ## Contribute
 

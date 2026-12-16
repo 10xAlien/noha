@@ -11,7 +11,7 @@ subject to the spending cap. Retire the account after any suspected compromise.
 - Keep the web and engine processes on loopback. The mock shares state across
   tabs. Both services accept clients without an Origin header. Their host and
   browser-origin checks provide no caller authentication.
-- Use only the [public replay](../data/README.md) or synthetic mock inputs.
+- For payments use only public replay or synthetic test inputs.
   The [pilot](../ml/MODEL_CARD.md) is unsuitable for authentication. The viewer
   has no signing capability. Keep recordings, templates, helper data, device
   keys, recovery material and logs containing these values out of Git.
@@ -31,7 +31,13 @@ subject to the spending cap. Retire the account after any suspected compromise.
 3. Keep the fee payer separate. Confirm transaction results on testnet before
    recording receipts. Local host tests and mock responses provide no receipts.
 
-## Before connecting a signer
+## Local research limitations
+
+- The [local experiment](AUTHENTICATION.md) keeps both factors in one process. A live inlet requires explicit consent. It has no payment capability. Publisher network isolation remains the operator's responsibility.
+- The [measured results](../ml/RECOVERY.md) include successful unlocks by other participants. Do not treat repeated scores, BCH and a simulated blink as independent authentication factors.
+- The [EEG testnet integration](INTENT.md) binds its two signatures to fixed calls. The parent supplies the initial wallet, payer and ledger context. It is a disposable integration test without trusted human review.
+
+## Before using a persistent signer
 
 - Authenticate the engine caller and isolate sessions. Keep keys and local
   presence decisions inside the engine. Never accept a browser-supplied
@@ -43,7 +49,7 @@ subject to the spending cap. Retire the account after any suspected compromise.
 - Never stockpile signed heartbeats. Stop new signatures and discard queued
   work on lock. Previously released signatures may remain usable until expiry.
 - Implement protected key storage, rollback resistance, persistent throttling
-  and a consent and deletion workflow before processing personal data.
+  and a consent and deletion workflow before storing personal data.
 
 ## Checks and reporting
 
