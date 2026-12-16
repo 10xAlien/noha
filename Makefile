@@ -85,3 +85,7 @@ contracts:
 .PHONY: deploy-testnet
 deploy-testnet: contracts
 	node scripts/deploy-testnet.mjs
+
+.PHONY: test-replay
+test-replay:
+	NOHA_E2E=replay $(PNPM) exec playwright test

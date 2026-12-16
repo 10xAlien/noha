@@ -16,12 +16,16 @@ API = "http://127.0.0.1:8787"
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def stop(*_: object) -> None:
-    raise KeyboardInterrupt
-
-
 def main() -> None:
+    stopping = False
+
+    def stop(*_: object) -> None:
+        nonlocal stopping
+        stopping = True
+
+    # Supervisors may signal the group more than once. Do not raise during cleanup.
     signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
     mode = sys.argv[1]
     if mode not in ("mock", "replay"):
         raise SystemExit("Choose mock or replay")
@@ -36,6 +40,8 @@ def main() -> None:
         for url in (API + "/health", WEB):
             until = time.monotonic() + 90
             while True:
+                if stopping:
+                    return
                 if any(proc.poll() is not None for proc in processes):
                     raise SystemExit(
                         "A demo service stopped. Check the startup messages above."
@@ -52,11 +58,10 @@ def main() -> None:
         print(f"Noha · {mode.upper()} · {WEB} · Ctrl-C to stop", flush=True)
         if os.environ.get("NOHA_OPEN", "1") == "1" and not os.environ.get("CI"):
             webbrowser.open(WEB)
-        while all(proc.poll() is None for proc in processes):
-            time.sleep(0.5)
-        raise SystemExit("A demo service exited unexpectedly")
-    except KeyboardInterrupt:
-        pass
+        while not stopping:
+            if any(proc.poll() is not None for proc in processes):
+                raise SystemExit("A demo service exited unexpectedly")
+            time.sleep(0.25)
     finally:
         for proc in processes:
             try:

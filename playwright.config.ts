@@ -1,10 +1,21 @@
 import { defineConfig } from "@playwright/test";
+
+const replay = process.env.NOHA_E2E === "replay";
+const url = "http://127.0.0.1:3000";
 export default defineConfig({
   testDir: "./tests",
+  testMatch: replay ? "replay.spec.ts" : "monitor.spec.ts",
   workers: 1,
   use: { channel: process.env.NOHA_BROWSER || undefined },
-  webServer: [
-    { command: "make mock", url: "http://127.0.0.1:8787/health" },
-    { command: "corepack pnpm --filter web dev", url: "http://127.0.0.1:3000", timeout: 90000 },
-  ],
+  webServer: replay
+    ? {
+        command: "NOHA_OPEN=0 make demo",
+        gracefulShutdown: { signal: "SIGTERM", timeout: 10000 },
+        url,
+        timeout: 150000,
+      }
+    : [
+        { command: "make mock", url: "http://127.0.0.1:8787/health" },
+        { command: "corepack pnpm --filter web dev", url, timeout: 90000 },
+      ],
 });
