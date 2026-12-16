@@ -1,0 +1,50 @@
+{
+  "network": "testnet",
+  "wallet": "CCDPAQGDDCEWX7YAARDBPHN3I22OWCOTYOLUBG45F7R2NHATBJ7224FY",
+  "payer": "GCXYSW7V3X4TO5XOIF64FLAW3M2IMZ67ED37EFEWOQTHCC2Y7MINFBVE",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "commitment": "dec9cf2da97a890b8d2a35cf6263a9a804b221d4305c0e88d0d5e57011096e2a",
+  "simulation": "Reconstructed from a partial test run. Unlock input unconfirmed. No claim of live or replay EEG.",
+  "receipts": {
+    "deploy": {
+      "createdAt": 1797459919,
+      "hash": "e444550dc895dd13c44a0a658b200ec7b722fb167bea5a15a87ce56461a7e6f8",
+      "status": "SUCCESS",
+      "ledger": 6287253,
+      "feeStroops": "1695106",
+      "envelopeBytes": 2572
+    },
+    "fund": {
+      "createdAt": 1797459924,
+      "hash": "8969b4435e02fccd0cd06d4ffd957f8aef18e110a8bc552f8e126dafa43d2cde",
+      "status": "SUCCESS",
+      "ledger": 6287254,
+      "feeStroops": "454363",
+      "envelopeBytes": 732
+    },
+    "heartbeat": {
+      "createdAt": 1797459934,
+      "hash": "1eadcfcb39123c507f0602d3351f151a2dc3519b6c5d01f6b53d4de23ba6879a",
+      "status": "SUCCESS",
+      "ledger": 6287256,
+      "feeStroops": "916751",
+      "envelopeBytes": 5060
+    },
+    "payment": {
+      "createdAt": 1797459939,
+      "hash": "55f84e95032a6469bb0d4b2f8f5ff0c529dfc581d63ab0174197d4b50a1ec59a",
+      "status": "SUCCESS",
+      "ledger": 6287257,
+      "feeStroops": "2255401",
+      "envelopeBytes": 5744
+    },
+    "invalidSignature": {
+      "createdAt": 1797459944,
+      "hash": "c95c4eb7d9b1784eab479362ae0f9de06fbd409c3b0059ef132bc1492ac3310b",
+      "status": "FAILED",
+      "ledger": 6287258,
+      "feeStroops": "21137",
+      "envelopeBytes": 5744
+    }
+  }
+}
