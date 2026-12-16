@@ -1,0 +1,54 @@
+"""Local operating point for one 60 s enrollment and disjoint 20 s attempts."""
+
+import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
+
+from .encoder import SAMPLE_RATE as HZ
+from .encoder import Encoder, Matrix
+
+ENROLL = 60
+PROBE = 20
+HOP = 2
+# These correlated windows are one decision, never three independent trials.
+CHECKS = (16, 18, PROBE)
+
+
+def usable(samples: Matrix) -> bool:
+    """Reject gross loss of contact and implausible amplitudes in volts.
+
+    Conservative research heuristics only. Motion, facial muscle activity and
+    sensor noise can still contribute to the embedding.
+    """
+    if samples.ndim != 2 or samples.shape[0] != 4 or samples.dtype.kind != "f":
+        return False
+    n = samples.shape[1]
+    if n < HZ or n % HZ or not np.isfinite(samples).all() or np.max(np.abs(samples)) >= 1e-3:
+        return False
+    variation = samples.reshape(4, -1, HZ).std(axis=-1)
+    changes = np.abs(np.diff(samples, axis=1))
+    return bool(
+        np.all((variation >= 1e-6) & (variation <= 250e-6))
+        and np.max(changes) <= 300e-6
+        and not sliding_window_view(changes == 0, HZ // 10, axis=1).all(axis=-1).any()
+    )
+
+
+def step(model: Encoder, template: Matrix, probe: Matrix) -> bool:
+    """Gate the latest 12 s, then also require the entire 20 s at the final hop."""
+    if probe.shape[1] not in (n * HZ for n in CHECKS) or not usable(probe):
+        return False
+    try:
+        if not float(model.embed(probe[:, -12 * HZ :]) @ template) >= model.threshold(12):
+            return False
+        return probe.shape[1] != PROBE * HZ or bool(
+            (model.embed(probe) @ template) >= model.threshold(PROBE)
+        )
+    except (ValueError, np.linalg.LinAlgError):
+        return False
+
+
+def matches(model: Encoder, template: Matrix, probe: Matrix) -> bool:
+    """Reproduce the streaming decision on a complete probe for offline evaluation."""
+    return probe.shape == (4, PROBE * HZ) and all(
+        step(model, template, probe[:, : n * HZ]) for n in CHECKS
+    )

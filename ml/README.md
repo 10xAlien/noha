@@ -15,3 +15,5 @@ The evaluation downloads any missing public baselines to the ignored [data cache
 Training exports a small [JSON model](models/metric-v1.json) with shared coefficients and duration-specific thresholds. Skip training to evaluate the included model. The [paired comparison](metrics/metric.json) reports the learned projection and fixed-feature reference separately for a new held-out cohort and the historical pilot. The [model card](MODEL_CARD.md) explains the protocol and limitations.
 
 See the [one-month evaluation](VISITS.md) for a separate dataset and chronological comparison. It uses the same trial definitions with different acquisition hardware and a longer interval.
+
+Use `make eval-visits` for the original transfer study and the [exploratory longitudinal model](PERMANENCE.md). `make eval-recovery` measures actual signatures from enrolled credentials on both datasets. See the [recorded experiment](RECOVERY.md) for failure counts. A fresh randomized projection may change recovery results.
