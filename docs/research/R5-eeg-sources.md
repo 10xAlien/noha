@@ -1,0 +1,37 @@
+# R5 · EEG sources and replay
+
+## Findings
+
+**Public replay.** PhysioNet EEGMMIDB 1.0.0 contains EDF+ recordings with 64 scalp channels at 160 Hz. Its checksum list includes both baselines for each of S001 through S109. R01 is eyes open and R02 is eyes closed. R03/07/11 and R04/08/12 are executed and imagined left/right hand movement respectively. R05/09/13 and R06/10/14 use both hands versus feet. These are different runs and conditions. They do not establish performance across visits or days.
+
+I inspected the S001R01 header after verifying SHA-256 against PhysioNet. Normalize case and trailing periods, reject missing or duplicate channels, and retain actual locations in the FIF file.
+
+| Raw EDF label | FIF | Display position in replay |
+| --- | --- | --- |
+| `Af7.` | AF7 | AF7 |
+| `Af8.` | AF8 | AF8 |
+| `T9..` | T9 | TP9 proxy |
+| `T10.` | T10 | TP10 proxy |
+
+The cap omits TP9 and TP10. Keep the proxy label visible. MNE reads the EDF amplitudes into volts. A replay UI should render only a derived trace, never export the original recording. Keep the source and converted files in an ignored local cache with attribution under ODC-By 1.0.
+
+**Device.** Muse S Athena has four EEG sensors, four amplified auxiliary inputs, an FPz reference, 14-bit sampling at 256 Hz, and optical sensors including fNIRS. OpenMuse's default p1041 preset exposes eight EEG inputs. Its README mentions `Muse_EEG` but the inspected outlet uses `Muse-EEG (<device_id>)` with stream type `EEG`. Resolve by type, verify the selected device and channel metadata, and select `EEG_AF7`, `EEG_AF8`, `EEG_TP9`, `EEG_TP10` by name. Ignore auxiliaries. The decoder scales to microvolts. Check actual stream units before converting to volts exactly once. Keep Bluetooth identifiers and raw packets out of logs.
+
+**Playback.** MNE-LSL's `PlayerLSL` accepts a FIF path or Raw object and loops indefinitely by default. Set an explicit source ID distinct from live devices, disable annotations, and reset state at loop boundaries. LSL streams can be discoverable on a network. Use in-process file playback until local isolation has been tested. Reserve LSL integration tests for public replay data.
+
+**Other candidates.** The Muse 2 repository describes eight volunteers, six activities and 256 Hz CSV channels including TP9 and TP10. The repository displays MIT, but recordings are in an external archive and the README describes academic and research use. Confirm the archive's terms separately before incorporating it. NeuroIDBench uses COG-BCI (three sessions, Zenodo release under CC BY 4.0) and Lee2019 (two sessions). Both can test chronological evaluation. Check montage, tasks and rights for the chosen release before ingestion.
+
+## Sources
+
+- [PhysioNet dataset and license](https://physionet.org/content/eegmmidb/1.0.0/), [checksums](https://physionet.org/files/eegmmidb/1.0.0/SHA256SUMS.txt), [sample EDF](https://physionet.org/files/eegmmidb/1.0.0/S001/S001R01.edf).
+- [MNE run mapping](https://mne.tools/stable/generated/mne.datasets.eegbci.load_data.html), [EDF reader](https://mne.tools/stable/generated/mne.io.read_raw_edf.html), [RawArray](https://mne.tools/stable/generated/mne.io.RawArray.html), [PlayerLSL](https://mne.tools/mne-lsl/stable/generated/api/mne_lsl.player.PlayerLSL.html).
+- [Muse S Athena specifications](https://choosemuse.com/products/muse-s-athena), [OpenMuse presets](https://github.com/DominiqueMakowski/OpenMuse), [stream implementation](https://github.com/DominiqueMakowski/OpenMuse/blob/a9be252188321e269537eabf609bc207be293f8c/OpenMuse/stream.py), [decoder](https://github.com/DominiqueMakowski/OpenMuse/blob/a9be252188321e269537eabf609bc207be293f8c/OpenMuse/decode.py).
+- [Muse 2 repository and usage guidelines](https://github.com/yueeyue/Muse2-eeg), [NeuroIDBench multi-session protocol](https://arxiv.org/html/2402.08656v5), [COG-BCI release](https://zenodo.org/records/6919170).
+
+## Decision
+
+Start with checksum-pinned R01/R02 from two subjects for replay and alternate-subject tests. Never train on these demo subjects for held-out comparisons. Use COG-BCI as the first multi-session candidate. Leave personal recording disabled.
+
+## Open questions
+
+How reliably does the target headset report units and missing contacts? Can a local-only LSL setup be verified on each supported OS? Are the Muse 2 archive terms compatible with public demos?
