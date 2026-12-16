@@ -92,3 +92,10 @@ def recover(helper: bytes, sample: ArrayLike) -> bytearray:
             decoded.fill(0)
     finally:
         word.fill(0)
+
+
+def warm_decoder() -> None:
+    """Compile the research decoder before entering a time-limited sensor challenge."""
+    _, errors = _code().decode(np.zeros(WORD, dtype=np.uint8), errors=True)
+    if errors != 0:
+        raise RuntimeError("BCH self-test failed")

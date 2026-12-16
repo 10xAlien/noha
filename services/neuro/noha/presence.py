@@ -9,7 +9,9 @@ from typing import Literal
 
 from .protocol import Mode, Reason, Result, State
 
-type Evidence = Literal["match", "mismatch", "poor_contact", "headset_off", "no_signal"]
+type Evidence = Literal[
+    "match", "mismatch", "poor_contact", "headset_off", "no_signal", "contact"
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +126,11 @@ class PresenceMachine:
         if self._sample is not None and captured_at <= self._sample:
             return
         if now - captured_at >= self.SIGNAL_TTL or captured_at < self._blocked_until:
+            return
+        if evidence == "contact":
+            # A blink slot confirms continuity but cannot extend presence or add matches.
+            if self._state == "CHALLENGE":
+                self._sample = captured_at
             return
         self._sample = captured_at
         if evidence == "mismatch":

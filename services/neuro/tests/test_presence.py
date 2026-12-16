@@ -214,3 +214,19 @@ def test_simulated_success_cannot_erase_live_failures() -> None:
     s.machine.reset("live")
     s.window("mismatch")
     assert s.machine.snapshot().retry_after == s.machine.COOLDOWN
+
+
+def test_contact_only_bridges_an_active_challenge():
+    s = Session()
+    for _ in range(3):
+        s.window("contact")
+    assert not s.machine.snapshot().challenge_ready
+    prompt = s.acquire()
+    for _ in range(5):
+        s.window("contact")
+    assert s.machine.resolve(
+        Result(id=prompt.id, passed=True, simulated=False), intent="order-a"
+    )
+    for _ in range(3):
+        s.window("contact")
+    assert s.machine.snapshot().reason == "no_signal"

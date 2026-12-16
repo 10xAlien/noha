@@ -39,3 +39,7 @@ counts as one failure. The third triggers a thirty-second cooldown. A live
 success clears earlier failures. Process restarts lose these counters.
 Persistent account-wide throttling, calibrated thresholds, sensor integrity,
 intent authorization and on-chain expiry are separate work.
+
+## Integration
+
+The [experimental runner](../services/neuro/noha/authentication.py) binds each challenge to the digest and operation class. It checks the latest 12 seconds at 16, 18 and 20 seconds and the complete 20 seconds at the final step. The windows overlap and jointly contribute one decision. During a live challenge the sensor must supply a fresh 1.5-second slot to preserve continuity. A contact observation cannot add identity matches or extend an existing PRESENT session. Each approval or denial clears the session, including on exceptions. The testnet runner can request one replay heartbeat. No background process issues automatic heartbeats.

@@ -41,3 +41,9 @@ with open_stream(selected_name) as stream:
 `read` accepts half-second increments through 60 seconds and returns contiguous float64 volts in AF7, AF8, left temporal, right temporal order at 160 Hz. A fresh read flushes queued samples and discards any in-flight pre-prompt samples. For a 4.5-second challenge, use one fresh read or three 1.5-second slots with only the first fresh. Continuous checks should use the last-sample monotonic `captured_at` and keep enforcing the presence deadline. Never treat a blink as a new identity match. On `LiveError` invalidate the challenge, lock the session and require explicit reselection.
 
 The [MNE-LSL inlet](https://mne.tools/mne-lsl/stable/generated/api/mne_lsl.lsl.StreamInlet.html) provides raw chunks with their timestamps. The adapter copies selected channels and applies [polyphase resampling](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html) independently to each completed block. Check edge artifacts and contact thresholds with consented hardware before drawing any performance conclusions.
+
+## Local proof
+
+Run `make auth-live` in a terminal. This installs the pinned optional dependencies if needed. Consent and the exact outlet name are required before discovery. Rest with eyes open for a 60-second enrollment. Press Enter for a separate 20-second verification, then follow three consecutive 1.5-second blink prompts. The acquisition process rejects gaps and delayed input. A successful trial verifies a one-time local ML-DSA proof against the enrollment commitment and terminates. It never sends this proof or any readings to Stellar. The device factor, template, and signing credential exist only for this process. There is no saved identity to recover or delete afterward.
+
+The detector has no headset validation. A live capture can fail even on the correct wearer. No test of the public dataset establishes who is on the other side of an LSL outlet.

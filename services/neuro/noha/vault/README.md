@@ -37,3 +37,5 @@ Soroban checks and [R7](../../../../docs/research/R7-vault.md) for the assumptio
 This prototype has no persistent keystore, rollback protection or assured
 memory erasure. The BCH implementation has timing side channels. Keep testing
 local and use disposable keys. Never use real funds.
+
+The EEG [experiment](../authentication.py) uses three blocks from one enrollment recording. Each block lasts 20 seconds. These are correlated within-visit observations. It precompiles BCH with an all-zero public test word before verification to keep compiler startup out of the challenge deadline. The [measured recovery study](../../../../ml/RECOVERY.md) includes different-person recoveries. Never treat these bits as independent secrets.
