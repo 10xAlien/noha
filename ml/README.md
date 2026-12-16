@@ -17,3 +17,5 @@ Training exports a small [JSON model](models/metric-v1.json) with shared coeffic
 See the [one-month evaluation](VISITS.md) for a separate dataset and chronological comparison. It uses the same trial definitions with different acquisition hardware and a longer interval.
 
 Use `make eval-visits` for the original transfer study and the [exploratory longitudinal model](PERMANENCE.md). `make eval-recovery` measures actual signatures from enrolled credentials on both datasets. See the [recorded experiment](RECOVERY.md) for failure counts. A fresh randomized projection may change recovery results.
+
+The [Braindecode EEGNet experiment](deep/README.md) has a separate pinned CPU environment. It exports aggregate measurements only. Its higher equal error rate and high false rejection rate kept it out of the experimental signer.

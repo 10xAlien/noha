@@ -26,3 +26,7 @@ These are literature results. No Noha accuracy estimate follows from them.
 ## Open questions
 
 Which candidate beats the baseline on unseen subjects at matched latency? How much accuracy survives repeat wear, especially after replacing electrodes? What operating point is tolerable under continuous rechecking?
+
+## Implementation follow-up
+
+The [linear experiment](../../ml/MODEL_CARD.md) fits on 32 identities with cross-condition covariance and drift regularization. [EEGNet](https://braindecode.org/stable/generated/braindecode.models.EEGNet.html) with [supervised contrastive learning](https://arxiv.org/abs/2004.11362) was also [trained and evaluated](../../ml/deep/README.md) on the same identities with an isolated [PyTorch CPU stack](https://pytorch.org/get-started/previous-versions/). Its higher equal error rate and high false rejection rate led us to retain the linear model for the disposable trial. The [separate longitudinal experiment](../../ml/PERMANENCE.md) uses finer spectral features and robust within-person whitening. This is exploratory because development followed the initial visit study.
