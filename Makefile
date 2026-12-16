@@ -61,3 +61,8 @@ demo: deps
 .PHONY: eval
 eval:
 	$(PY)/python -m ml.eval.baseline
+
+.PHONY: check-sdk
+check test: check-sdk
+check-sdk:
+	$(PNPM) test
