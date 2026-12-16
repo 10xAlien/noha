@@ -1,4 +1,4 @@
-/** Opt-in integration test with free, disposable testnet credentials. No EEG is involved. */
+/** Opt-in, disposable testnet account. Public replay and synthetic trials stay separate. */
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -30,6 +30,7 @@ const receipts: Record<string, object> = {};
 let stage = "startup";
 let heartbeatTime = 0;
 const includeExpiry = process.argv.includes("--expiry");
+const eeg = process.argv.includes("--eeg");
 
 function ensure(pass: unknown, reason: string): asserts pass {
   if (!pass) throw new SmokeError(reason);
@@ -107,6 +108,12 @@ async function submit(label: string, op: xdr.Operation, control?: xdr.Operation)
 }
 
 async function main() {
+  ensure(!(eeg && includeExpiry), "Replay provides exactly two independent authorizations");
+  const simulation = eeg
+    ? "REPLAYED PhysioNet EEGMMIDB, separate enrollment and verification runs, simulated blink responses, disposable vault"
+    : "Disposable vault with synthetic embeddings, no EEG";
+  console.log(simulation);
+  const initialBalance = eeg ? unit : 2n * unit;
   const manifest = JSON.parse(readFileSync("deployments/testnet.json", "utf8"));
   const { presence, spending, verifier, account } = manifest.contracts;
   const info = await server.getNetwork();
@@ -131,28 +138,22 @@ async function main() {
   });
   ensure(funding.ok, `Friendbot returned ${funding.status}`);
   stage = "ephemeral signing key";
-  const child = spawn(".venv/bin/python", ["scripts/testnet_signer.py"], {
-    env: { ...process.env, PYTHONPATH: "services/neuro" },
+  const args = eeg ? ["scripts/eeg_signer.py", sender] : ["scripts/testnet_signer.py"];
+  const child = spawn(".venv/bin/python", args, {
+    env: { ...process.env, PYTHONPATH: "services/neuro:.", NUMBA_NUM_THREADS: "1" },
     stdio: ["pipe", "pipe", "inherit"],
   });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   async function read(bytes: number) {
     const line = await lines.next();
-    ensure(!line.done && line.value.length === bytes * 2, "Signer stopped");
+    ensure(
+      !line.done && line.value.length === bytes * 2 && /^[0-9a-f]+$/.test(line.value),
+      "Signer stopped",
+    );
     return Buffer.from(line.value, "hex");
   }
   try {
-    console.log("Synthetic gate · no EEG or live liveness check");
     const commitment = await read(32);
-    const signer: NeuralSigner = {
-      verifier: verifier.contractId,
-      commitment,
-      async sign(digest) {
-        child.stdin.write(`${Buffer.from(digest).toString("hex")}\n`);
-        const raw = await read(1312 + 2420);
-        return { publicKey: raw.subarray(0, 1312), signature: raw.subarray(1312) };
-      },
-    };
     const fields: Record<string, xdr.ScVal> = {
       commitment: xdr.ScVal.scvBytes(commitment),
       limit: amount(5n * unit),
@@ -196,10 +197,10 @@ async function main() {
       invoke({
         contract: token,
         function: "transfer",
-        args: [address(sender), address(wallet), amount(2n * unit)],
+        args: [address(sender), address(wallet), amount(initialBalance)],
       }),
     );
-    ensure((await balance()) === 2n * unit, "Funding balance mismatch");
+    ensure((await balance()) === initialBalance, "Funding balance mismatch");
     async function authorized(rule: number, label: string, negative = false) {
       stage = `${label} authorization`;
       const call =
@@ -229,6 +230,33 @@ async function main() {
         "Simulation changed the approved call",
       );
       const until = sim.latestLedger + (label === "expired" ? 100 : 12);
+      ensure(entry.credentials.type === "sorobanCredentialsAddressV2", "Expected V2 credentials");
+      const nonce = entry.credentials.addressV2.nonce.toString();
+      if (eeg) {
+        const latest = await server.getLatestLedger();
+        ensure(latest.sequence >= sim.latestLedger && latest.sequence < until, "Stale simulation");
+      }
+      const signer: NeuralSigner = {
+        verifier: verifier.contractId,
+        commitment,
+        async sign(bytes) {
+          const digest = Buffer.from(bytes).toString("hex");
+          const line = eeg
+            ? JSON.stringify({
+                wallet,
+                payer: sender,
+                rule,
+                nonce,
+                ledger: sim.latestLedger,
+                expires: until,
+                digest,
+              })
+            : digest;
+          child.stdin.write(`${line}\n`);
+          const raw = await read(1312 + 2420);
+          return { publicKey: raw.subarray(0, 1312), signature: raw.subarray(1312) };
+        },
+      };
       const signed = await authorizeTestnet(entry, wallet, rule, until, signer);
       const good = invoke({ ...call, auth: [signed] });
       if (!negative) return submit(label, good);
@@ -245,9 +273,14 @@ async function main() {
     }
     await authorized(0, "heartbeat");
     await authorized(1, "payment");
-    ensure((await balance()) === unit, "Payment did not debit exactly one test XLM");
-    await authorized(1, "invalidSignature", true);
-    ensure((await balance()) === unit, "Failed payment affected the wallet");
+    ensure(
+      (await balance()) === initialBalance - unit,
+      "Payment did not debit exactly one test XLM",
+    );
+    if (!eeg) {
+      await authorized(1, "invalidSignature", true);
+      ensure((await balance()) === unit, "Failed payment affected the wallet");
+    }
     if (includeExpiry) {
       await authorized(1, "expired");
       ensure((await balance()) === unit, "Expired payment affected the wallet");
@@ -261,10 +294,13 @@ async function main() {
       payer: sender,
       token,
       commitment: commitment.toString("hex"),
-      simulation: "Disposable vault with synthetic embeddings, no EEG",
+      simulation,
       receipts,
     };
-    writeFileSync("deployments/smoke.local.json", `${JSON.stringify(report, null, 2)}\n`);
+    writeFileSync(
+      eeg ? "deployments/eeg.local.json" : "deployments/smoke.local.json",
+      `${JSON.stringify(report, null, 2)}\n`,
+    );
   } finally {
     child.stdin.end();
   }

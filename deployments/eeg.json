@@ -1,0 +1,46 @@
+{
+  "network": "testnet",
+  "wallet": "CBDWRHIU6SJ663Q6AZWZZE4NHRQLSI4JAE2S4C4Q33NTFEIC6FSOZKEY",
+  "payer": "GDJFRHZ4JZ66ZOLNQ764PGH5EKANNIOXWWHS5OIUUAOMIPLO3SLNHHRY",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "commitment": "dcb15e4519c199400280030ac6c153fa5fa048db14e127a4e63e20a37945b07c",
+  "simulation": "REPLAYED PhysioNet EEGMMIDB, separate enrollment and verification runs, simulated blink responses, disposable vault",
+  "receipts": {
+    "deploy": {
+      "createdAt": 1797464909,
+      "hash": "f7f3da8e44af19ba3cf8fa508d065ee191a480eaf3ce96e5d0eb2570b0e57f12",
+      "status": "SUCCESS",
+      "ledger": 6288251,
+      "feeStroops": "1709968",
+      "envelopeBytes": 2572,
+      "simulationInstructionBudget": 4597125
+    },
+    "fund": {
+      "createdAt": 1797464914,
+      "hash": "06c08fe70b36a5b4758efa3acd205d275e7b19c24140a6b84da4ee6641b38f5b",
+      "status": "SUCCESS",
+      "ledger": 6288252,
+      "feeStroops": "458376",
+      "envelopeBytes": 732,
+      "simulationInstructionBudget": 242286
+    },
+    "heartbeat": {
+      "createdAt": 1797464924,
+      "hash": "14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac",
+      "status": "SUCCESS",
+      "ledger": 6288254,
+      "feeStroops": "924806",
+      "envelopeBytes": 5060,
+      "simulationInstructionBudget": 4139999
+    },
+    "payment": {
+      "createdAt": 1797464929,
+      "hash": "0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12",
+      "status": "SUCCESS",
+      "ledger": 6288255,
+      "feeStroops": "2275399",
+      "envelopeBytes": 5744,
+      "simulationInstructionBudget": 5362422
+    }
+  }
+}

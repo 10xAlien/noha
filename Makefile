@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | train | eval | eval-visits | contracts | deploy-testnet | smoke-testnet | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | contracts | deploy-testnet | smoke-testnet | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -69,6 +69,7 @@ eval:
 
 eval-visits:
 	$(PY)/python -m ml.eval.visits
+	$(PY)/python -m ml.eval.permanence
 
 .PHONY: check-sdk
 check test: check-sdk
@@ -104,3 +105,20 @@ smoke-testnet:
 
 verify-testnet:
 	node packages/sdk/src/verify.mts
+
+.PHONY: auth-data auth auth-live auth-testnet eval-recovery
+auth-data:
+	$(PY)/python -m data.eegmmidb --subjects 1 --runs 1 2 3
+	$(PY)/python -m data.eegmmidb --subjects 2 --runs 2
+
+auth: auth-data
+	$(PY)/python -m noha.trial
+
+auth-live:
+	uv run --frozen --group replay --group live python -m noha.trial --live
+
+auth-testnet: auth-data
+	node packages/sdk/src/smoke.mts --eeg
+
+eval-recovery:
+	$(PY)/python -m ml.eval.recovery
