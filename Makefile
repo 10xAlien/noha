@@ -44,5 +44,16 @@ web:
 mock:
 	$(PY)/python -m uvicorn apps.mock.server:create_app --factory --host 127.0.0.1 --port 8787
 
-demo dev: deps
+dev: deps
 	$(PY)/python scripts/demo.py mock
+
+.PHONY: data replay
+data:
+	$(PY)/python -m data.eegmmidb
+
+replay:
+	$(PY)/python -m uvicorn noha.replay:create_app --factory --host 127.0.0.1 --port 8787
+
+demo: deps
+	$(PY)/python -m data.eegmmidb --subjects 1 --runs 1
+	$(PY)/python scripts/demo.py replay
