@@ -57,3 +57,7 @@ replay:
 demo: deps
 	$(PY)/python -m data.eegmmidb --subjects 1 --runs 1
 	$(PY)/python scripts/demo.py replay
+
+.PHONY: eval
+eval:
+	$(PY)/python -m ml.eval.baseline
