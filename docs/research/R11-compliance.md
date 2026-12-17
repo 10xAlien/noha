@@ -20,3 +20,7 @@ Check a fresh clone, local replay labels, usability, accessibility and the limit
 ## Open questions
 
 Recheck official opening and closing times, eligibility, any AI or prior-work disclosures, scoring weights, starter requirements, public visibility deadline and required submission fields on the organizer site. Only the owner submits.
+
+## Reproducible checks
+
+The [Linux build](https://github.com/10xAlien/noha/actions/runs/49951668107) passed with an obsolete action runtime warning. The [workflow](../../.github/workflows/check.yml) now pins the commits behind [checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1), [setup-node v7.2.0](https://github.com/actions/setup-node/releases/tag/v7.2.0) and [setup-uv v10.4.2](https://github.com/astral-sh/setup-uv/releases/tag/v10.4.2). Each action declares Node 24. The project keeps its own Node, uv, Python, Rust and CLI pins. Remote caches and checkout credential persistence are disabled. The job requires read access only.

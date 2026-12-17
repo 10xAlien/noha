@@ -49,3 +49,7 @@
 - Use separate ledgers for the exact same payment at two sides of the time boundary. Leave funds and budget available for a second payment so the replay check has an independent interpretation. Keep [local call journals](LOCAL_TRANSACTIONS.md) separate from [ledger transactions](TRANSACTIONS.md).
 - Archive only public wallet envelope XDR from reviewed transaction hashes so invocation and signature checks remain possible when testnet history expires. Continue to require independent ledger queries for execution status and fees.
 - Treat historical evidence as read-only. The replay stream can return pinned checks and external aggregate counts. Keep current trial outcomes, public ledger history and negative controls distinct. Browser input cannot choose a signing message or initiate a payment.
+
+## 2026-12-17 · Build verification
+
+- Replace the three older floating action versions with [pinned Node 24 actions](research/R11-compliance.md#reproducible-checks). Keep automatic package caches disabled for this build. A clean runner checks the locked dependencies, archived signed requests, browser controls and local Wasm without payment credentials or personal recordings.
