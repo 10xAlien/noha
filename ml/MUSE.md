@@ -19,6 +19,8 @@ All 12 people enrolled with two nonoverlapping readings from **visit 2 alone**. 
 | Owner readings refused before key recovery | 19/40 | 15/40 |
 | Other enrolled wearers signing | 0/440 | 0/440 |
 
+A direct comparison of five fresh issuances per profile retained all eight previously successful visits and added four. All six previously successful people remained in the group.
+
 ### What changed
 
 The [v3 manifest](models/muse-v3.json) binds the [encoder](../services/neuro/noha/muse_consensus.py), [acquisition rule](../data/MUSE.md#selecting-complete-readings-for-muse-v3), helper and reference inputs. The model keeps the original seven spectral views. A and B of the return visit each go through every check separately.
@@ -43,6 +45,64 @@ The public reference directions stay in memory. The encoder receives EEG only. T
 Every eligible comparison uses the correct device key for the challenged vault. In the omission test, each fold removes the returning person from both the model and the vaults. The external test verifies a positive challenge for every newly issued credential. All 102 external recordings stopped before key recovery, including three with insufficient clean EEG. The other study used a different acquisition protocol, so rejection can reflect both the wearer and the recording conditions.
 
 **This is a repeated benchmark of known wearers.** Like v2, the shared fit uses visits 2 and 3 from all 12 people. The credential itself uses visit 2. We compared candidates on previously measured return visits, including the effect of short recordings. The reported visits contributed to model selection. Five random issuances measure stability on the same EEG. They provide no additional independent people. Zero observed wrong-person signatures does not establish a zero population error rate. Returning-owner performance on a new population remains unmeasured.
+
+### Does one day also suffice to calibrate the model?
+
+The current implementation needs two distinct calibration dates per wearer. A separate experiment replaced the target wearer's development pair with A and B of visit 2. The other 11 people retained their original pairs. Each of 12 folds built only the target vault and challenged it with every reading from visits 4 and 5. The cutoff and all other settings remained fixed.
+
+| Five fresh issuances on the same recordings | Paired calibration | One target date for calibration |
+| --- | ---: | ---: |
+| Owner signatures per run | 24/40 | 12–14/40 |
+| Other signatures per run | 0/440 | **1/440** |
+| Return dates passing both steps in every run | 12/20 | 6/20 |
+| People passing both steps at least once on the same date across runs | 8/12 | 3/12 |
+
+Two readings from one date cannot replace the second calibration date in this model. The browser never uses that variant. This test issued only offline challenges and made no transactions.
+
+<details>
+<summary>Reproduce the calibration comparison with the pinned public archive</summary>
+
+Run the following from the repository root. A match by another person is a measured failure of the experimental variant. The helper is never used for a payment.
+
+```sh
+PYTHONPATH=services/neuro:. OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python - <<'PYTHON'
+from data import heroic
+from ml.eval.muse import PEOPLE, RETURNS, RUNS, Version, issue, probe, totals
+from ml.eval.recovery import recover_probe
+from noha.muse_consensus import ConsensusMuse
+import numpy as np
+
+v = Version.CONSENSUS
+v.check()
+roster = {(d, p) for p in PEOPLE for d in RETURNS if len(heroic.days(p)) >= d}
+returns = {k: v.load(k[1], k[0]) for k in roster}
+passed = [set() for _ in range(RUNS)]
+owner = [0] * RUNS
+other = [0] * RUNS
+for target in PEOPLE:
+    reads = v.load(target, 2)
+    pairs = [(np.concatenate(v.load(p, 2)), np.concatenate(v.load(p, 3)))
+             for p in PEOPLE if p != target]
+    model = ConsensusMuse.fit(pairs + [reads])
+    sessions = model.enroll(reads)
+    original = [issue(v, sessions) for _ in range(RUNS)]
+    restored = [row.restore() for row in original]
+    for (day, person), pair in returns.items():
+        samples = [probe(model, x) for x in pair]
+        for run, row in enumerate(restored if day == 5 else original):
+            hits = [x is not None and recover_probe(row.reopen(), row.device, x)
+                    for x in samples]
+            if target == person:
+                owner[run] += sum(hits)
+                if all(hits):
+                    passed[run].add((day, person))
+            else:
+                other[run] += sum(hits)
+print(owner, other, totals(set.intersection(*passed), roster))
+PYTHON
+```
+
+</details>
 
 ### Minimum-length check
 
