@@ -84,6 +84,11 @@ function Results() {
                         ? `${count(`${k}_min`)}–${count(`${k}_max`)}`
                         : "—";
                   const misses = count("participants") - count("enrolled");
+                  // Draw the lower endpoint and keep the complete range in the adjacent text.
+                  const owner = count("same_verified") ?? count("same_verified_min");
+                  const every = count("owners_all") ?? count("owners_all_min");
+                  const total = count("same_attempts"),
+                    enrolled = count("enrolled");
                   return (
                     <tr key={prefix}>
                       <th>
@@ -91,12 +96,28 @@ function Results() {
                         <small>
                           {detail} · {fmt("readings")} readings
                         </small>
-                        <small>
-                          {fmt("enrolled")}/{fmt("participants")} enrolled ·{" "}
-                          {Number.isFinite(misses) ? misses : "—"} missed
-                        </small>
+                        {site && (
+                          <small>
+                            {fmt("enrolled")}/{fmt("participants")} enrolled ·{" "}
+                            {Number.isFinite(misses) ? misses : "—"} missed
+                          </small>
+                        )}
                       </th>
                       <td>
+                        {Number.isFinite(owner) && total > 0 && (
+                          <svg aria-hidden className="pass-ring" viewBox="0 0 28 28" fill="none">
+                            <circle r="12" cx="14" cy="14" stroke="var(--color-chart-track)" />
+                            <circle
+                              r="12"
+                              cx="14"
+                              cy="14"
+                              stroke="currentColor"
+                              transform="rotate(-90,14,14)"
+                              pathLength="100"
+                              strokeDasharray={`${(owner * 100) / total} 100`}
+                            />
+                          </svg>
+                        )}
                         {fmt("same_verified")}/{fmt("same_attempts")}
                       </td>
                       <td
@@ -107,6 +128,15 @@ function Results() {
                         {fmt("other_verified")}/{fmt("other_attempts")}
                       </td>
                       <td>
+                        {Number.isFinite(every) && enrolled > 0 && enrolled <= 24 && (
+                          <span
+                            aria-hidden
+                            className="pass-dots"
+                            style={{ width: `${enrolled * 0.5}rem` }}
+                          >
+                            <i style={{ width: `${(100 * every) / enrolled}%` }} />
+                          </span>
+                        )}
                         {fmt("owners_all")}/{fmt("enrolled")}
                       </td>
                     </tr>
@@ -115,7 +145,20 @@ function Results() {
               </tbody>
             </table>
           </div>
-          <p className="mono-note">Historical verification counts · range across runs</p>
+          <p className="mono-note">
+            {!site &&
+              data.crossday_memory_four_paired_participants !== undefined &&
+              data.crossday_memory_four_paired_enrolled !== undefined && (
+                <>
+                  {data.crossday_memory_four_paired_enrolled}/
+                  {data.crossday_memory_four_paired_participants} enrolled ·{" "}
+                  {data.crossday_memory_four_paired_participants -
+                    data.crossday_memory_four_paired_enrolled}{" "}
+                  missed enrollment ·{" "}
+                </>
+              )}
+            Ranges across runs · marks show lower bounds
+          </p>
           {data.metric_20s_eer !== undefined && (
             <p className="mono-note">
               Separate within-visit test · 20 s held-out EER{" "}
