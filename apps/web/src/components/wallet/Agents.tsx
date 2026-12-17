@@ -10,14 +10,19 @@ import s from "./wallet.module.css";
 export function Agents() {
   const { mode, vault, setVault, account, request, present, approve, refresh, toast, unlock, go } =
     useApp();
+  const [editor, edit] = useState<"order" | "revoke">();
   const [adding, setAdding] = useState(false);
   const [merchant, setMerchant] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const replay = mode === "replay";
   if (!account || (replay ? !vault : mode !== "mock")) return <MissingAccount />;
+  const revoked = account.rules.includes("agent-revoked");
   const rows = account.history.filter(
-    (item) => item.kind === "agent" || item.detail === "Agent request denied",
+    (item) =>
+      item.kind === "agent" ||
+      item.detail === "Agent request denied" ||
+      item.detail === "Agent access revoked",
   );
   const cap = numeric(account.agentBudget);
   const exceeds = request && stroops(request.amount) > available(account);
@@ -28,12 +33,13 @@ export function Agents() {
       await send();
       if (mode === "mock") refresh();
       setAdding(false);
+      edit(undefined);
       setMerchant("");
       toast(message);
     } catch (reason) {
       const report =
         reason instanceof Error ? reason.message : "Check the local engine connection.";
-      if (adding) setError(report);
+      if (adding || editor) setError(report);
       else toast(report);
     } finally {
       setPending(false);
@@ -105,9 +111,35 @@ export function Agents() {
             </div>
           </div>
         ) : (
-          <EmptyState title="Nothing waiting">
-            Requests over the budget will wait here for your approval.
+          <EmptyState title={revoked ? "Agent revoked" : "Nothing waiting"}>
+            {revoked
+              ? "This local agent can no longer request payments."
+              : "Requests over the budget will wait here for your approval."}
           </EmptyState>
+        )}
+        {replay && !revoked && (
+          <div className={s.footer}>
+            <Button
+              disabled={!present || pending}
+              onClick={() => {
+                setError("");
+                edit("revoke");
+              }}
+            >
+              Revoke local agent
+            </Button>
+            {!request && (
+              <Button
+                disabled={!present || pending}
+                onClick={() => {
+                  setError("");
+                  edit("order");
+                }}
+              >
+                Simulate request
+              </Button>
+            )}
+          </div>
         )}
       </GlassPanel>
       <GlassPanel>
@@ -188,6 +220,92 @@ export function Agents() {
           </button>
         )}
       </GlassPanel>
+      {editor && vault && (
+        <Dialog
+          label={editor === "order" ? "Simulate request" : "Revoke local agent"}
+          locked={pending}
+          onClose={() => edit(undefined)}
+        >
+          <h2>{editor === "order" ? "Simulate request" : "Revoke local agent?"}</h2>
+          <form
+            className={s.merchant}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              const value = (key: string) => String(form.get(key)).trim();
+              const revoke = editor === "revoke";
+              void act(
+                async () =>
+                  setVault(
+                    await (revoke
+                      ? vaultApi.revoke(vault.revision)
+                      : vaultApi.request(
+                          vault.revision,
+                          value("merchant"),
+                          value("amount"),
+                          value("reason"),
+                        )),
+                  ),
+                revoke ? "Local agent revoked" : "Request ready for review",
+              );
+            }}
+          >
+            {editor === "order" ? (
+              <>
+                <p>
+                  Request more than {cap} XLM from an allowed merchant. The local wallet waits for
+                  EEG approval.
+                </p>
+                <label htmlFor="agent-merchant">Merchant</label>
+                <select id="agent-merchant" className={s.field} name="merchant">
+                  {account.allowlist.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+                <label htmlFor="agent-amount">Amount in XLM</label>
+                <input
+                  id="agent-amount"
+                  name="amount"
+                  inputMode="decimal"
+                  required
+                  pattern="[0-9]{1,3}[.][0-9]{2}"
+                  defaultValue="72.50"
+                />
+                <label htmlFor="agent-reason">Reason</label>
+                <input
+                  id="agent-reason"
+                  name="reason"
+                  required
+                  maxLength={80}
+                  defaultValue="Flight reschedule"
+                />
+              </>
+            ) : (
+              <p>
+                Cancel the pending request and disable new requests for this local wallet. This
+                leaves Stellar accounts unchanged.
+              </p>
+            )}
+            {error && (
+              <p role="alert" className={s.error}>
+                {error}
+              </p>
+            )}
+            <div className={s.footer}>
+              <Button onClick={() => edit(undefined)} disabled={pending}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant={editor === "order" ? "primary" : "danger"}
+                disabled={!present || pending}
+              >
+                {editor === "order" ? "Queue for review" : "Revoke access"}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      )}
       {adding && (
         <Dialog label="Add merchant" onClose={() => setAdding(false)} locked={pending}>
           <h2>Add merchant</h2>

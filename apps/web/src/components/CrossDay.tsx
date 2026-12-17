@@ -279,6 +279,7 @@ function VaultPanel({
   const needsReading = stage === "unlock" || stage === "reissue";
   const other = stage === "unlock" && person !== owner;
   const changed = !!manage && reviewedRevision !== revision;
+  const replacementExpired = stage === "replace" && remaining <= 0;
 
   function select(action?: Manage) {
     clear();
@@ -423,10 +424,14 @@ function VaultPanel({
           {op.pending}
         </p>
       )}
-      {!busy && (error || changed) && (
+      {!busy && (error || changed || replacementExpired) && (
         <Failure
           message={
-            changed ? `${error || "The vault changed."} Cancel and review the vault again.` : error
+            changed
+              ? `${error || "The vault changed."} Cancel and review the vault again.`
+              : replacementExpired
+                ? "The unlock window closed. Cancel, unlock and review again."
+                : error
           }
         />
       )}
@@ -465,13 +470,14 @@ function VaultPanel({
               type="button"
               className="spread"
               key={item}
-              disabled={busy}
+              disabled={busy || (item === "replace" && !open)}
               onClick={() => select(item)}
             >
               {operations[item].cta}
               <Icon name="alt-arrow-right" size="sm" />
             </button>
           ))}
+          {!open && <p className="sub">Unlock with EEG to replace this vault.</p>}
         </details>
       )}
       <footer>
@@ -494,7 +500,9 @@ function VaultPanel({
           </Button>
         )}
         <Button
-          disabled={busy || changed || (needsReading && !minutes.includes(minute))}
+          disabled={
+            busy || changed || replacementExpired || (needsReading && !minutes.includes(minute))
+          }
           variant={stage === "replace" ? "danger" : "primary"}
           icon={open && returnToAgent ? "cpu" : op.icon}
           onClick={commit}

@@ -227,3 +227,9 @@
  .id-visual strong small{display:none}
  .id-signers .id-medallion {margin:0}
 }
+.portable-fields,.portable-fields>div,.portable-fields label:not(.id-buttons) {display:grid;gap:var(--space-3);min-width:0}
+.portable-fields input:not([type="checkbox"]),.portable-fields code {
+  min-width:0;width:100%;padding:var(--space-3);background:var(--color-bg-raised);
+  border:var(--stroke-hairline) solid var(--color-border-input);border-radius:var(--radius-md);
+}
+.portable-fields code {font:var(--text-mono-m);overflow-wrap:anywhere;user-select:all}

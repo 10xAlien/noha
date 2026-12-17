@@ -10,6 +10,7 @@ import { mock } from "@/lib/engine";
 import { useAction, useChallenge } from "./hooks";
 import { date, SaveKit } from "./kit";
 import { Detail, Notice, Path, Point, Visual } from "./layout";
+import { Portable } from "./Portable";
 
 type Screen = "confirm" | "learn" | "save" | "backup";
 function Reissue({
@@ -261,6 +262,7 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
         <Button variant="ghost" icon="restart" onClick={() => setAction("restore")}>
           Restore backup
         </Button>
+        <Portable />
       </GlassPanel>
       {action === "passkey" ? (
         <AddPasskey close={() => setAction(undefined)} />
@@ -281,7 +283,10 @@ export function Security() {
     return vault && account ? (
       <VaultSecurity account={account} vault={vault} />
     ) : (
-      <MissingAccount />
+      <div className="id-rules">
+        <MissingAccount />
+        <Portable />
+      </div>
     );
   const beat = latest["chain.heartbeat"];
   const enabled = mode === "mock" && !!account;
