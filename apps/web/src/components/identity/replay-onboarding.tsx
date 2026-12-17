@@ -1,6 +1,13 @@
 import type { Account, EnrollmentQuality, VaultSnapshot } from "@noha/protocol";
 import { useState } from "react";
-import { CrossDayPanel, RecordingFields, readingName, Signer } from "@/components/CrossDay";
+import {
+  CrossDayPanel,
+  firstReading,
+  RecordingFields,
+  readingName,
+  Signer,
+  signingReading,
+} from "@/components/CrossDay";
 import { AddPasskey } from "@/components/LocalPasskey";
 import { Button, Chip, HeartbeatPulse, Icon } from "@/components/ui";
 import { formatAmount } from "@/lib/amount";
@@ -47,15 +54,22 @@ function AccountCard({ account }: { account: Account }) {
 
 function Setup({ vault }: { vault: VaultSnapshot }) {
   const { go, startTour, setVault, refresh, present } = useApp();
-  const { local, defaultPerson, account, revision, persistent, lastProof, passkey } = vault;
+  const { local, muse, defaultPerson, account, revision, persistent, lastProof, passkey } = vault;
   const { run, busy, error, setError } = useAction();
   const [step, setStep] = useState(0);
   const [person, choose] = useState(defaultPerson);
-  const [minute, read] = useState(vault.minutes.includes(4) ? 4 : vault.minutes[0]);
+  const [minute, read] = useState(() => firstReading(vault));
+  const [probe, selectProbe] = useState(defaultPerson);
   const [check, report] = useState<EnrollmentQuality>();
   const [signer, pin] = useState<string>();
   const [adding, showPasskey] = useState(false);
   const source = local ? "Local EEG" : `Participant ${person}`;
+  const other = muse && probe !== person;
+  const warning = other && (
+    <Notice error>
+      Participant {probe} unlocked Participant {person}’s vault.
+    </Notice>
+  );
   const duration = persistent ? "On this Mac" : "This session";
   const close = () => go("console");
   const shared = { step, steps, busy, error };
@@ -91,6 +105,8 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         throw Error("Check the current enrollment in the console.");
       }
       pin(next.account.credentialId);
+      read(firstReading(next));
+      selectProbe(person);
       setVault(next);
       move(4);
     });
@@ -102,7 +118,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       const next = await request(
         action === "restore"
           ? vaultApi.restore(revision)
-          : vaultApi.unlock(revision, person, minute),
+          : vaultApi.unlock(revision, muse ? probe : person, minute),
       );
       if (
         next.account?.credentialId !== signer ||
@@ -150,9 +166,11 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         eyebrow="Welcome"
         title="Your mind is the key."
         body={
-          local
-            ? "Use your two recorded visits to set up a vault and sign with EEG on this device."
-            : "Try Noha with real EEG recordings from two visits a month apart. You can start without a headset."
+          muse
+            ? "Replay public Muse 2 EEG from the HEROIC study. Enroll, unlock and sign on this device without a headset."
+            : local
+              ? "Use your two recorded visits to set up a vault and sign with EEG on this device."
+              : "Try Noha with real EEG recordings from two visits a month apart. You can start without a headset."
         }
         stage={{
           label: "Noha",
@@ -180,18 +198,30 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         <div className="id-features">
           <Point
             icon="soundwave"
-            title="Enroll on day one"
-            detail="Two recordings seal a signing key on this device."
+            title={muse ? "Enroll on Visit 2" : "Enroll on day one"}
+            detail={
+              muse
+                ? "Two recordings from the first home visit seal a signing key."
+                : "Two recordings seal a signing key on this device."
+            }
           />
           <Point
             icon="lock-keyhole-minimalistic-unlocked"
             title="Unlock on a later visit"
-            detail="A return reading must recover the same key."
+            detail={
+              muse
+                ? "Use recording A from a later visit to recover the key."
+                : "A return reading must recover the same key."
+            }
           />
           <Point
             icon="shield-keyhole"
             title="Approve with your mind"
-            detail="Another reading signs the exact payment with ML-DSA."
+            detail={
+              muse
+                ? "Sign a local payment with recording B and ML-DSA."
+                : "Another reading signs the exact payment with ML-DSA."
+            }
           />
         </div>
       </Flow>
@@ -203,16 +233,22 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         {...shared}
         title="Choose a signal source"
         body={
-          local
-            ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
-            : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
+          muse
+            ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
+            : local
+              ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
+              : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
         }
         stage={{
           label: "Recording layout",
           meta: "4 channels",
           visual: <HeadMap />,
           caption: source,
-          note: local ? "Configured local files" : "OpenNeuro · ds004148",
+          note: muse
+            ? "HEROIC · Muse 2"
+            : local
+              ? "Configured local files"
+              : "OpenNeuro · ds004148",
         }}
         footer={
           <>
@@ -237,27 +273,35 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         </fieldset>
         <div className="id-features">
           <Point
-            icon="eye"
-            title="Two first-day readings"
+            icon={muse ? "soundwave" : "eye"}
+            title={muse ? "Visit 2 · Recordings A and B" : "Two first-day readings"}
             detail={
-              local
-                ? "Each pairs open and closed rest from your FCz-referenced cap. Noha checks both recordings."
-                : "Each pairs 120 s eyes open with 120 s eyes closed. Eight minutes total."
+              muse
+                ? "A and B use separate sets of four-second EEG intervals."
+                : local
+                  ? "Each pairs open and closed rest from your FCz-referenced cap. Noha checks both recordings."
+                  : "Each pairs 120 s eyes open with 120 s eyes closed. Eight minutes total."
             }
           />
           <Point
             icon="database"
-            title={local ? "Local recordings" : "Public lab recordings"}
+            title={
+              muse ? "Public home recordings" : local ? "Local recordings" : "Public lab recordings"
+            }
             detail={
-              local
-                ? "No raw samples enter the browser."
-                : "First download ≈ 60 MB. Noha verifies the files before use."
+              muse
+                ? "The engine checks all four channels locally. Raw EEG stays on this device."
+                : local
+                  ? "No raw samples enter the browser."
+                  : "First download ≈ 60 MB. Noha verifies the files before use."
             }
           />
         </div>
         {busy && (
           <p className="day-progress" role="status">
-            Reading day one and checking all four channels…
+            {muse
+              ? "Checking both Visit 2 recordings…"
+              : "Reading day one and checking all four channels…"}
           </p>
         )}
       </Flow>
@@ -269,13 +313,17 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       <Flow
         {...shared}
         title="Check the signal"
-        body={`Both readings need ${check.required} of ${check.total} clean intervals across all channels with eyes open and closed. Each row shows the lower count.`}
+        body={
+          muse
+            ? `Each recording needs ${check.required} clean intervals across all four channels. Each row shows the lower count for A and B.`
+            : `Both readings need ${check.required} of ${check.total} clean intervals across all channels with eyes open and closed. Each row shows the lower count.`
+        }
         stage={{
           label: "Signal check",
           meta: source,
           visual: <HeadMap check={check} />,
           caption: good ? "Both readings passed" : "Too few clean intervals",
-          note: "Day one · usable intervals",
+          note: muse ? "Visit 2 · usable intervals" : "Day one · usable intervals",
         }}
         footer={
           <>
@@ -288,8 +336,8 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       >
         <RecordingSensors check={check} />
         <Notice error={!good}>
-          Reading 1 · {check.first}/{check.total} clean. Reading 2 · {check.second}/{check.total}{" "}
-          clean.
+          {muse ? "Recording A" : "Reading 1"} · {check.first}/{check.total} clean.{" "}
+          {muse ? "Recording B" : "Reading 2"} · {check.second}/{check.total} clean.
           {!good &&
             (local
               ? " Restart the engine with a new pair of visits."
@@ -304,13 +352,17 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       <Flow
         {...shared}
         title="Enroll your vault"
-        body="Noha learns from both first-day readings and seals a new key with your EEG and a device key. The return visit stays separate."
+        body={
+          muse
+            ? "Noha uses Visit 2 recordings A and B and a device key to seal the signer. EEG from later visits stays separate."
+            : "Noha learns from both first-day readings and seals a new key with your EEG and a device key. The return visit stays separate."
+        }
         stage={{
           label: "Enrollment",
           meta: source,
           visual: <Visual paused={!!error} />,
           caption: busy ? "Learning your signal" : error ? "Enrollment stopped" : "Ready to enroll",
-          note: "Day one · ML-DSA-44",
+          note: muse ? "Visit 2 · ML-DSA-44" : "Day one · ML-DSA-44",
         }}
         footer={
           <>
@@ -324,14 +376,14 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         <div className="id-lines">
           <ProgressLine
             done
-            title="First reading"
-            detail="Eyes open and closed"
+            title={muse ? "Recording A" : "First reading"}
+            detail={muse ? "Visit 2 · First set" : "Eyes open and closed"}
             value={`${check.first}/${check.total} clean`}
           />
           <ProgressLine
             done
-            title="Second reading"
-            detail="Separate first-day recording"
+            title={muse ? "Recording B" : "Second reading"}
+            detail={muse ? "Visit 2 · Separate intervals" : "Separate first-day recording"}
             value={`${check.second}/${check.total} clean`}
           />
           <ProgressLine title="Seal the signer" detail="Keep the raw recording on this device" />
@@ -344,7 +396,11 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             }
           />
         </div>
-        {busy && <p role="status">Encoding day one and creating an encrypted backup…</p>}
+        {busy && (
+          <p role="status">
+            Encoding {muse ? "Visit 2" : "day one"} and creating an encrypted backup…
+          </p>
+        )}
       </Flow>
     );
 
@@ -412,10 +468,12 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         body={
           expired
             ? "The signing window closed. Verify a return reading to continue."
-            : "The engine checks a fresh challenge against the day-one signer. A successful check opens a 90-second signing window."
+            : muse
+              ? "Choose recording A from a later visit. The engine checks it against the Visit 2 signer and opens a 90-second signing window on success."
+              : "The engine checks a fresh challenge against the day-one signer. A successful check opens a 90-second signing window."
         }
         stage={{
-          label: local ? "Return visit" : "A month later",
+          label: local || muse ? "Return visit" : "A month later",
           meta: source,
           visual: <AccountCard account={account} />,
           caption: busy ? "Verifying the return reading" : "Vault locked",
@@ -441,7 +499,15 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           <RecordingFields
             vault={vault}
             label="Return recording"
-            person={person}
+            person={muse ? probe : person}
+            choose={
+              muse
+                ? (id) => {
+                    selectProbe(id);
+                    setError("");
+                  }
+                : undefined
+            }
             minute={minute}
             read={(n) => {
               read(n);
@@ -450,9 +516,13 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           />
         </fieldset>
         <Notice>
-          {local
-            ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
-            : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}
+          {other
+            ? `This recording belongs to a different person. Noha will check it against Participant ${person}’s vault.`
+            : muse
+              ? "Recordings A and B use separate intervals. Keep the other recording for approval."
+              : local
+                ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
+                : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}
         </Notice>
         <div>
           <Button variant="ghost" disabled={busy} onClick={close}>
@@ -469,17 +539,21 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         <Flow
           {...shared}
           title="Your vault is unlocked"
-          body="Review your local wallet. You can add a passkey now or later in Security. The passkey applies to local payments over 100 XLM."
+          body={
+            muse
+              ? "Review the signer and your local wallet. Noha will ask for a separate recording when you approve a payment."
+              : "Review your local wallet. You can add a passkey now or later in Security. The passkey applies to local payments over 100 XLM."
+          }
           stage={{
             label: "Your account",
             meta: "Local wallet",
             visual: <AccountCard account={account} />,
             caption: "Signer verified",
-            note: `${source} · ${readingName(local, vault.unlockMinute)}`,
+            note: `${source} · ${readingName(vault, vault.unlockMinute)}`,
           }}
           footer={
             <>
-              {!passkey && (
+              {!muse && !passkey && (
                 <Button icon="key-minimalistic" onClick={() => showPasskey(true)}>
                   Add passkey
                 </Button>
@@ -491,7 +565,11 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           }
         >
           <div className="id-lines">
-            <ProgressLine done title="Day-one signer" detail={shorten(signer)} />
+            <ProgressLine
+              done
+              title={muse ? "Visit 2 signer" : "Day-one signer"}
+              detail={shorten(signer)}
+            />
             <ProgressLine
               done
               title="Return visit verified"
@@ -504,6 +582,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             />
             {passkey && <ProgressLine done title="Passkey added" detail="Required above 100 XLM" />}
           </div>
+          {warning}
           <HeartbeatPulse />
         </Flow>
         {adding && <AddPasskey close={() => showPasskey(false)} />}
@@ -516,7 +595,11 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       display
       eyebrow="All set"
       title="You’re in."
-      body="Your return recording unlocked the signer you enrolled on day one. Open the console to sign with a different reading."
+      body={
+        muse
+          ? `${readingName(vault, vault.unlockMinute)} unlocked the Visit 2 signer. Sign a local payment with ${readingName(vault, signingReading(vault, vault.minutes))}.`
+          : "Your return recording unlocked the signer you enrolled on day one. Open the console to sign with a different reading."
+      }
       stage={{
         label: "Verified",
         meta: "Local vault",
@@ -531,6 +614,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         </>
       }
     >
+      {warning}
       <div className="id-options">
         {vault.testnet && (
           <button type="button" onClick={() => go("testnet")}>

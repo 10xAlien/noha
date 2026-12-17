@@ -2279,6 +2279,9 @@
         "local": {
           "type": "boolean"
         },
+        "muse": {
+          "type": "boolean"
+        },
         "defaultPerson": {
           "type": "integer"
         },
@@ -2391,6 +2394,7 @@
         "mode",
         "revision",
         "local",
+        "muse",
         "defaultPerson",
         "owner",
         "account",

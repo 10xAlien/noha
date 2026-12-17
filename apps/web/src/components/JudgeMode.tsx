@@ -5,26 +5,34 @@ import { ApproveModal } from "./ApproveModal";
 import { Button, Chip, GlassPanel, Icon } from "./ui";
 import "@/styles/tour.css";
 
-const guide = (replay: boolean, testnet: boolean) =>
+const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
   [
     [
       "Meet Noha",
-      "Follow a payment from the EEG signal to a Stellar smart account. The signer checks a fresh reading. The account checks the signer, the spending limit and the last heartbeat.",
+      muse
+        ? "Follow a local payment from a public Muse 2 recording to a verified ML-DSA signature. The vault checks a separate recording for each step."
+        : "Follow a payment from the EEG signal to a Stellar smart account. The signer checks a fresh reading. The account checks the signer, the spending limit and the last heartbeat.",
       "",
     ],
     [
       "Choose a source",
-      "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. The separate make auth-live command reads a named LSL stream.",
+      muse
+        ? "This session replays public HEROIC recordings. Each participant wore a Muse 2 headband at home. The mode chip shows the source and where signing happens."
+        : "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. The separate make auth-live command reads a named LSL stream.",
       "mode",
     ],
     [
       "Signal check",
-      "Check the four contact indicators first. Mock draws each synthetic channel. Replay shows band power and contact estimates, keeping the raw recording on this device.",
+      muse
+        ? "Choose Open setup to check AF7, AF8, TP9 and TP10. Both Visit 2 recordings need enough clean intervals across all four channels."
+        : "Check the four contact indicators first. Mock draws each synthetic channel. Replay shows band power and contact estimates, keeping the raw recording on this device.",
       "signal",
     ],
     [
       "Enroll",
-      "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
+      muse
+        ? "Visit 2, the first home visit, seals the key. Choose recording A from a later visit to unlock it. The engine verifies a new challenge against the enrolled signer."
+        : "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
       "match",
     ],
     [
@@ -38,25 +46,31 @@ const guide = (replay: boolean, testnet: boolean) =>
     ],
     [
       "Approve a payment with your mind",
-      testnet
-        ? "Review the return of one test XLM to the fee payer. Choose a different reading and select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
-        : replay
-          ? "Choose Sign a payment. Review the amount and recipient. A second reading signs that exact instruction with ML-DSA. The transfer stays local."
-          : "Review the recipient and amount. The mock engine simulates a blink response before recording a local payment. The tour leaves the balance unchanged.",
+      muse
+        ? "Choose Sign a payment, review the amount and recipient, then approve with recording B. The engine signs this instruction with a separate set of EEG intervals."
+        : testnet
+          ? "Review the return of one test XLM to the fee payer. Choose a different reading and select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
+          : replay
+            ? "Choose Sign a payment. Review the amount and recipient. A second reading signs that exact instruction with ML-DSA. The transfer stays local."
+            : "Review the recipient and amount. The mock engine simulates a blink response before recording a local payment. The tour leaves the balance unchanged.",
       "",
     ],
     [
       "Try to break it",
-      replay
-        ? "Compare the recorded replay check with the forged-signature receipt. The receipt links to a testnet transaction rejected by the account contract."
-        : "Attack Lab runs ten local checks. Try a changed signature or a stale heartbeat. The quantum break of the fee-payer key is simulated.",
+      muse
+        ? "Attack Lab shows archived experiments. For a new check against this vault, choose another participant in Return recording or Signing recording and review the result."
+        : replay
+          ? "Compare the recorded replay check with the forged-signature receipt. The receipt links to a testnet transaction rejected by the account contract."
+          : "Attack Lab runs ten local checks. Try a changed signature or a stale heartbeat. The quantum break of the fee-payer key is simulated.",
       "lab",
     ],
     [
-      replay ? "Two 90-second windows" : "Take the headset off",
-      replay
-        ? "A return reading unlocks the local vault for 90 seconds. On Stellar, the contract starts its own 90-second window when it accepts a signed heartbeat."
-        : "The mock session locks when you remove the headset. Heartbeats stop. The stale heartbeat check compares spending at 90 and 91 seconds.",
+      muse ? "The local signing window" : replay ? "Two 90-second windows" : "Take the headset off",
+      muse
+        ? "A verified recording opens the vault for 90 seconds. The vault closes when time runs out or all available signing recordings have been used."
+        : replay
+          ? "A return reading unlocks the local vault for 90 seconds. On Stellar, the contract starts its own 90-second window when it accepts a signed heartbeat."
+          : "The mock session locks when you remove the headset. Heartbeats stop. The stale heartbeat check compares spending at 90 and 91 seconds.",
       "heartbeat",
     ],
     [
@@ -68,12 +82,16 @@ const guide = (replay: boolean, testnet: boolean) =>
     ],
     [
       "Agent guardrails",
-      "The agent has a per-payment limit and a merchant list. Review an over-budget request before approving it. The guarded contract tests run on a local ledger.",
+      muse
+        ? "Review the local agent’s merchant, amount and reason. An approval uses its own return recording and counts toward the local spending limit."
+        : "The agent has a per-payment limit and a merchant list. Review an over-budget request before approving it. The guarded contract tests run on a local ledger.",
       "",
     ],
     [
       "Transparency",
-      "Compare genuine and other-person results, enrollment failures and the cost of signature checks. Use make demo to inspect the recorded cross-day measurements.",
+      muse
+        ? "Check which HEROIC recordings took part in the replay. The metrics report covers separate studies. Download a local receipt from Security to inspect the signature."
+        : "Compare genuine and other-person results, enrollment failures and the cost of signature checks. Use make demo to inspect the recorded cross-day measurements.",
       "evidence",
     ],
   ] as const;
@@ -81,7 +99,7 @@ const guide = (replay: boolean, testnet: boolean) =>
 export function JudgeMode({ step, setStep }: { step: number; setStep: (value: number) => void }) {
   const { account, request, mode, vault } = useApp();
   const replay = mode === "replay";
-  const captions = guide(replay, replay && !!vault?.testnet);
+  const captions = guide(replay, replay && !!vault?.testnet, !!vault?.muse);
   const [title, text, target] = captions[step - 1];
   const dialog = useRef<HTMLDialogElement>(null);
   const [box, spotlight] = useState<DOMRect>();

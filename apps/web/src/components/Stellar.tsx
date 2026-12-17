@@ -127,9 +127,11 @@ export function Stellar() {
         <p>
           {vault?.testnet
             ? "Set up your EEG vault before creating a testnet account."
-            : mode === "mock"
-              ? "Run make demo to use the testnet wallet."
-              : "Start the engine with NOHA_TESTNET=1 make demo to enable testnet review."}
+            : vault?.muse
+              ? "HEROIC replay signs payments locally with recorded Muse 2 EEG."
+              : mode === "mock"
+                ? "Run make demo to use the testnet wallet."
+                : "Start the engine with NOHA_TESTNET=1 make demo to enable testnet review."}
         </p>
         <Button variant="primary" onClick={() => go(vault?.testnet ? "onboarding" : "console")}>
           {vault?.testnet ? "Get started" : "Neural Console"}
@@ -321,7 +323,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
                   Heartbeat
                   <span className="flex-line">
                     <Icon name="heart-pulse" />
-                    {readingName(vault.local, vault.unlockMinute)}
+                    {readingName(vault, vault.unlockMinute)}
                   </span>
                 </div>
                 <label>
@@ -333,7 +335,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
                   >
                     {choice.map((n) => (
                       <option value={n} key={n}>
-                        {readingName(vault.local, n)}
+                        {readingName(vault, n)}
                       </option>
                     ))}
                   </select>

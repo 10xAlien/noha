@@ -121,20 +121,29 @@ function Signal() {
   const frame = latest["eeg.frame"],
     quality = latest["eeg.quality"];
   const replay = mode === "replay";
-  const preview = replay && !vault?.local && (!vault || vault.signal === "preview");
-  const recording = preview
-    ? "PhysioNet · T9/T10 proxies"
-    : !vault || vault.signal === "preview"
-      ? "Select a local recording"
-      : (vault.local ? "Local EEG" : "OpenNeuro") +
-        (vault.signal === "enrollment" ? " · Day one" : " · Return visit");
+  const preview = replay && !vault?.muse && !vault?.local && (!vault || vault.signal === "preview");
+  const recording = vault?.muse
+    ? "HEROIC · Muse 2" +
+      (vault.signal === "enrollment"
+        ? " · Visit 2"
+        : vault.signal === "return"
+          ? " · Return visit"
+          : ` · Visit 2 preview · Participant ${vault.owner ?? vault.defaultPerson}`)
+    : preview
+      ? "PhysioNet · T9/T10 proxies"
+      : !vault || vault.signal === "preview"
+        ? "Select a local recording"
+        : (vault.local ? "Local EEG" : "OpenNeuro") +
+          (vault.signal === "enrollment" ? " · Day one" : " · Return visit");
   return (
     <GlassPanel className="signal" data-focus="signal">
       <Heading
         eyebrow="Neural signal"
         title={
           replay
-            ? "Relative alpha power · 30 s"
+            ? vault?.muse
+              ? "Relative alpha power"
+              : "Relative alpha power · 30 s"
             : `${mode === "mock" ? "Mock EEG" : "Contact quality"} · 4 electrodes`
         }
       />
@@ -303,7 +312,36 @@ function ConfidenceRing() {
   );
 }
 function Liveness() {
-  const { latest, present, mode, unlock, toast, vault } = useApp();
+  const { latest, present, mode, unlock, toast, vault, go } = useApp();
+  if (mode === "replay" && vault?.muse) {
+    return (
+      <GlassPanel className="liveness">
+        <Heading
+          eyebrow="HEROIC · Muse 2"
+          title={
+            present
+              ? "Return visit verified"
+              : vault.account
+                ? "Ready to unlock"
+                : "Public EEG replay"
+          }
+        />
+        <p className="sub">
+          {present
+            ? "Use a separate recording to sign a local payment."
+            : vault.account
+              ? "Unlock the Visit 2 signer with a later recording."
+              : "Enroll with two sets of EEG intervals from Visit 2."}
+        </p>
+        <Chip tone={present ? "present" : "neutral"} icon="repeat">
+          {vault.account ? `Participant ${vault.owner}` : "Local signatures"}
+        </Chip>
+        <Button onClick={vault.account ? unlock : () => go("onboarding")}>
+          {vault.account ? "Manage vault" : "Open setup"}
+        </Button>
+      </GlassPanel>
+    );
+  }
   if (mode === "replay" && (vault?.account || vault?.local)) {
     return (
       <GlassPanel className="liveness">

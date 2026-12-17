@@ -15,6 +15,8 @@ from fastapi import HTTPException
 from pydantic import ConfigDict, Field
 from webauthn.helpers.exceptions import WebAuthnException
 
+from ml.eval.visits import HELD_OUT
+
 from . import protocol as p
 from .allowance import (
     CAP,
@@ -49,6 +51,7 @@ class Stored(p.Wire):
 
     model_config = ConfigDict(ser_json_bytes="base64", val_json_bytes="base64")
     owner: int
+    muse: bool = False
     device: bytes = Field(repr=False)
     sealed: bytes = Field(repr=False)
     recovery: bytes = Field(repr=False)
@@ -96,16 +99,54 @@ class ReplayVault:
         self.used: set[int] = set()
         self.registration: bytes | None = None
         self.prepared: tuple[p.LocalTransfer, Instruction] | None = None
-        self.minutes = [4, 5] if recordings.local else [1, 2, 3, 4, 5]
+        self.muse = getattr(recordings, "muse", False) is True
+        if self.muse:
+            if recordings.local:
+                raise ValueError("Choose one recording source for this vault.")
+            self.default_person, self.people = 5, range(1, 13)
+        elif recordings.local:
+            self.default_person, self.people = 0, range(1)
+        else:
+            self.default_person, self.people = 46, HELD_OUT
         self.signal: Literal["preview", "enrollment", "return"] = "preview"
         self.summaries: list[Summary] = []
         self.heartbeat: p.LocalProof | None = None
         data = store.load() if store is not None else None
         self.active = Stored.model_validate_json(data) if data is not None else None
-        if self.active and (self.active.owner == 0) != recordings.local:
-            raise ValueError(
-                "Use separate vault directories for public and personal recordings."
-            )
+        if self.active:
+            self._check_source(self.active)
+        self.minutes = self._available(
+            self.active.owner if self.active else self.default_person
+        )
+
+    def _check_source(self, record: Stored) -> None:
+        if record.muse != self.muse or record.owner not in self.people:
+            raise ValueError("Use a separate vault directory for each recording source.")
+
+    def _available(self, person: int) -> list[int]:
+        if not self.muse:
+            return [4, 5] if self.readings.local else [1, 2, 3, 4, 5]
+        available: Callable[[int], list[int]] | None = getattr(self.readings, "available", None)
+        if available is None:
+            raise RecordingsError("Muse recording availability is missing.")
+        minutes = available(person)
+        if minutes not in ([1, 2], [1, 2, 3, 4]) or any(type(m) is not int for m in minutes):
+            raise RecordingsError("Unexpected Muse recording layout.")
+        return minutes.copy()
+
+    def _check_selection(self, body: p.VaultChange) -> None:
+        if isinstance(body, p.DayOne) and body.person not in self.people:
+            raise HTTPException(422, "Choose a participant from the current recording source.")
+        if isinstance(body, p.ReadingMinute):
+            if body.minute not in self.minutes:
+                raise HTTPException(422, "Choose an available return reading.")
+            if self.muse and isinstance(body, p.ReturnReading):
+                try:
+                    available = self._available(body.person)
+                except RecordingsError as exc:
+                    raise HTTPException(422, str(exc)) from None
+                if body.minute not in available:
+                    raise HTTPException(422, "This participant has no such return reading.")
 
     def _expiry(self) -> int | None:
         beat = self.heartbeat
@@ -127,7 +168,8 @@ class ReplayVault:
             mode="replay",
             revision=self.revision,
             local=self.readings.local,
-            defaultPerson=0 if self.readings.local else 46,
+            muse=self.muse,
+            defaultPerson=self.default_person,
             owner=active.owner if active else None,
             account=wallet,
             request=active.pending if active else None,
@@ -137,7 +179,7 @@ class ReplayVault:
             minutes=self.minutes,
             restoredAt=active.restored if active else None,
             persistent=self.store is not None,
-            testnet=self.testnet,
+            testnet=self.testnet and not self.muse,
             passkey=bool(active and active.passkey),
             usedMinutes=sorted(self.used) if beat else [],
             signal=self.signal,
@@ -155,6 +197,7 @@ class ReplayVault:
         ts = self.clock()
         record = Stored(
             owner=person,
+            muse=self.muse,
             device=device,
             sealed=credential.sealed,
             recovery=b"",
@@ -194,6 +237,7 @@ class ReplayVault:
         try:
             if self.active or body.revision != self.revision:
                 raise HTTPException(409, "The vault changed. Check the current enrollment.")
+            self._check_selection(body)
             return self.readings.preview(body.person)
         except RecordingsError as exc:
             raise HTTPException(422, str(exc)) from None
@@ -201,6 +245,8 @@ class ReplayVault:
             self._lock.release()
 
     def check_review(self, body: p.TestnetReview) -> Stored:
+        if self.muse:
+            raise HTTPException(403, "Muse replay supports offline signing only.")
         record = self.active
         if (
             not record
@@ -259,6 +305,7 @@ class ReplayVault:
                 raise HTTPException(409, "Unlock the current vault and try again.")
             record = self.active
             if isinstance(body, p.LocalTransfer):
+                self._check_selection(body)
                 if not record.passkey:
                     return "null"
                 if body.assertion is not None:
@@ -501,6 +548,7 @@ class ReplayVault:
             )
 
     def _save(self, record: Stored) -> None:
+        self._check_source(record)
         if self.store is not None:
             self.store.save(record.model_dump_json().encode())
         self.active = record
@@ -513,7 +561,12 @@ class ReplayVault:
         if op in ("lock", "unlock", "enroll", "restore", "reissue"):
             self.heartbeat = None
         try:
+            self._check_selection(body)
+            minutes = self.minutes
+            if self.active:
+                self._check_source(self.active)
             if op == "enroll" and isinstance(body, p.DayOne):
+                minutes = self._available(body.person)
                 record = self._enroll(body.person)
             elif self.active:
                 record = self.active.model_copy(deep=True)
@@ -551,6 +604,7 @@ class ReplayVault:
             )
         order = self.active.pending if self.active else None
         self._save(record)
+        self.minutes = minutes
         if op in ("unlock", "reissue", "sign", "enroll"):
             self.summaries = self.readings.summaries
             self.signal = "enrollment" if op == "enroll" else "return"

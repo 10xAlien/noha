@@ -373,6 +373,7 @@ class VaultSnapshot(Wire):
     mode: Literal["replay"]
     revision: str
     local: bool
+    muse: bool
     defaultPerson: int
     owner: int | None
     account: Account | None

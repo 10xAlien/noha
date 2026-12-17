@@ -34,6 +34,15 @@ def main() -> None:
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
                 raise SystemExit(f"Port {port} is in use. Stop the local server and retry.")
+    if mode == "replay" and os.getenv("NOHA_MUSE") == "1":
+        if "NOHA_RECORDINGS" in os.environ:
+            raise SystemExit("Choose one source, NOHA_MUSE or NOHA_RECORDINGS.")
+        from data import heroic
+
+        # Fetch the public archive before the local server readiness timer starts.
+        if not (heroic.CACHE / heroic.FILENAME).is_file():
+            print("Downloading the public HEROIC Muse 2 archive (86 MB)…", flush=True)
+            heroic.participants()
     processes: list[subprocess.Popen[bytes]] = []
     try:
         for name in (mode, "web"):

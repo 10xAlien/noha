@@ -13,10 +13,10 @@ from .replay_vault import ReplayVault
 from .vault.session_store import SessionStore
 
 
-def attach(app: FastAPI, journal: Path) -> ReplayVault:
+def attach(app: FastAPI, journal: Path, recordings: Recordings | None = None) -> ReplayVault:
     path = os.environ.get("NOHA_VAULT_DIR")
     store = SessionStore(Path(path)) if path is not None else None
-    vault = ReplayVault(Recordings(), journal, store)
+    vault = ReplayVault(Recordings() if recordings is None else recordings, journal, store)
     router = APIRouter(prefix="/vault")
 
     @router.get("")

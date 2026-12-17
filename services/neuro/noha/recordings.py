@@ -263,6 +263,17 @@ def _summaries(pairs: Matrix) -> list["Summary"]:
     ]
 
 
+def verify_signature(credential: Credential, signed: Signature, digest: bytes) -> None:
+    if signed.commitment != credential.commitment:
+        raise UnlockError
+    try:
+        MLDSA44PublicKey.from_public_bytes(signed.public_key).verify(
+            signed.signature, digest, CONTEXT
+        )
+    except (ValueError, InvalidSignature):
+        raise UnlockError from None
+
+
 class Recordings:
     """Serialize calls per vault. Only successful operations publish fresh summaries."""
 
@@ -381,14 +392,7 @@ class Recordings:
         pair = self._later(person, minute)
         model = _model(credential, device)
         signed = credential.sign(_encode(model, pair), device, digest)
-        if signed.commitment != credential.commitment:
-            raise UnlockError
-        try:
-            MLDSA44PublicKey.from_public_bytes(signed.public_key).verify(
-                signed.signature, digest, CONTEXT
-            )
-        except (ValueError, InvalidSignature):
-            raise UnlockError from None
+        verify_signature(credential, signed, digest)
         self.summaries = _summaries(pair[None])
         return signed
 

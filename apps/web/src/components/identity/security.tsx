@@ -1,6 +1,6 @@
 import type { Account, VaultSnapshot } from "@noha/protocol";
 import { useEffect, useState } from "react";
-import { CrossDayPanel } from "@/components/CrossDay";
+import { CrossDayPanel, readingName } from "@/components/CrossDay";
 import { AddPasskey } from "@/components/LocalPasskey";
 import { Button, Dialog, GlassPanel, Heading, Icon } from "@/components/ui";
 import { MissingAccount, ReceiptLink } from "@/components/wallet/shared";
@@ -166,7 +166,11 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
           <Point
             icon="fingerprint"
             title="EEG match"
-            detail={vault.local ? "Local recording pair" : `OpenNeuro · Participant ${vault.owner}`}
+            detail={
+              vault.local
+                ? "Local recording pair"
+                : `${vault.muse ? "HEROIC · Muse 2" : "OpenNeuro"} · Participant ${vault.owner}`
+            }
           >
             <Icon name={present ? "check-circle" : "lock-keyhole-minimalistic"} size="sm" />
             {present ? "Unlocked" : "Locked"}
@@ -174,9 +178,15 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
           <Point icon="key-minimalistic" title="ML-DSA-44" detail="Signer commitment">
             Enrolled
           </Point>
-          <Point icon="shield-keyhole" title="Passkey" detail="Second factor above 100 XLM">
-            {vault.passkey ? "Active" : "Optional"}
-          </Point>
+          {vault.muse ? (
+            <Point icon="repeat" title="Recording" detail="Public EEG · First home visit">
+              Visit 2
+            </Point>
+          ) : (
+            <Point icon="shield-keyhole" title="Passkey" detail="Second factor above 100 XLM">
+              {vault.passkey ? "Active" : "Optional"}
+            </Point>
+          )}
         </div>
         <code className="mono-note" style={{ overflowWrap: "anywhere", userSelect: "all" }}>
           {account.credentialId}
@@ -189,7 +199,7 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
           <Button icon="restart" onClick={() => setAction("reissue")}>
             Reissue credential
           </Button>
-          {!vault.passkey && (
+          {!vault.passkey && !vault.muse && (
             <Button
               icon="key-minimalistic"
               onClick={() => setAction(present ? "passkey" : "unlock-passkey")}
@@ -216,9 +226,7 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
             <div className="id-rules">
               <Detail label="Verified">{proofNames[proof.kind]}</Detail>
               {proof.passkey && <Detail label="Second factor">Passkey verified</Detail>}
-              <Detail label="Return recording">
-                {vault.local ? `Reading ${proof.minute - 3}` : `Minute ${proof.minute}`}
-              </Detail>
+              <Detail label="Return recording">{readingName(vault, proof.minute)}</Detail>
               <Detail label="Signed at">{new Date(proof.at).toLocaleString()}</Detail>
               <Detail label="Digest">
                 <code>{shorten(proof.digest)}</code>

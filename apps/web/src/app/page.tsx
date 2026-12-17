@@ -49,6 +49,13 @@ const replaySubtitles: Partial<Record<View, string>> = {
   history: "Verified instructions and local wallet activity.",
   security: "Your EEG vault, passkey and encrypted backup.",
 };
+const museSubtitles: Partial<Record<View, string>> = {
+  ...replaySubtitles,
+  console: "HEROIC · Muse 2 EEG from home visits. Local signatures only.",
+  security: "Your Muse 2 EEG vault and encrypted local backup.",
+  send: "Sign a local XLM instruction with a separate Muse 2 recording.",
+  attacks: "Archived checks from separate experiments.",
+};
 const tabs = ["Console", "Wallet", "Attacks", "Security"];
 function locationView(): View {
   const view = new URLSearchParams(location.search).get("view");
@@ -190,6 +197,7 @@ export default function Home() {
     setTour(1);
   };
   const routes: View[] = vault?.testnet ? [...main, "testnet"] : main;
+  const subtitles = vault?.muse ? museSubtitles : replaySubtitles;
   const links = routes.map((key, i) => (
     <button
       type="button"
@@ -265,7 +273,7 @@ export default function Home() {
                   <h1>{nav[routedVault ? "console" : screen][0]}</h1>
                   <p>
                     {mode === "replay"
-                      ? (replaySubtitles[routedVault ? "console" : screen] ?? nav[screen][2])
+                      ? (subtitles[routedVault ? "console" : screen] ?? nav[screen][2])
                       : nav[screen][2]}
                   </p>
                 </div>

@@ -497,6 +497,7 @@ export interface VaultSnapshot {
   mode: "replay";
   revision: string;
   local: boolean;
+  muse: boolean;
   defaultPerson: number;
   owner: number | null;
   account: Account | null;

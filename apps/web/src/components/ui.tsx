@@ -90,9 +90,11 @@ export function ModeChip({ testnet = false }: { testnet?: boolean }) {
       {mode && <small>{testnet ? "Testnet" : "Local"}</small>}
       {show && (
         <span className="mode-info">
-          {vault && (testnet || vault.signal !== "preview")
-            ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
-            : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
+          {vault?.muse
+            ? "HEROIC · Public Muse 2 recordings · AF7 / AF8 / TP9 / TP10 · Local signatures"
+            : vault && (testnet || vault.signal !== "preview")
+              ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
+              : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
         </span>
       )}
     </button>

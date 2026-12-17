@@ -74,9 +74,9 @@ export const vaultApi = {
   lock: (revision: string) => action("/lock", { revision }),
   restore: (revision: string) => action("/restore", { revision }),
   reissue: (revision: string, minute: number) => action("/reissue", { revision, minute }),
-  sign: async (revision: string, person: number, minute: number, payment: Payment) => {
+  sign: async (review: VaultSnapshot, person: number, minute: number, payment: Payment) => {
     const draft = {
-      revision,
+      revision: review.revision,
       person,
       minute,
       amount: payment.amount,
@@ -84,7 +84,9 @@ export const vaultApi = {
       agentId: payment.agent?.id,
     };
     const options: PublicKeyCredentialRequestOptionsJSON | null =
-      stroops(payment.amount) > PASSKEY_LIMIT ? await send("/challenge", draft) : null;
+      review.passkey && stroops(payment.amount) > PASSKEY_LIMIT
+        ? await send("/challenge", draft)
+        : null;
     const assertion = options ? JSON.stringify(await getAssertion(options)) : undefined;
     return action("/sign", { ...draft, assertion });
   },

@@ -185,12 +185,16 @@ async def _trial() -> p.Trial:
 
 def create_app() -> FastAPI:
     """Prepare aggregate events before serving to keep the raw recording out of handlers."""
-    interactive = os.getenv("NOHA_TRIAL") == "1"
+    muse = os.getenv("NOHA_MUSE") == "1"
+    interactive = muse or os.getenv("NOHA_TRIAL") == "1"
     personal = interactive and "NOHA_RECORDINGS" in os.environ
-    summaries = [] if personal else _summaries()
-    enabled = interactive and not personal
+    if muse and personal:
+        raise ValueError("Choose either NOHA_MUSE or NOHA_RECORDINGS for this engine.")
+    summaries = [] if personal or muse else _summaries()
+    enabled = interactive and not personal and not muse
     testnet_enabled = (
         interactive
+        and not muse
         and os.getenv("NOHA_TESTNET", "0" if personal or os.getenv("NOHA_VAULT_DIR") else "1")
         == "1"
     )
@@ -205,6 +209,8 @@ def create_app() -> FastAPI:
             else "Signal variation only • no authentication or chain activity",
         ]
     )
+    if muse:
+        labels = ["REPLAYED • HEROIC Muse 2 • full-session recordings • offline signing only"]
     if testnet_enabled:
         labels = [
             "Recorded EEG • optional Stellar testnet"
@@ -240,7 +246,18 @@ def create_app() -> FastAPI:
     if interactive:
         from noha.vault_api import attach
 
-        vault = attach(app, ROOT / ".cache" / "replay-transactions")
+        recordings = None
+        if muse:
+            from .muse_recordings import MuseRecordings
+
+            recordings = MuseRecordings()
+        vault = attach(app, ROOT / ".cache" / "replay-transactions", recordings)
+        if vault.muse != muse:
+            raise ValueError("The configured replay source does not match the vault.")
+        if recordings is not None:
+            summaries = recordings.preview_signal(
+                vault.active.owner if vault.active else vault.default_person
+            )
         if testnet_enabled:
             from noha.testnet import attach_testnet
 

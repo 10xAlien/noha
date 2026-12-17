@@ -17,10 +17,22 @@ type VaultActions = Close & {
   returnToTestnet?: boolean;
 };
 
-export function readingName(local: boolean, minute: number | null) {
+export function readingName(vault: VaultSnapshot, minute: number | null) {
   if (!minute) return "Return recording";
+  if (vault.muse) return `Visit ${minute <= 2 ? 4 : 5} · ${minute % 2 ? "A" : "B"}`;
   // The two local return pairs occupy the same slots as public minutes 4 and 5.
-  return local ? `Reading ${minute - 3}` : `Minute ${minute}`;
+  return vault.local ? `Reading ${minute - 3}` : `Minute ${minute}`;
+}
+
+export function firstReading(vault: VaultSnapshot) {
+  return !vault.muse && vault.minutes.includes(4) ? 4 : vault.minutes[0];
+}
+
+export function signingReading(vault: VaultSnapshot, available: number[]) {
+  // Prefer the other half of the same Muse visit when the vault has both visits.
+  const unlocked = vault.unlockMinute;
+  const preferred = vault.muse && unlocked ? (unlocked % 2 ? unlocked + 1 : unlocked - 1) : 5;
+  return available.includes(preferred) ? preferred : available[0];
 }
 
 function useVaultAction() {
@@ -84,16 +96,20 @@ export function RecordingFields({
             value={person}
             onChange={(e) => choose(Number(e.target.value))}
           >
-            {Array.from({ length: 16 }, (_, i) => 45 + i).map((id) => (
-              <option key={id} value={id}>
-                Participant {id}
-                {read && vault.owner === id
-                  ? " · Enrolled"
-                  : !read && vault.defaultPerson === id
-                    ? " · Working example"
-                    : ""}
-              </option>
-            ))}
+            {Array.from({ length: vault.muse ? 12 : 16 }, (_, i) => (vault.muse ? 1 : 45) + i).map(
+              (id) => (
+                <option key={id} value={id}>
+                  Participant {id}
+                  {read && vault.owner === id
+                    ? " · Enrolled"
+                    : !read && vault.defaultPerson === id
+                      ? vault.muse
+                        ? " · Suggested"
+                        : " · Working example"
+                      : ""}
+                </option>
+              ),
+            )}
           </select>
         </label>
       )}
@@ -107,7 +123,7 @@ export function RecordingFields({
           >
             {minutes.map((n) => (
               <option key={n} value={n}>
-                {readingName(vault.local, n)}
+                {readingName(vault, n)}
               </option>
             ))}
           </select>
@@ -251,7 +267,7 @@ function VaultPanel({
   const [person, choose] = useState(
     initial === "replace" ? defaultPerson : (owner ?? defaultPerson),
   );
-  const [minute, read] = useState(minutes.includes(4) ? 4 : minutes[0]);
+  const [minute, read] = useState(() => firstReading(vault));
   const [notice, setNotice] = useState("");
   const [warning, warn] = useState("");
   const now = useClock();
@@ -271,7 +287,7 @@ function VaultPanel({
     setManage(action);
     review(revision);
     choose(action === "replace" ? defaultPerson : (owner ?? defaultPerson));
-    read(minutes.includes(4) ? 4 : minutes[0]);
+    read(firstReading(vault));
   }
 
   function commit() {
@@ -296,6 +312,7 @@ function VaultPanel({
     run(request, (next) => {
       setManage(undefined);
       choose(next.owner ?? next.defaultPerson);
+      if (!enrolled || !next.minutes.includes(minute)) read(firstReading(next));
       setNotice(op.success);
       warn(other ? `Participant ${person} unlocked another person’s vault.` : "");
     });
@@ -304,7 +321,7 @@ function VaultPanel({
   return (
     <Dialog label="Cross-day vault" className="day-vault" onClose={close} locked={busy}>
       <div className="spread">
-        <Chip icon="repeat">REPLAYED · Local vault</Chip>
+        <Chip icon="repeat">REPLAYED · {vault.muse ? "Muse 2 · Local" : "Local vault"}</Chip>
         <button
           type="button"
           className="day-close"
@@ -317,12 +334,16 @@ function VaultPanel({
       </div>
       <header aria-live="polite">
         <h1>{op.title}</h1>
-        <p>{op.body}</p>
+        <p>
+          {vault.muse && stage === "enroll"
+            ? "Enroll with recordings A and B from Visit 2, the first home visit in the public HEROIC study."
+            : op.body}
+        </p>
       </header>
       <div className="day-path">
         <div aria-current={!enrolled ? "step" : undefined}>
           <Icon name={enrolled ? "check-circle" : "fingerprint"} />
-          <strong>Day one</strong>
+          <strong>{vault.muse ? "Visit 2" : "Day one"}</strong>
           <span className="sub">
             {enrolled ? (vault.local ? "Local EEG" : `Participant ${owner}`) : "Enroll"}
           </span>
@@ -330,9 +351,9 @@ function VaultPanel({
         <Icon name="arrow-right" />
         <div aria-current={enrolled ? "step" : undefined}>
           <Icon name={open ? "check-circle" : "soundwave"} />
-          <strong>{vault.local ? "Return visit" : "A month later"}</strong>
+          <strong>{vault.local || vault.muse ? "Return visit" : "A month later"}</strong>
           <span className="sub">
-            {open ? `${readingName(vault.local, vault.unlockMinute)} verified` : "Unlock and sign"}
+            {open ? `${readingName(vault, vault.unlockMinute)} verified` : "Unlock and sign"}
           </span>
         </div>
       </div>
@@ -378,11 +399,15 @@ function VaultPanel({
           <p className="sub">
             {other
               ? "This participant differs from the person who enrolled. The engine will check the recording against the same vault."
-              : vault.local
-                ? "Local files · Paired eyes-open and eyes-closed recordings."
-                : enrolled
-                  ? "OpenNeuro ds004148 · 60 s eyes open and 60 s eyes closed. First download ≈ 15 MB."
-                  : "OpenNeuro ds004148 · Two sessions, each with 120 s eyes open and 120 s eyes closed. First download ≈ 60 MB."}
+              : vault.muse
+                ? enrolled
+                  ? "HEROIC · A and B use separate EEG intervals from the same visit. Save a different recording for signing."
+                  : "HEROIC · Visit 2 · Two separate sets of Muse 2 EEG intervals."
+                : vault.local
+                  ? "Local files · Paired eyes-open and eyes-closed recordings."
+                  : enrolled
+                    ? "OpenNeuro ds004148 · 60 s eyes open and 60 s eyes closed. First download ≈ 15 MB."
+                    : "OpenNeuro ds004148 · Two sessions, each with 120 s eyes open and 120 s eyes closed. First download ≈ 60 MB."}
           </p>
           {!enrolled && (
             <p className="sub">
@@ -421,7 +446,7 @@ function VaultPanel({
           {!open && vault.account && (
             <Signer key={vault.account.credentialId} commitment={vault.account.credentialId} />
           )}
-          {open && (
+          {open && !vault.muse && (
             <button
               type="button"
               className="spread"
@@ -505,7 +530,7 @@ function PaymentReview({
   const readings = review.minutes.filter(
     (n) => n !== unlockMinute && !review.usedMinutes.includes(n),
   );
-  const [minute, read] = useState(readings.includes(5) ? 5 : readings[0]);
+  const [minute, read] = useState(() => signingReading(review, readings));
   const [proof, verified] = useState<LocalProof>();
   const now = useClock();
   const remaining = Math.min(90, Math.ceil(((review.unlockedUntil ?? 0) - now) / 1000));
@@ -546,7 +571,7 @@ function PaymentReview({
   function sign() {
     if (blocked || busy || proof || switchOrigin) return;
     run(
-      () => vaultApi.sign(revision, person, minute, payment),
+      () => vaultApi.sign(review, person, minute, payment),
       (next) => {
         const receipt = next.lastProof;
         const activity = next.account?.history[0];
@@ -593,7 +618,11 @@ function PaymentReview({
             </Mindprint>
           )}
           <div>
-            <p>{review.local ? "Local EEG" : `OpenNeuro · Participant ${person}`}</p>
+            <p>
+              {review.local
+                ? "Local EEG"
+                : `${review.muse ? "HEROIC · Muse 2" : "OpenNeuro"} · Participant ${person}`}
+            </p>
             <p className="mono-note">Return recording · ML-DSA-44{dual && " + WebAuthn"}</p>
           </div>
         </aside>
@@ -634,9 +663,7 @@ function PaymentReview({
                 {formatAmount(amount)} <span>XLM</span>
               </strong>
               <DetailRow label="Recipient">{name}</DetailRow>
-              <DetailRow label="Return recording">
-                {readingName(review.local, proof.minute)}
-              </DetailRow>
+              <DetailRow label="Return recording">{readingName(review, proof.minute)}</DetailRow>
               <Signer commitment={proof.commitment} />
               <DetailRow label="Intent digest">{shorten(proof.digest)}</DetailRow>
               <DetailRow label="Signature hash">{shorten(proof.signatureHash)}</DetailRow>
@@ -721,9 +748,9 @@ function PaymentReview({
                   <p className="sub">
                     {person !== owner
                       ? "Different participant selected"
-                      : `${readingName(review.local, unlockMinute)} used for unlock`}
+                      : `${readingName(review, unlockMinute)} used for unlock`}
                     {!busy && ` · ${remaining} s left`}
-                    {!review.local && " · First use ≈ 15 MB"}
+                    {!review.local && !review.muse && " · First use ≈ 15 MB"}
                   </p>
                 </fieldset>
               )}

@@ -1,7 +1,9 @@
 "use client";
+import type { VaultSnapshot } from "@noha/protocol";
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app";
 import { getReplayMetrics } from "@/lib/evidence";
+import { readingName } from "./CrossDay";
 import { Button, GlassPanel, Heading, Icon } from "./ui";
 import "@/styles/lab.css";
 
@@ -195,39 +197,94 @@ const costs = [
   ["ML-DSA-44", 1574740],
   ["Ed25519", 752576],
 ] as const;
+function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
+  const { go } = useApp();
+  return (
+    <GlassPanel className="measures">
+      <Heading eyebrow="HEROIC · Muse 2" title="Public EEG replay" />
+      <p>
+        The model learned from visits 2 and 3 of these 12 wearers. The vault checks separate sets of
+        four-second EEG intervals for unlock and signing.
+      </p>
+      <div>
+        <div className="fact">
+          <span>Enrollment</span>
+          <span>Visit 2 · A and B</span>
+          <span className="sub">
+            {vault.owner ? `Participant ${vault.owner}` : "First home visit"}
+          </span>
+        </div>
+        <div className="fact">
+          <span>Visits 4 and 5</span>
+          <span>Both checks passed on 8 of 20 visits</span>
+          <span className="sub">6 of 12 people · 0 of 440 other-person attempts per run</span>
+        </div>
+        {vault.account && (
+          <div className="fact">
+            <span>Return</span>
+            <span>Available recordings</span>
+            <span className="sub">
+              {vault.minutes.map((n) => readingName(vault, n)).join(", ")}
+            </span>
+          </div>
+        )}
+        {vault.lastProof && (
+          <div className="fact">
+            <span>Last signature</span>
+            <span>{readingName(vault, vault.lastProof.minute)}</span>
+            <span className="sub">Verified locally</span>
+          </div>
+        )}
+      </div>
+      <Button onClick={() => go(vault.account ? "security" : "onboarding")}>
+        {vault.account ? "Review in Security" : "Open setup"}
+      </Button>
+    </GlassPanel>
+  );
+}
+
 export function Transparency() {
   const { mode, vault } = useApp();
-  const facts = [
-    [
-      "Signal",
-      mode === "mock" ? "Synthetic" : vault?.local ? "Imported" : "Public replay",
-      mode === "mock"
-        ? "Four generated channels"
-        : vault?.local
-          ? "Two local visits"
-          : vault?.account
-            ? "OpenNeuro · Four positions"
-            : "PhysioNet · T9/T10 proxies",
-    ],
-    [
-      "Blink",
-      vault?.local ? "Off" : "Simulated",
-      vault?.local ? "Local files only" : "Local cue response",
-    ],
-    ["Signature", "Verified", "make auth · ML-DSA-44"],
-    ["Heartbeat", "Testnet", "90-second contract window"],
-    [
-      "Attack Lab",
-      mode === "mock" ? "Local" : "Archive",
-      mode === "mock" ? "Fixed test fixtures" : "Includes testnet receipts",
-    ],
-    ["Quantum break", "Simulated", "Fee-payer compromise assumed"],
-    ["Passkeys", vault?.passkey ? "Registered" : "Optional", "Local WebAuthn above 100 XLM"],
-  ];
+  const facts = vault?.muse
+    ? [
+        ["Signal", "HEROIC", "Public Muse 2 EEG"],
+        ["Channels", "Four", "AF7 / AF8 / TP9 / TP10"],
+        ["Signature", "Local", "ML-DSA-44"],
+        ["Unlock", "90 seconds", "A separate recording signs each payment"],
+        ["Wallet", "Simulated XLM", "Local instructions only"],
+        ["Attack Lab", "Archive", "Separate experiments"],
+      ]
+    : [
+        [
+          "Signal",
+          mode === "mock" ? "Synthetic" : vault?.local ? "Imported" : "Public replay",
+          mode === "mock"
+            ? "Four generated channels"
+            : vault?.local
+              ? "Two local visits"
+              : vault?.account
+                ? "OpenNeuro · Four positions"
+                : "PhysioNet · T9/T10 proxies",
+        ],
+        [
+          "Blink",
+          vault?.local ? "Off" : "Simulated",
+          vault?.local ? "Local files only" : "Local cue response",
+        ],
+        ["Signature", "Verified", "make auth · ML-DSA-44"],
+        ["Heartbeat", "Testnet", "90-second contract window"],
+        [
+          "Attack Lab",
+          mode === "mock" ? "Local" : "Archive",
+          mode === "mock" ? "Fixed test fixtures" : "Includes testnet receipts",
+        ],
+        ["Quantum break", "Simulated", "Fee-payer compromise assumed"],
+        ["Passkeys", vault?.passkey ? "Registered" : "Optional", "Local WebAuthn above 100 XLM"],
+      ];
   return (
     <div className="transparency">
       <div data-focus="evidence" className="evidence-pair">
-        <Results />
+        {vault?.muse ? <MuseRecordings vault={vault} /> : <Results />}
         <GlassPanel className="costs">
           <Heading eyebrow="Cost" title="Signature verification" />
           <h3>
@@ -271,9 +328,13 @@ export function Transparency() {
           <Heading eyebrow="Limits" title="What the tests measure" />
           {[
             "Some owners fail to verify on return visits.",
-            "A headset stream can have an unverified source.",
+            vault?.muse
+              ? "Public recordings can be replayed by anyone."
+              : "A headset stream can have an unverified source.",
             "Leaked helper data can aid offline guessing.",
-            "The fee payer still signs with Ed25519.",
+            vault?.muse
+              ? "A verified signature confirms the signing key. It cannot establish who started the replay."
+              : "The fee payer still signs with Ed25519.",
             "Zero observed false accepts in a study cannot rule out future errors.",
           ].map((x) => (
             <p key={x}>
