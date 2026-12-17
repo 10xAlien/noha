@@ -18,7 +18,7 @@ from cryptography.hazmat.primitives.hashes import SHA3_256
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from numpy.typing import ArrayLike
 
-from . import projection
+from . import drift, projection
 from .signing import Signature, sign_digest
 
 _DEVICE = b"noha/device/v1"
@@ -27,7 +27,8 @@ _BACKUP = b"noha/backup/v1"
 _NONCE = 12
 _TAG = 16
 _KEM = 1088
-_RECORD = projection.HELPER_SIZE + _NONCE + 32 + _TAG
+_WRAPPED = _NONCE + 32 + _TAG
+_SEALED_OVERHEAD = _NONCE + _WRAPPED + _TAG
 
 
 class UnlockError(Exception):
@@ -50,7 +51,7 @@ def _seal(key: bytes, payload: bytes | bytearray, aad: bytes) -> bytes:
 
 
 def _open_record(key: bytes, sealed: bytes, aad: bytes) -> bytes:
-    if len(sealed) != _NONCE + _RECORD + _TAG:
+    if len(sealed) - _SEALED_OVERHEAD not in (projection.HELPER_SIZE, drift.HELPER_SIZE):
         raise ValueError("Invalid record size")
     return _aes(key).decrypt(sealed[:_NONCE], sealed[_NONCE:], aad)
 
@@ -68,20 +69,28 @@ class Credential:
     sealed: bytes = field(repr=False)
 
     @classmethod
-    def enroll(cls, sessions: ArrayLike, device_key: bytes) -> "Credential":
+    def enroll(
+        cls, sessions: ArrayLike, device_key: bytes, *, profile: projection.Profile = "legacy"
+    ) -> "Credential":
         """Generate a signing seed independently from the noisy biometric gate."""
         seed = bytearray(token_bytes(32))
         try:
-            return cls._issue(sessions, device_key, seed)
+            return cls._issue(sessions, device_key, seed, profile)
         finally:
             seed[:] = bytes(32)
 
     @classmethod
-    def _issue(cls, sessions: ArrayLike, device_key: bytes, seed: bytearray) -> "Credential":
+    def _issue(
+        cls,
+        sessions: ArrayLike,
+        device_key: bytes,
+        seed: bytearray,
+        profile: projection.Profile,
+    ) -> "Credential":
         commitment = _commitment(seed)
         secret = bytearray(token_bytes(32))
         try:
-            helper = projection.commit(sessions, secret)
+            helper = projection.commit(sessions, secret, profile=profile)
             key = _derive(secret, sha256(helper).digest(), _WRAP)
             wrapped = _seal(key, seed, _WRAP + commitment)
             return cls(commitment, _seal(device_key, helper + wrapped, _DEVICE + commitment))
@@ -97,7 +106,7 @@ class Credential:
     @contextmanager
     def _unlock(self, sample: ArrayLike, device_key: bytes) -> Generator[bytearray, None, None]:
         record = self._record(device_key)
-        helper, wrapped = record[: projection.HELPER_SIZE], record[projection.HELPER_SIZE :]
+        helper, wrapped = record[:-_WRAPPED], record[-_WRAPPED:]
         seed = bytearray(32)
         try:
             try:
@@ -129,7 +138,12 @@ class Credential:
         if compare_digest(device_key, new_device_key):
             raise ValueError("Rotate the device key when reissuing")
         with self._unlock(sample, device_key) as seed:
-            return self._issue(sessions, new_device_key, seed)
+            profile = (
+                "drift-v1"
+                if len(self.sealed) == drift.HELPER_SIZE + _SEALED_OVERHEAD
+                else "legacy"
+            )
+            return self._issue(sessions, new_device_key, seed, profile)
 
     def backup(self, device_key: bytes, recovery: MLKEM768PublicKey) -> bytes:
         """Preserve the inner biometric wrap when moving to a recovery envelope."""

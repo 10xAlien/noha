@@ -5,13 +5,16 @@ from hashlib import shake_256
 from importlib import import_module
 from secrets import token_bytes
 from struct import Struct
-from typing import Protocol, cast
+from typing import Literal, Protocol, cast
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from . import drift
+
 type Bits = NDArray[np.uint8]
 type Matrix = NDArray[np.float64]
+type Profile = Literal["legacy", "drift-v1"]
 
 # BCH(511, 259, d=61), shortened by three bits, big-endian bit packing.
 WORD = 508
@@ -45,10 +48,29 @@ def _project(samples: Matrix, key: bytes) -> Matrix:
     return (samples / norms) @ planes.T
 
 
-def commit(sessions: ArrayLike, secret: bytearray) -> bytes:
+def encode(secret: bytearray) -> Bits:
+    """Encode all 256 secret bits. The caller must clear the returned word."""
+    if len(secret) != 32:
+        raise ValueError("Expected a 32-byte gate secret")
+    message = np.unpackbits(np.frombuffer(secret, np.uint8))
+    try:
+        return np.asarray(_code().encode(message), dtype=np.uint8)
+    finally:
+        message.fill(0)
+
+
+def commit(sessions: ArrayLike, secret: bytearray, *, profile: Profile = "legacy") -> bytes:
     """Select stable signs across enrollment sessions, then mask a random codeword."""
     if len(secret) != 32:
         raise ValueError("Expected a 32-byte gate secret")
+    if profile == "drift-v1":
+        word = encode(secret)
+        try:
+            return drift.mask(sessions, word)
+        finally:
+            word.fill(0)
+    if profile != "legacy":
+        raise ValueError("Unknown projection profile")
     samples = np.asarray(sessions, dtype=np.float64)
     if samples.ndim != 2 or samples.shape[0] < 2:
         raise ValueError("Provide at least two enrollment sessions")
@@ -61,18 +83,18 @@ def commit(sessions: ArrayLike, secret: bytearray) -> bytes:
     if margin[indices[-1]] <= 0:
         raise ValueError("Insufficient reliable bits")
     signs = (lower[indices] > 0).astype(np.uint8)
-    message = np.unpackbits(np.frombuffer(secret, np.uint8))
+    word = encode(secret)
     try:
-        word = np.asarray(_code().encode(message), dtype=np.uint8)
         offset = np.packbits(signs ^ word).tobytes()
-        word.fill(0)
         return _HELPER.pack(samples.shape[1], key, indices.astype(">u2").tobytes(), offset)
     finally:
-        message.fill(0)
+        word.fill(0)
 
 
-def recover(helper: bytes, sample: ArrayLike) -> bytearray:
-    """Decode a candidate secret. Only an authenticated unwrap confirms success."""
+def unmask(helper: bytes, sample: ArrayLike) -> Bits:
+    """Reconstruct a sensitive candidate BCH word using only a fresh reading."""
+    if len(helper) == drift.HELPER_SIZE:
+        return drift.unmask(helper, sample)
     if len(helper) != HELPER_SIZE:
         raise ValueError("Invalid helper record")
     width, key, selected, packed = _HELPER.unpack(helper)
@@ -81,7 +103,12 @@ def recover(helper: bytes, sample: ArrayLike) -> bytearray:
     if vector.shape != (width,) or np.any(indices >= POOL):
         raise ValueError("Invalid gate input")
     signs = (_project(vector[None, :], key)[0, indices] > 0).astype(np.uint8)
-    word = signs ^ np.unpackbits(np.frombuffer(packed, np.uint8), count=WORD)
+    return signs ^ np.unpackbits(np.frombuffer(packed, np.uint8), count=WORD)
+
+
+def recover(helper: bytes, sample: ArrayLike) -> bytearray:
+    """Decode a candidate secret. Only an authenticated unwrap confirms success."""
+    word = unmask(helper, sample)
     try:
         decoded, errors = _code().decode(word, errors=True)
         try:
