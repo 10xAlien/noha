@@ -4,6 +4,9 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 
 ## Wearable and wallet integration
 
+- [x] [Muse S v6](../ml/MUSE_V6.md) enrolls with Lab 1, unlocks with Field A and signs locally with Field B. Six of 22 field and four of 22 lab wearers completed both steps. [Local receipts](MUSE_V6_TRANSACTIONS.md) cover browser checks.
+- [x] The [headset check](LIVE.md) validates dependencies, model hashes and the sample reader offline. The live console shows electrode position, contact history and capture progress.
+
 - [x] [Muse v5](../ml/MUSE_V5.md) completed 13 of 20 HEROIC visits for nine wearers. Six completed every available date. The [additional Muse S transfer](../ml/metrics/muse-v5-transfer.json) completed four field visits and two lab visits. The one-person experiment remains disabled.
 - [x] [Live enrollment](LIVE.md) supports opt-in encrypted storage, a fresh unlock after reconnecting and a separate awake, blink-bound proof for a local review. [Local checks](MUSE_V5_TRANSACTIONS.md) cover replay and synthetic streams. Physical Athena validation is open.
 

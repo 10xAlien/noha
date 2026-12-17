@@ -7,7 +7,7 @@ Noha unlocks a local signing key with EEG recorded on a different day from enrol
 - **Network** · Stellar testnet. The Muse browser signed payments of [0.25 test XLM with v3](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) and [0.10 with v4](https://stellar.expert/explorer/testnet/tx/61b970e27a0a4e40cb508218e7b75220caf74db2fb2fc14dc54384e5d26e5a6f). The expiry test [rejected a late payment](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). Guarded [revoked its agent](https://stellar.expert/explorer/testnet/tx/44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d) with software credentials. [All 58 transactions](docs/TRANSACTIONS.md)
 - **Demo mode** · Enroll with public EEG, unlock a month later and choose a local instruction or a testnet payment. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make live-local` with live dependencies installed. Synthetic inlet checks passed. A physical Athena session remains unverified.
 - **Attack Lab** · The quantum break of the fee-payer key is simulated. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
-- **Metrics** · [Muse v5](ml/MUSE_V5.md) verified unlock and signing for 9 of 12 HEROIC wearers at least once and 6 on every available date. The cohort method transferred to 2 of 22 Muse S lab visits and 4 of 22 field visits. No wrong-person signatures verified in these v5 trials. A separate one-person experiment admitted wrong wearers and stays disabled. [Full measurements](docs/metrics.md)
+- **Metrics** · [Muse S v6](ml/MUSE_V6.md) verified both steps for 6/22 field and 4/22 lab wearers with 0/882 and 0/840 wrong signatures per run on fixed rosters. An added spectral check rejected the false matches seen when a wearer was removed from calibration. The [weighted cap model](docs/metrics.md) verified 65–67/75 owner and 0/1,125 other-person readings per run.
 - **Security** · [Unaudited, testnet only](docs/SECURITY.md).
 
 | Contract | Testnet ID |
@@ -23,6 +23,12 @@ Noha unlocks a local signing key with EEG recorded on a different day from enrol
 | Spending policy | `CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54` |
 
 ## Local Muse authentication
+
+Run `make muse-v6-local` with the [UNIVERSE Lab 1 and Wild recordings](ml/MUSE_V6.md) cached. Open **Authentication**, choose participant **117**, and select **Check signal → Continue → Enroll vault**. Unlock with **Field A**, then choose **Sign a local payment** and approve with **Field B**. The [journal](docs/MUSE_V6_TRANSACTIONS.md) records each simulated instruction. This profile accepts only pinned public recordings and keeps Stellar disabled.
+
+For a physical headband, run `make live-check` with the live dependencies installed, then `make live-local`. The [headset console](docs/LIVE.md) checks electrode contact and requires fresh EEG. It uses a separate live model.
+
+### Muse 2 replay
 
 With dependencies installed and the [HEROIC archive](data/HEROIC.md) cached, run `make muse-v5-local`. This opens [Authentication](http://localhost:3000/?view=authentication) with Stellar disabled. The same flow is available from the landing page, the console and the **Auth** tab on a phone.
 
@@ -68,6 +74,8 @@ For simulated headset and blink controls, stop replay with Ctrl-C and run `make 
 | `make eval-weighted` | Verify the public replay encoder on [month-apart recordings](ml/WEIGHTED.md) |
 | `make eval-stability` | Check whether [the same owners pass](docs/metrics.md#did-the-same-owners-pass-every-time) with ten new credentials each |
 | `make eval-muse-v3-1`, `make eval-muse-v4`, `make eval-muse-v4-1`, `make eval-muse-v4-2` | Repeat five credential sets and the full and shortened signal checks |
+| `make eval-muse-v6` | Verify the Muse S lab and field rosters with five fresh credential sets |
+| `make test-muse-v6` | Test local enrollment, refusal, unlock and signing in Chrome or Playwright Chromium |
 | `make eval-muse-v5` | Verify the cohort replay, independent lab and field transfer, and every contiguous control window |
 | `NOHA_MUSE_V5=1 NOHA_TEST_WEARER=12 make test-muse` | Exercise v5 through both dates, backup recovery and local receipt verification |
 | `make eval-muse-universe` | Verify the [Muse S cross-day recordings](ml/WEARABLE_DATES.md#universe-muse-s) using the local cache |

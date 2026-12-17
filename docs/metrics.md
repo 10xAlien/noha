@@ -4,6 +4,12 @@ The [weighted model](../ml/WEIGHTED.md) verified **65–67 of 75 owner attempts*
 
 The [independent tests](../ml/INDEPENDENT.md) use a stricter cutoff set on a separate development group. On the first Dortmund validation group, 14–16 of 23 enrolled owners verified on both readings and no other person signed. In the next 24 people, Extended verified both readings for 18 and Weighted for 14. All three runs of both models observed zero other-person signatures. The [full import trial](IMPORTED_TRIAL.md) verified 18 local payments. The shorter cap profile admitted other wearers in every Muse 2 run. The browser uses a dedicated headband model for Muse replay.
 
+## Muse S replay
+
+[Muse v6](../ml/MUSE_V6.md) uses only Lab 1 to calibrate the public UNIVERSE group. The same **6/22 field** and **4/22 lab** wearers completed both steps in all five runs, up from 4 and 2 with v5. The 12 field and 11 lab wearers reserved from v6 development contributed 3 and 2 of these successes. Earlier research had used their recordings.
+
+The [guarded replay](../ml/metrics/muse-v6-guard.json) recorded 0/882 wrong field signatures (722 comparisons with usable signals), and 0/840 wrong lab signatures per run. Removing the owner produced one wrong match per setting in the [first test](../ml/metrics/muse-v6.json). A stricter spectrum check removed those matches while preserving all completed pairs. It used the same data. The [single-enrollment follow-up](../ml/metrics/muse-v6-personal.json) verified both steps for 3/12 field and 3/11 lab wearers using two fixed reference groups, with zero observed wrong matches in 412 and 462 usable comparisons. The full-roster replay accepts only pinned public recordings. Live authentication uses its own model.
+
 ## Muse 2 replay
 
 [Single-date v5](../ml/MUSE_V5.md) completed **13/20 visits**, including at least one for **9/12 wearers**, every available date for **6/12** and both dates for **4/8** with two returns. All five fresh issuances agreed. Each verified 26/40 owner readings and 0/440 other-person readings. The [full control sweep](../ml/metrics/muse-v5-stress.json) screened 33,562 overlapping HEROIC windows with and without their wearers enrolled and 1,366 Ahn windows. No wrong pair crossed the challenge threshold. All later HEROIC visits are development data.

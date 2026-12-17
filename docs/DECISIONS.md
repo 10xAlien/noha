@@ -134,3 +134,9 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Keep v5 behind the offline launcher. The sealed cutoff selects the original model after restoration. Public EEG arrays are read-only, bounded to Visit 2 and one return pair per engine. Every attempt recomputes the response and verifies its own signature.
 - Separate the [cohort replay](../ml/MUSE_V5.md) from one-person research. The latter produced a wrong-person signature in each UNIVERSE setting. Requiring three matching views blocked those signatures but left no complete owner visits. Neither one-person experiment can authorize an app request.
 - Default to volatile live sessions. Encrypted Mac storage requires an operator-configured directory and explicit wearer consent. Require fresh contact, wakefulness and a verified challenge after reopening. A temporary reference may veto the next review only. It cannot update enrollment or bypass the original gate. Synthetic inlet validation and [live evidence](LIVE_V5_TESTS.md) remain separate from replay results.
+
+## 2026-12-17 · Muse S v6
+
+- Keep the UNIVERSE replay on its own sealed profile. Accept only the fixed recordings and use a distinct credential cutoff of 1.97. The replay engine enforces Field A for unlocking and Field B for signing. The browser receives the active roster and recording names. Measured examples guide selection and have no role in authentication.
+- Fit the field and lab cohorts separately on Lab 1. Report people held out of v6 development separately and count short readings as refusals. The observed errors with a missing wearer rule out live use of this group classifier.
+- Run the offline headset preflight before connecting. Display contact history from received observations, leaving gaps blank. Reject cumulative clock drift and samples reused across prompts. Hardware validation remains open.
