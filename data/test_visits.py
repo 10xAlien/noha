@@ -45,3 +45,70 @@ def test_validate_units_order_and_cache(monkeypatch: pytest.MonkeyPatch, tmp_pat
     sources[next(iter(sources))] = b"unexpected"
     with pytest.raises(ValueError, match="checksum"):
         visits.load(1, 1)
+
+
+def test_additional_recordings_are_disjoint():
+    closed = {
+        visits.stem(s, v, closed=True) + suffix
+        for s in range(1, 61)
+        for v in (1, 3)
+        for suffix in ("channels.tsv", "eeg.eeg")
+    }
+    repeated = {
+        visits._prefix(s, 2, c) + suffix
+        for s in range(33, 61)
+        for c in (True, False)
+        for suffix in ("channels.tsv", "eeg.eeg")
+    } | {
+        visits.stem(s, 3, closed=c) + f"eeg.eeg.m{minute}"
+        for s in range(45, 61)
+        for c in (True, False)
+        for minute in (2, 3)
+    }
+    signals = []
+    for manifest, names in (
+        (visits.MANIFEST, None),
+        (visits.CLOSED_MANIFEST, closed),
+        (visits.REPEATS, repeated),
+    ):
+        entries = [line.split() for line in manifest.read_text().splitlines()]
+        if names:
+            assert sorted(name for _, name in entries) == sorted(names)
+        assert all(len(bytes.fromhex(d)) == 32 for d, _ in entries)
+        signals.extend(d for d, name in entries if "eeg.eeg" in name)
+    assert len(signals) == len(set(signals)) == 360
+    assert [visits.CAP_CHANNELS.index(c) for c in visits.CHANNELS] == [2, 34, 21, 52]
+    for invalid in ((32, 2, 1), (44, 3, 2), (45, 3, 1), (45, 2, 2), (45, 3, 4)):
+        with pytest.raises(ValueError):
+            visits.repeat(*invalid)
+
+
+def test_byte_offset_must_be_honored(monkeypatch):
+    from unittest.mock import MagicMock
+
+    opener = MagicMock()
+    response = opener.return_value.__enter__.return_value
+    response.status = 206
+    response.headers = {"Content-Range": "bytes 0-2/9"}
+    response.read.return_value = b"xyz"
+    monkeypatch.setattr(visits, "urlopen", opener)
+    with pytest.raises(ValueError, match="range"):
+        visits.fetch("example", 3, start=3)
+    assert opener.call_args.args[0].get_header("Range") == "bytes=3-5"
+    response.headers = {"Content-Range": "bytes 3-5/9"}
+    assert visits.fetch("example", 3, start=3) == b"xyz"
+    response.read.return_value = b"xy"
+    with pytest.raises(ValueError, match="Incomplete"):
+        visits.fetch("example", 3, start=3)
+
+
+@pytest.mark.slow
+def test_full_cap_contains_unchanged_four_positions(monkeypatch):
+    prefix = visits.stem(45, 3, closed=True)
+    for suffix in ("channels.tsv", "eeg.eeg.m2"):
+        if not (visits.CACHE / Path(prefix + suffix).name).is_file():
+            pytest.skip("Optional OpenNeuro cache unavailable")
+    monkeypatch.setattr(visits, "fetch", lambda *_, **kw: pytest.fail("network requested"))
+    x = visits.repeat(45, 3, 2, closed=True, full=True)
+    assert x.shape == (61, 9600)
+    np.testing.assert_array_equal(x[[2, 34, 21, 52]], visits.repeat(45, 3, 2, closed=True))

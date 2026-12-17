@@ -38,3 +38,15 @@ The repository includes a subset of the [upstream checksum list](https://physion
 `make eval-visits` uses Wang et al.'s [OpenNeuro ds004148](https://doi.org/10.18112/openneuro.ds004148.v1.0.0) under [CC0](https://s3.amazonaws.com/openneuro.org/ds004148/dataset_description.json). The [study](https://www.nature.com/articles/s41597-022-01607-9) places session 3 a month after session 1. Session 2 belongs to the first visit and is excluded. Only the channel tables and the first 60 seconds of eyes-open rest per visit are fetched. No questionnaire data is downloaded.
 
 The cache at `data/cache/ds004148/` needs about 880 MB. Each BrainVision binary prefix is a byte range of 60 × 500 × 61 × 4 bytes. Its [header](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesopen_eeg.vhdr) specifies multiplexed floats. The loader verifies locally computed SHA-256 pins for each prefix and [channel table](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesopen_channels.tsv) before extracting AF7, AF8, TP9 and TP10. It converts µV to volts and applies polyphase resampling from 500 to 160 Hz. These are laboratory cap recordings with an FCz reference. Hardware, montage, population and recording conditions differ from PhysioNet and from wearable sensors.
+
+### Additional minutes for cross-day authentication
+
+The cross-day study adds eyes-closed rest, using the same channel order, units and [binary format](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesclosed_eeg.vhdr). The [acquisition protocol](https://www.nature.com/articles/s41597-022-01607-9) puts both initial sessions on the same day. The repeated probes come from a single return visit. The full cache needs about 2.64 GB for 360 one-minute segments and their small channel tables. The cap arm reuses these bytes with all 61 positions in a fixed name order.
+
+| Recording | Participants | Purpose | SHA-256 pins |
+| --- | --- | --- | --- |
+| Sessions 1 and 3, minute 1 | 01–60 | Fit, calibrate or test by identity split | [open](visits.sha256), [closed](visits_closed.sha256) |
+| Session 2, minute 1 | 33–60 | Second enrollment on the first day | [repeats](visits_repeat.sha256) |
+| Session 3, minutes 2 and 3 | 45–60 | Additional disjoint return readings | [repeats](visits_repeat.sha256) |
+
+A suffix such as `.m2` is a cache label. The loader requests bytes 7,320,000 through 14,639,999 of the original object, checks the exact Content-Range and digest and resamples only those bytes. The pins are local integrity checks, independent of the recording labels. Every signal segment has a distinct digest. Downloads go to the ignored research cache. No recordings, individualized scores or enrollment material belong in version control.

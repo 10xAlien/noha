@@ -39,3 +39,7 @@ How reliably does the target headset report units and missing contacts? Can a lo
 ## Cross-visit follow-up
 
 [Wang et al.](https://www.nature.com/articles/s41597-022-01607-9) provide eyes-open measurements on two visits one month apart. The [dataset release](https://doi.org/10.18112/openneuro.ds004148.v1.0.0) includes the four target positions. Verified the CC0 declaration, channel units, reference, sampling frequency, file layout and support for range requests. This allows a bounded download for the [repeat-visit experiment](../../data/README.md#cross-visit-research-data). Use participants 01–32 for fitting, 33–44 for calibration and 45–60 for evaluation. Flag any follow-up analysis of the same participants after initial testing.
+
+### Repeated readings
+
+The [study design](https://www.nature.com/articles/s41597-022-01607-9) allows two eyes-open and eyes-closed enrollment sessions on day one. Use the first minute of each condition in session 3 to calibrate on participants 33–44. Reserve the next two minutes of each condition in session 3 for participants 45–60 as additional probes. Verified the closed-eye BrainVision header and all 360 [minute ranges](../../data/README.md#additional-minutes-for-cross-day-authentication). A repeat within one visit tests consistency. Longer-term permanence needs additional dates and new participants.
