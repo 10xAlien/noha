@@ -23,11 +23,14 @@ from starlette.responses import Response
 
 from data.eegmmidb import DISPLAY_CHANNELS, SAMPLE_RATE, load_replay
 from noha import protocol as p
+from noha.history import historical
 
 ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 ROOT = Path(__file__).resolve().parents[3]
 PILOT = ROOT / "ml" / "metrics" / "baseline.json"
 PAIRED = ROOT / "ml" / "metrics" / "metric.json"
+CROSSDAY = ROOT / "ml" / "metrics" / "crossday.json"
+SEALED = ROOT / "ml" / "metrics" / "sealed.json"
 STATS = (
     "eer",
     "genuine_trials",
@@ -209,8 +212,9 @@ def create_app() -> FastAPI:
 
     @app.get("/metrics")
     def metrics() -> p.Metrics:
-        """Serve the pilot and held-out paired benchmark independently of the local trial."""
+        """Serve historical aggregates independently of the current replay or trial."""
         data = _measurements(PILOT, PILOT_KEYS) | _measurements(PAIRED, PAIRED_KEYS)
+        data |= historical(CROSSDAY, sealed=False) | historical(SEALED, sealed=True)
         return p.Metrics(mode="replay", measurements=data)
 
     @app.websocket("/ws")

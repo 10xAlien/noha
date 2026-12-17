@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from subprocess import DEVNULL
 from threading import Event
+from typing import Any
 from unittest.mock import AsyncMock
 
 import numpy as np
@@ -235,6 +236,8 @@ def test_public_replay() -> None:
 def test_optional_aggregate_metrics(
     signals: NDArray[np.float64], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    monkeypatch.setattr(replay, "CROSSDAY", tmp_path / "crossday.json")
+    monkeypatch.setattr(replay, "SEALED", tmp_path / "sealed.json")
     report = tmp_path / "pilot.json"
     paired = tmp_path / "paired.json"
     monkeypatch.setattr(replay, "PILOT", report)
@@ -278,3 +281,129 @@ def test_optional_aggregate_metrics(
                 assert response.status_code == 503
                 assert response.json()["mode"] == "replay"
             path.unlink()
+
+
+@pytest.fixture
+def historical(
+    signals: NDArray[np.float64], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> TestClient:
+    for name in ("PILOT", "PAIRED", "CROSSDAY", "SEALED"):
+        original: Path = getattr(replay, name)
+        monkeypatch.setattr(replay, name, tmp_path / original.name)
+    monkeypatch.setattr(replay, "load_replay", lambda: signals)
+    return TestClient(replay.create_app(), base_url="http://localhost")
+
+
+def _reference(path: Path) -> dict[str, Any]:
+    return json.loads((replay.ROOT / "ml" / "metrics" / path.name).read_text())
+
+
+def test_crossday_metrics_expose_only_historical_counts(historical: TestClient) -> None:
+    for path in (replay.CROSSDAY, replay.SEALED):
+        path.with_suffix(".local.json").write_text("must never be parsed")
+    assert historical.get("/metrics").json()["measurements"] == {}
+
+    memory = _reference(replay.CROSSDAY)
+    memory["four_positions"]["runs"][0]["private_score"] = 0.98
+    memory["individual"] = {"crossday_injected": 42}
+    replay.CROSSDAY.write_text(json.dumps(memory))
+    common = {"participants": 16, "runs": 3, "enrolled": 15}
+    expected: dict[str, int] = {}
+    for name, same, other, repeat in (("four", 31, 0, 8), ("cap61", 33, 1, 9)):
+        fields = common | {
+            "readings": 3,
+            "same_attempts": 45,
+            "same_verified": same,
+            "other_attempts": 675,
+            "other_verified": other,
+            "owners_all": repeat,
+            "owners_at_least_two": 11,
+        }
+        expected.update({f"crossday_memory_{name}_paired_{k}": v for k, v in fields.items()})
+    assert historical.get("/metrics").json() == {"mode": "replay", "measurements": expected}
+
+    sealed = _reference(replay.SEALED)
+    sealed["joint"]["runs"][1]["by_minute"]["3"]["private"] = "sensitive"
+    sealed["measurements"] = {"crossday_sealed_four_joint_owners_all": 42}
+    replay.SEALED.write_text(json.dumps(sealed))
+    common |= {
+        "readings": 5,
+        "same_attempts": 75,
+        "other_attempts": 1125,
+        "final_same_attempts": 30,
+        "final_other_attempts": 450,
+        "final_other_verified": 0,
+    }
+    joint = common | {
+        "same_verified_min": 49,
+        "same_verified_max": 52,
+        "other_verified_min": 1,
+        "other_verified_max": 3,
+        "owners_all_min": 6,
+        "owners_all_max": 7,
+        "owners_both_final": 10,
+        "final_same_verified_min": 20,
+        "final_same_verified_max": 21,
+    }
+    paired = common | {
+        "same_verified_min": 46,
+        "same_verified_max": 47,
+        "other_verified": 0,
+        "owners_all_min": 4,
+        "owners_all_max": 5,
+        "owners_both_final_min": 5,
+        "owners_both_final_max": 6,
+        "final_same_verified": 16,
+    }
+    additional = {f"crossday_sealed_four_joint_{k}": v for k, v in joint.items()}
+    additional.update({f"crossday_sealed_four_paired_{k}": v for k, v in paired.items()})
+    assert historical.get("/metrics").json()["measurements"] == expected | additional
+    replay.CROSSDAY.unlink()
+    assert historical.get("/metrics").json()["measurements"] == additional
+
+
+def test_crossday_metrics_reject_malformed_reports(historical: TestClient) -> None:
+    def reject(path: Path, source: str) -> None:
+        path.write_text(source)
+        response = historical.get("/metrics")
+        assert response.status_code == 503
+        assert response.json() == {
+            "mode": "replay",
+            "detail": "Invalid historical aggregate metrics.",
+        }
+        path.unlink()
+
+    for path, profile in ((replay.CROSSDAY, "four_positions"), (replay.SEALED, "paired")):
+        reject(path, "private diagnostic")
+        report = _reference(path)
+        for field, value in (
+            ("mode", "live"),
+            ("conditions", ["closed", "open"]),
+            ("evaluation_subjects", 80),
+            (profile, {"runs": report[profile]["runs"][:1]}),
+        ):
+            reject(path, json.dumps({**report, field: value}))
+        local = path.with_suffix(".local.json")
+        local.write_text(json.dumps(report))
+        path.symlink_to(local)
+        assert historical.get("/metrics").status_code == 503
+        path.unlink()
+
+    for invalid in (-1, 31.0, "31", 46, True, None, float("nan")):
+        report = _reference(replay.CROSSDAY)
+        report["four_positions"]["runs"][0]["genuine"]["verified"] = invalid
+        reject(replay.CROSSDAY, json.dumps(report))
+    report = _reference(replay.CROSSDAY)
+    report["lab_cap_61"]["runs"][2]["owners_by_verified_count_0_to_3"] = [15, 0, 0, 0]
+    reject(replay.CROSSDAY, json.dumps(report))
+
+    for field, value in (("genuine_attempts", 1), ("different_verified", 226)):
+        report = _reference(replay.SEALED)
+        report["joint"]["runs"][2]["by_minute"]["4"][field] = value
+        reject(replay.SEALED, json.dumps(report))
+    report = _reference(replay.SEALED)
+    report["paired"]["runs"][1]["verified_both_final_readings"] = 15
+    reject(replay.SEALED, json.dumps(report))
+    report = _reference(replay.SEALED)
+    del report["joint"]["runs"][0]["by_minute"]["1"]
+    reject(replay.SEALED, json.dumps(report))
