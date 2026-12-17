@@ -3,6 +3,7 @@ import { useState } from "react";
 import {
   CrossDayPanel,
   firstReading,
+  ReadingRetry,
   RecordingFields,
   readingName,
   Signer,
@@ -14,14 +15,40 @@ import { Button, Chip, HeartbeatPulse, Icon } from "@/components/ui";
 import { formatAmount } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
 import { receiptUrl, vaultApi } from "@/lib/vault";
+import v5 from "../../../../../ml/metrics/muse-v5.json";
 import { useAction } from "./hooks";
 import { date } from "./kit";
 import { Detail, Flow, Notice, Point, ProgressLine, Visual } from "./layout";
 import { Portable } from "./Portable";
-import { HeadMap, RecordingSensors } from "./sensors";
+import { HeadMap, RecordingSensors, RecordingSummary } from "./sensors";
 import "./replay-onboarding.css";
 
 const steps = ["Source", "Signal", "Enroll", "Backup", "Unlock", "Account"];
+
+function verifiedVisits(person: number) {
+  return v5.verified_pairs_every_run
+    .filter(([, wearer]) => wearer === person)
+    .map(([visit]) => visit);
+}
+
+function v5EnrollmentTip() {
+  const examples = v5.verified_pairs_every_run
+    .filter(([visit, person]) => visit === 4 && verifiedVisits(person).includes(5))
+    .slice(0, 3)
+    .map(([, person]) => `Participant ${person}`);
+  const intro = "Muse 2 v5 uses only Visit 2 for calibration and enrollment.";
+  if (!examples.length) return intro;
+  const choices = new Intl.ListFormat("en", { type: "disjunction" }).format(examples);
+  return `${intro} Try ${choices} to unlock and sign on both return dates.`;
+}
+
+function v5ReturnTip(person: number) {
+  const visits = verifiedVisits(person).map((visit) => `Visit ${visit}`);
+  const result = visits.length
+    ? `Participant ${person} passed both checks on ${new Intl.ListFormat("en").format(visits)} in all ${v5.protocol.runs} runs.`
+    : `No return visit for Participant ${person} passed both checks in every run.`;
+  return `Use A to unlock and B to sign. ${result}`;
+}
 
 export function ReplayOnboarding() {
   const { vault, go } = useApp();
@@ -254,15 +281,17 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         {...shared}
         title="Choose a signal source"
         body={
-          vault.museProfile === "v4.2"
-            ? "Muse 2 v4.2 uses Visit 2 for calibration and enrollment. Try participant 2, 5 or 11 to unlock and sign on both later dates."
-            : vault.museProfile === "v4.1"
-              ? "Try participant 2, 5 or 11 to unlock and sign on two later visits. Muse 2 v4.1 uses only Visit 2 for calibration and enrollment."
-              : muse
-                ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
-                : local
-                  ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
-                  : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
+          vault.museProfile === "v5"
+            ? v5EnrollmentTip()
+            : vault.museProfile === "v4.2"
+              ? "Muse 2 v4.2 uses Visit 2 for calibration and enrollment. Try participant 2, 5 or 11 to unlock and sign on both later dates."
+              : vault.museProfile === "v4.1"
+                ? "Try participant 2, 5 or 11 to unlock and sign on two later visits. Muse 2 v4.1 uses only Visit 2 for calibration and enrollment."
+                : muse
+                  ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
+                  : local
+                    ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
+                    : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
         }
         stage={{
           label: "Recording layout",
@@ -360,14 +389,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         }
       >
         <RecordingSensors check={check} />
-        <Notice error={!good}>
-          {muse ? "Recording A" : "Reading 1"} · {check.first}/{check.total} clean.{" "}
-          {muse ? "Recording B" : "Reading 2"} · {check.second}/{check.total} clean.
-          {!good &&
-            (local
-              ? " Restart the engine with a new pair of visits."
-              : " Choose another participant.")}
-        </Notice>
+        <RecordingSummary check={check} muse={muse} local={local} />
       </Flow>
     );
   }
@@ -510,10 +532,23 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             <Button variant="ghost" disabled={busy} onClick={returning ? close : () => move(4)}>
               {returning ? "Go to console" : "Back"}
             </Button>
+            {!busy && error && (
+              <ReadingRetry
+                vault={vault}
+                message={error}
+                person={muse ? probe : person}
+                minute={minute}
+                onSelect={(id, slot) => {
+                  selectProbe(id);
+                  read(slot);
+                  setError("");
+                }}
+              />
+            )}
             <Button
               variant="primary"
               icon="lock-keyhole-minimalistic-unlocked"
-              disabled={busy}
+              disabled={busy || !vault.minutes.includes(minute)}
               onClick={() => open("unlock")}
             >
               {busy ? "Checking…" : "Unlock vault"}
@@ -545,9 +580,11 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           {other
             ? `This recording belongs to a different person. Noha will check it against Participant ${person}’s vault.`
             : muse
-              ? vault.museProfile === "v4.2"
-                ? "Use A to unlock and B to sign. In testing, participants 2, 5 and 11 passed both visits, 3, 6 and 7 passed Visit 4, and 4 and 12 passed Visit 5."
-                : "Recordings A and B use separate intervals. Keep the other recording for approval."
+              ? vault.museProfile === "v5"
+                ? v5ReturnTip(person)
+                : vault.museProfile === "v4.2"
+                  ? "Use A to unlock and B to sign. In testing, participants 2, 5 and 11 passed both visits, 3, 6 and 7 passed Visit 4, and 4 and 12 passed Visit 5."
+                  : "Recordings A and B use separate intervals. Keep the other recording for approval."
               : local
                 ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
                 : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}

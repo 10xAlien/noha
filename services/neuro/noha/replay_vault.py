@@ -684,6 +684,10 @@ class ReplayVault:
             ):
                 raise ValueError
             self._mutate("restore", body, record)
+            if self.testnet and self.muse:
+                name = getattr(self.readings, "profile_name", None)
+                if name and name(record.credential, record.device) == "v5":
+                    raise ValueError("Restore Muse v5 in offline mode.")
             record.rotate_backup()
             record.wallet.lastHeartbeat = None
             return record

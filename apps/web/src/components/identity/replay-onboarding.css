@@ -7,6 +7,32 @@
 .id-replay .id-sensors {
   gap: var(--space-2);
 }
+.id-recording-summary {
+  display: grid;
+  gap: var(--space-3);
+}
+.id-recording-summary .spread {
+  padding: var(--space-3) var(--space-4);
+  border: var(--glass-line);
+  border-radius: var(--radius-md);
+  background: var(--color-glass-sheen);
+}
+.id-recording-summary .spread > div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font: var(--text-mono-s);
+  color: var(--color-text-secondary);
+}
+.id-recording-summary strong {
+  flex-basis: 100%;
+  color: var(--color-text-primary);
+  font: var(--text-label-s);
+}
+.id-recording-summary [data-low="true"] span:last-child {
+  color: var(--color-status-challenge-text);
+}
 .id-replay .row-detail > span:first-child {
   flex-shrink: 0;
 }

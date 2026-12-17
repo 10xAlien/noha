@@ -41,13 +41,14 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     )
     .toBe(true);
   const fresh = await state();
+  const v5 = process.env.NOHA_MUSE_V5 === "1";
   expect(fresh).toMatchObject({
     mode: "replay",
     muse: true,
     local: false,
     owner: null,
     persistent: false,
-    museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4.2" : "v3.1",
+    museProfile: v5 ? "v5" : process.env.NOHA_MUSE_V4 === "1" ? "v4.2" : "v3.1",
     testnet: false,
     passkey: false,
   });
@@ -65,17 +66,18 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
       await page.screenshot({ path: `.cache/ui/muse-${step}.png`, fullPage: step !== "landing" });
   };
   await page.goto(`${localUrl}/?view=transparency`);
-  const singleDay = fresh.museProfile === "v4.2";
+  const singleDay = v5 || fresh.museProfile === "v4.2";
   const results = page.locator(".measures");
   await expect(results).toContainText(`HEROIC · Muse 2 · ${fresh.museProfile}`);
   await expect(results).toContainText(singleDay ? "only Visit 2" : "visits 2 and 3");
   const filename = `muse-${fresh.museProfile}.json`;
   const archived = JSON.parse(readFileSync(`ml/metrics/${filename}`, "utf8"));
   const { people_at_least_once, both_on_return_days } = archived.same_returns_every_run;
-  await expect(results).toContainText(`${people_at_least_once} of 12 wearers`);
-  await expect(results).toContainText(`both checks passed on ${both_on_return_days} of 20 visits`, {
-    ignoreCase: true,
-  });
+  await expect(results).toContainText(`${people_at_least_once} of ${archived.enrolled} wearers`);
+  await expect(results).toContainText(
+    `both checks passed on ${both_on_return_days} of ${archived.return_days} visits`,
+    { ignoreCase: true },
+  );
   await expect(results).toContainText("0 of 440 other-person attempts verified");
   const clips = Object.values<Record<string, { other_attempts: number }>>(archived.controls)
     .flatMap((group) => Object.entries(group))
@@ -93,7 +95,45 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(report.ok()).toBe(true);
   expect(await report.json()).toEqual(archived);
   if (singleDay) {
-    await expect(results).toContainText("3 of 8 wearers");
+    const secondVisit = archived.runs[0].visits["5"].readings.A.owner_attempts;
+    await expect(results).toContainText(
+      `${archived.same_returns_every_run.people_both_days} of ${secondVisit} wearers`,
+    );
+  }
+  if (v5) {
+    await expect(results).not.toContainText("Other cohorts");
+    await expect(results).not.toContainText("Independent Muse S");
+    await expect(results.locator('a[href*="muse-v4"], a[href*="independent"]')).toHaveCount(0);
+    const transfer = results.getByRole("region", { name: "Muse S transfer" });
+    const path = "/evidence/muse-v5-transfer.json";
+    await expect(transfer.getByRole("link")).toHaveAttribute("href", path);
+    expect(await (await request.get(localUrl + path)).json()).toEqual(
+      JSON.parse(readFileSync("ml/metrics/muse-v5-transfer.json", "utf8")),
+    );
+    for (const count of [2, 4])
+      await expect(transfer).toContainText(`${count} of 22 visits passed both checks`);
+    const study = results.getByRole("region", { name: "One-wearer research" });
+    const portable = JSON.parse(readFileSync("ml/metrics/muse-portable.json", "utf8"));
+    const url = "/evidence/muse-portable.json";
+    await expect(study.getByRole("link")).toHaveAttribute("href", url);
+    expect(await (await request.get(localUrl + url)).json()).toEqual(portable);
+    for (const label of ["Wild", "Lab"]) {
+      const trial = portable.sites[`universe_${label.toLowerCase()}`].held_out;
+      const row = study.locator(".fact").filter({ hasText: `Held-out ${label}` });
+      await expect(row).toContainText(
+        `${trial.same_returns_every_run.both_on_return_days} of ${trial.return_days} visits`,
+      );
+      await expect(row).toContainText(`${trial.enrolled} of ${trial.people} enrolled`);
+      await expect(row).toContainText(
+        `matched ${trial.runs[0].other.raw_matches} of ${trial.runs[0].other.usable_comparisons} usable comparisons`,
+      );
+      await expect(row).toContainText(
+        `Wrong-person signatures per run · ${trial.runs[0].other.verified}`,
+      );
+    }
+    expect(archived.verified_pairs_every_run).toContainEqual([Number(visit), owner]);
+    if (!oneReturn) expect(archived.verified_pairs_every_run).toContainEqual([5, owner]);
+  } else if (singleDay) {
     for (const suffix of ["universe", "universe-extended", "universe-interleaved"]) {
       const path = `muse-v4.2-${suffix}.json`;
       const url = `/evidence/${path}`;
@@ -135,7 +175,8 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await button("Get started").click();
   await screen("Choose a signal source");
   await expect(field("Enrollment recording")).toHaveValue(String(fresh.defaultPerson));
-  if (singleDay) await expect(auth).toContainText("Muse 2 v4.2");
+  if (singleDay) await expect(auth).toContainText(`Muse 2 ${fresh.museProfile}`);
+  if (v5) await expect(auth).toContainText("both return dates");
   if (owner !== fresh.defaultPerson)
     await field("Enrollment recording").selectOption(String(owner));
   await expect(field("Enrollment recording").locator("option")).toHaveCount(12);
@@ -154,6 +195,10 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(enrolled.account?.credentialId).toBe(signer);
   await button("Continue").click();
   await screen("Unlock with a later recording");
+  if (v5) {
+    await expect(auth).toContainText(`Participant ${owner} passed both checks`);
+    await expect(auth).toContainText(`in all ${archived.protocol.runs} runs`);
+  }
   await capture("authentication-unlock");
   const reading = field("Reading");
   await expect(reading.locator("option")).toHaveText(

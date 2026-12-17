@@ -194,6 +194,8 @@ def create_app() -> FastAPI:
     enabled = interactive and not personal and not muse
     default_testnet = "0" if muse or personal or os.getenv("NOHA_VAULT_DIR") else "1"
     testnet_enabled = interactive and os.getenv("NOHA_TESTNET", default_testnet) == "1"
+    if testnet_enabled and muse and os.getenv("NOHA_MUSE_V5") == "1":
+        raise ValueError("Muse v5 uses local signatures only.")
     testnet = None
     labels = (
         ["Configured local recordings • AF7/AF8/TP9/TP10 • offline signing only"]
@@ -258,6 +260,8 @@ def create_app() -> FastAPI:
             if os.getenv("NOHA_OFFLINE") == "1" and not vault.active:
                 recordings.prepare_calibration()
         if testnet_enabled:
+            if muse and vault.snapshot().museProfile == "v5":
+                raise ValueError("Open the saved Muse v5 vault in offline mode.")
             from noha.testnet import attach_testnet
 
             vault.testnet = True

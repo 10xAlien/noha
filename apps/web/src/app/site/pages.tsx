@@ -321,7 +321,7 @@ make demo
             <div className="site-mode">
               <span className="site-tag">LIVE · Local</span>
               <span>
-                Run make live to open the{" "}
+                Run make live-local to open the{" "}
                 {hosted ? "headset console" : <a href="/live">headset console</a>} for Muse over
                 LSL.
               </span>
@@ -645,21 +645,21 @@ export function Research() {
             <code>make eval-muse-v3-1</code>
           </article>
           <article className="site-panel site-stack">
-            <small>v4.2 · One date for calibration</small>
+            <small>v5 · One date for calibration</small>
             <h3>Unlock and sign</h3>
             <p>
-              Visit 2 supplied calibration and enrollment. Eight wearers passed both checks on at
-              least one later date. Four passed every available date.
+              Visit 2 supplied calibration and enrollment. Nine wearers completed a later visit. Six
+              passed every available date. These recordings informed development.
             </p>
             <Rows
               items={[
                 ["Enrolled", "12/12"],
-                ["Owner passed", "22/40"],
+                ["Owner passed", "26/40"],
                 ["Others passed", "0/440"],
-                ["Visits with both", "11/20"],
+                ["Visits with both", "13/20"],
               ]}
             />
-            <code>make eval-muse-v4-2</code>
+            <code>make eval-muse-v5</code>
           </article>
           <article className="site-panel site-stack">
             <small>Independent Muse 2 recordings · Ahn and Lee</small>

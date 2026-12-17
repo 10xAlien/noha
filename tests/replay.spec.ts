@@ -187,6 +187,67 @@ test("the console separates the historical control, lab cap and external site co
   await expect(chart).toContainText("One full minute gives one check per person.");
 });
 
+test("recovery checks file and code locally, and enrollment needs clean intervals across all channels", async ({
+  page,
+}) => {
+  const attempts: string[] = [];
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.route(`${engineUrl}/vault/**`, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    attempts.push(path);
+    if (path !== "/vault/preview") return route.abort();
+    await route.fulfill({
+      json: {
+        mode: "replay",
+        first: 18,
+        second: 22,
+        perChannel: { AF7: 23, AF8: 23, TP9: 22, TP10: 25 },
+        required: 20,
+        total: 30,
+      },
+    });
+  });
+  await page.goto(`${localUrl}/?view=authentication`);
+  await button("Restore account").click();
+  const code = page.getByLabel("Recovery code");
+  const file = page.getByLabel("Backup file");
+  const restore = button("Restore from file");
+  const upload = (text: string) =>
+    file.setInputFiles({
+      name: "test.noha",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(text),
+    });
+  await upload("");
+  await code.fill("b".repeat(64));
+  await expect(page.getByText(/This file is empty/)).toBeVisible();
+  await expect(restore).toBeDisabled();
+  await code.fill("b".repeat(65));
+  await upload("example");
+  await expect(page.getByText(/code is too long/)).toBeVisible();
+  await expect(restore).toBeDisabled();
+  await code.fill("g".repeat(64));
+  await expect(page.getByText(/digits and the letters/)).toBeVisible();
+  await expect(restore).toBeDisabled();
+  await code.fill("b".repeat(64));
+  await expect(restore).toBeEnabled();
+  await button("Cancel").click();
+  await button("Restore account").click();
+  await expect(code).toHaveValue("");
+  await expect(restore).toBeDisabled();
+  await button("Cancel").click();
+  await button("Get started").click();
+  await button("Check signal").click();
+  await expect(page.getByText("2 short")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText(
+    "clean on all four at once",
+  );
+  await expect(button("Continue")).toHaveCount(0);
+  await button("Review source").click();
+  await expect(button("Check signal")).toBeVisible();
+  expect(attempts).toEqual(["/vault/preview"]);
+});
+
 test("enroll, reject another participant, restore, sign and verify both factors", async ({
   page,
   request,
@@ -243,6 +304,10 @@ test("enroll, reject another participant, restore, sign and verify both factors"
   await expect(dialog.getByRole("alert")).toContainText("did not unlock", { timeout: 120000 });
   await shot("refused");
   expect((await state()).unlockedUntil).toBeNull();
+  await click("Select Participant 46");
+  await expect(page.getByLabel("Return recording", { exact: true })).toHaveValue("46");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  expect((await state()).unlockedUntil).toBeNull();
   await page.reload();
   await page.getByRole("button", { name: /Vault locked/ }).click();
   await expect(page.getByLabel("Reading", { exact: true })).toHaveValue("4");
@@ -288,6 +353,25 @@ test("enroll, reject another participant, restore, sign and verify both factors"
   await click("Done");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${web}/?view=security`);
+  // Re-downloading the file must never request a second, incompatible recovery code.
+  let exports = 0;
+  await page.route(`${engine}/export`, async (route) => {
+    exports++;
+    await route.fulfill({ json: { archive: "encrypted-fixture", code: "ac".repeat(32) } });
+  });
+  await btn("Export encrypted backup").click();
+  const backup = async (action: string) => {
+    const [file] = await Promise.all([page.waitForEvent("download"), click(action)]);
+    const { readFileSync } = await import("node:fs");
+    return readFileSync(await file.path(), "utf8");
+  };
+  expect(await backup("Download backup")).toBe("encrypted-fixture");
+  await expect(btn("Done")).toBeDisabled();
+  expect(await backup("Download again")).toBe("encrypted-fixture");
+  expect(exports).toBe(1);
+  await dialog.getByRole("checkbox").check();
+  await click("Done");
+  await page.unroute(`${engine}/export`);
   await btn("Restore backup").click();
   await shot("mobile-restore");
   await click("Restore backup");

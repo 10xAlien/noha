@@ -4,14 +4,16 @@ import os
 from collections.abc import Callable
 from threading import Lock, Thread
 from typing import TYPE_CHECKING, NamedTuple, cast
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 import numpy as np
 from scipy.signal import resample_poly  # pyright: ignore[reportMissingTypeStubs, reportUnknownVariableType]
 
 from data import heroic, muse, muse_capture, muse_single
+from data.heroic import _select, _source  # pyright: ignore[reportPrivateUsage]
+from data.muse import _split, _usable  # pyright: ignore[reportPrivateUsage]
 
-from . import muse_v4, muse_v4_1, muse_v4_2
+from . import muse_v4, muse_v4_1, muse_v4_2, muse_v5
 from . import protocol as p
 from .encoder import Matrix
 from .muse import CUTOFF as V2_CUTOFF
@@ -33,7 +35,9 @@ if TYPE_CHECKING:
 _ARCHIVE_ERRORS = (BadZipFile, OSError, ValueError, KeyError, IndexError)
 _ARCHIVE_MESSAGE = "Check the HEROIC Muse 2 archive and the selected recording."
 V3_1_CUTOFF = CUTOFF
+_SINGLE_DATE = (muse_v4_2.CUTOFF, muse_v5.CUTOFF)
 _fit_lock = Lock()
+type _Pair = tuple[Matrix, Matrix]
 
 
 def _single_date_model() -> muse_v4_2.OneDayMuse:
@@ -51,13 +55,14 @@ class _Profile(NamedTuple):
         | QuorumMuse
         | muse_v4.OneDayMuse
         | muse_v4_1.OneDayMuse
-        | muse_v4_2.OneDayMuse,
+        | muse_v4_2.OneDayMuse
+        | muse_v5.OneDayMuse,
     ]
     name: str
 
 
 def _profile(cutoff: float) -> _Profile:
-    """Select one acquisition and encoder pair from the exact sealed cutoff."""
+    """Resolve earlier profiles that have a standalone public model factory."""
     if cutoff == muse_v4_2.CUTOFF:
         return _Profile(muse_single.load, _single_date_model, "v4.2")
     if cutoff == muse_v4_1.CUTOFF:
@@ -85,6 +90,51 @@ def _summaries(epochs: Matrix) -> list["Summary"]:
     ]
 
 
+def _quality(
+    a: muse.Mask, b: muse.Mask, required: int, selected: _Pair | None = None
+) -> p.EnrollmentQuality:
+    """Count the same slots used for enrollment, including a replacement sampling grid."""
+    total = max(len(a), len(b), 1)
+    if selected is not None:
+        # Adaptive capture keeps only epochs that passed on all four channels.
+        first, second = map(len, selected)
+        counts = [min(first, second)] * len(muse.CHANNELS)
+    else:
+        first, second = int(a.all(axis=1).sum()), int(b.all(axis=1).sum())
+        counts = np.minimum(a.sum(axis=0), b.sum(axis=0)).tolist()
+    return p.EnrollmentQuality(
+        mode="replay",
+        perChannel=p.Channels[int].model_validate(
+            dict(zip(muse.CHANNELS, counts, strict=True))
+        ),
+        first=first,
+        second=second,
+        required=required,
+        total=max(total, first, second),
+    )
+
+
+def _readonly(pair: _Pair) -> _Pair:
+    for signal in pair:
+        signal.setflags(write=False)
+    return pair
+
+
+class _Enrollment(NamedTuple):
+    pair: _Pair
+    quality: p.EnrollmentQuality
+
+
+def _capture(archive: ZipFile, path: str) -> _Enrollment:
+    """Keep original channel counts when the first grid meets the single-date floor."""
+    parts = _split(archive, path)
+    fixed = _usable(parts)
+    minimum = muse_single.MIN_CLEAN
+    adaptive = muse_single.read(archive, path) if min(map(len, fixed)) < minimum else None
+    quality = _quality(parts[0][1], parts[1][1], minimum, adaptive)
+    return _Enrollment(_readonly(adaptive or fixed), quality)
+
+
 class MuseRecordings(Recordings):
     muse = True
 
@@ -95,17 +145,84 @@ class MuseRecordings(Recordings):
         single = os.getenv("NOHA_MUSE_V4", "0")
         if single not in ("0", "1"):
             raise ValueError("Set NOHA_MUSE_V4 to 0 or 1.")
+        fifth = os.getenv("NOHA_MUSE_V5", "0")
+        if fifth not in ("0", "1"):
+            raise ValueError("Set NOHA_MUSE_V5 to 0 or 1.")
         self._new_cutoff = muse_v4_2.CUTOFF if single == "1" else CUTOFF
+        if fifth == "1":
+            self._new_cutoff = muse_v5.CUTOFF
         self._counts: dict[int, int] = {}
+        # Public Visit 2 only (twelve people) and the latest public return pair.
+        self._visits: dict[int, _Enrollment] = {}
+        self._latest: tuple[int, int, _Pair] | None = None
+        self._calibration: muse_v4_2.OneDayMuse | None = None
+        self._v5: muse_v5.OneDayMuse | None = None
+
+    def _visit(self, person: int) -> _Enrollment:
+        if type(person) is not int or person not in range(1, 13):
+            raise ValueError("Unknown HEROIC participant")
+        if person not in self._visits:
+            with _source() as (archive, roster):
+                visit = _select(_select(roster, person), 2)
+                self._visits[person] = _capture(archive, visit.path)
+        return self._visits[person]
+
+    def _pairs(self) -> list[_Pair]:
+        """Share one ordered set of verified Visit 2 captures across both fits."""
+        if len(self._visits) != 12:
+            # _source verifies the archive SHA once for the remaining captures.
+            with _source() as (archive, roster):
+                if len(roster) != 12:
+                    raise ValueError("Unexpected HEROIC roster")
+                for person, visits in enumerate(roster, 1):
+                    self._counts[person] = len(visits)
+                    if person not in self._visits:
+                        self._visits[person] = _capture(archive, _select(visits, 2).path)
+        return [self._visits[i].pair for i in range(1, 13)]
+
+    def _fit(self) -> muse_v4_2.OneDayMuse:
+        with _fit_lock:
+            if self._calibration is None:
+                self._calibration = muse_v4_2.OneDayMuse.fit(self._pairs())
+            return self._calibration
+
+    def _fit_v5(self) -> muse_v5.OneDayMuse:
+        with _fit_lock:
+            if self._v5 is None:
+                self._v5 = muse_v5.OneDayMuse.fit(self._pairs())
+                # v5 embeds the original v4.2 encoder. Restored v4.2 credentials
+                # use only that encoder, even when new enrollments opt into v5.
+                if self._calibration is None:
+                    self._calibration = self._v5.spatial
+            return self._v5
+
+    def _read(self, person: int, ordinal: int) -> _Pair:
+        if ordinal == 2:
+            return self._visit(person).pair
+        previous = self._latest
+        if previous is not None and previous[:2] == (person, ordinal):
+            return previous[2]
+        pair = _readonly(muse_single.load(person, ordinal))
+        self._latest = person, ordinal, pair
+        return pair
+
+    def _selected(self, cutoff: float) -> _Profile:
+        """Use the exact authenticated cutoff for existing credentials."""
+        if cutoff == muse_v5.CUTOFF:
+            return _Profile(self._read, self._fit_v5, "v5")
+        profile = _profile(cutoff)
+        if cutoff == muse_v4_2.CUTOFF and self._visits:
+            return _Profile(self._read, self._fit, profile.name)
+        return profile
 
     def prepare_calibration(self) -> None:
         """Use the setup screens to prepare public Visit 2 features in memory."""
-        if self._new_cutoff != muse_v4_2.CUTOFF:
+        if self._new_cutoff not in _SINGLE_DATE:
             return
 
         def prepare() -> None:
             try:
-                _single_date_model()
+                self._selected(self._new_cutoff).model()
             except (*_ARCHIVE_ERRORS, np.linalg.LinAlgError):
                 # Enrollment will retry and report the regular recording error.
                 return
@@ -116,7 +233,7 @@ class MuseRecordings(Recordings):
         cutoff = (
             self._new_cutoff if credential is None else credential.day_profile(device).cutoff
         )
-        return _profile(cutoff).name
+        return self._selected(cutoff).name
 
     def available(self, person: int) -> list[int]:
         if type(person) is not int:
@@ -134,27 +251,27 @@ class MuseRecordings(Recordings):
     def preview_signal(self, person: int) -> list["Summary"]:
         """Use only the chosen public enrollment visit for the initial chart."""
         try:
-            a, _ = muse.load(person, 2)
-            return _summaries(a)
+            if self._new_cutoff in _SINGLE_DATE:
+                pair = self._visit(person).pair
+            else:
+                pair = muse.load(person, 2)
+                if min(map(len, pair)) < MIN_CLEAN:
+                    pair = muse_capture.load(person, 2)
+            return _summaries(pair[0])
         except _ARCHIVE_ERRORS:
             raise RecordingsError(_ARCHIVE_MESSAGE) from None
 
     def preview(self, person: int) -> p.EnrollmentQuality:
         try:
+            if self._new_cutoff in _SINGLE_DATE:
+                return self._visit(person).quality.model_copy(deep=True)
             (_, a), (_, b) = muse.candidates(person, 2)
+            fixed = _quality(a, b, MIN_CLEAN)
+            if min(fixed.first, fixed.second) >= MIN_CLEAN:
+                return fixed
+            return _quality(a, b, MIN_CLEAN, muse_capture.load(person, 2))
         except _ARCHIVE_ERRORS:
             raise RecordingsError(_ARCHIVE_MESSAGE) from None
-        counts = np.minimum(a.sum(axis=0), b.sum(axis=0)).tolist()
-        return p.EnrollmentQuality(
-            mode="replay",
-            perChannel=p.Channels[int].model_validate(
-                dict(zip(muse.CHANNELS, counts, strict=True))
-            ),
-            first=int(a.all(axis=1).sum()),
-            second=int(b.all(axis=1).sum()),
-            required=muse_v4_2.MIN_CLEAN if self._new_cutoff == muse_v4_2.CUTOFF else MIN_CLEAN,
-            total=len(a),
-        )
 
     def _enrollment(self, person: int, profile: _Profile) -> tuple[Matrix, Matrix]:
         try:
@@ -166,7 +283,7 @@ class MuseRecordings(Recordings):
 
     def enroll(self, person: int, device: bytes) -> Credential:
         self.summaries = []
-        sessions, epochs = self._enrollment(person, _profile(self._new_cutoff))
+        sessions, epochs = self._enrollment(person, self._selected(self._new_cutoff))
         try:
             result = Credential.enroll(sessions, device, profile=DayProfile(self._new_cutoff))
         except ValueError:
@@ -178,7 +295,7 @@ class MuseRecordings(Recordings):
         self, credential: Credential, device: bytes, person: int, minute: int
     ) -> tuple[Matrix, Matrix, _Profile]:
         self.summaries = []
-        profile = _profile(credential.day_profile(device).cutoff)
+        profile = self._selected(credential.day_profile(device).cutoff)
         if type(minute) is not int or minute not in self.available(person):
             raise RecordingsError("Choose an available return recording.")
         offset, slot = divmod(minute - 1, 2)

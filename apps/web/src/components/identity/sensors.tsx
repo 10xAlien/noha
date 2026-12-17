@@ -1,15 +1,9 @@
 import type { ContactQuality, EnrollmentQuality } from "@noha/protocol";
 import { Button } from "@/components/ui";
 import { channels as points, useApp } from "@/lib/app";
+import { sites } from "@/lib/electrodes";
 import { mock } from "@/lib/engine";
 import { Notice } from "./layout";
-
-const sites = {
-  AF7: "Left forehead",
-  AF8: "Right forehead",
-  TP9: "Behind left ear",
-  TP10: "Behind right ear",
-};
 
 function state(value?: number) {
   return value === undefined
@@ -92,6 +86,48 @@ export function RecordingSensors({ check }: { check: EnrollmentQuality }) {
           <strong>{check.perChannel[key] >= check.required ? "Pass" : "Low"}</strong>
         </div>
       ))}
+    </div>
+  );
+}
+
+export function RecordingSummary({
+  check,
+  muse,
+  local,
+}: {
+  check: EnrollmentQuality;
+  muse: boolean;
+  local: boolean;
+}) {
+  const low = points.filter((key) => check.perChannel[key] < check.required);
+  const enough = Math.min(check.first, check.second) >= check.required;
+  return (
+    <div className="id-recording-summary">
+      <div className="spread">
+        {[check.first, check.second].map((count, i) => {
+          const name = muse ? (i ? "Recording B" : "Recording A") : `Reading ${i + 1}`;
+          const deficit = check.required - count;
+          return (
+            <div key={name} data-low={deficit > 0}>
+              <strong>{name}</strong>
+              <span>
+                {count}/{check.total} clean
+              </span>
+              {deficit > 0 && <span>{deficit} short</span>}
+            </div>
+          );
+        })}
+      </div>
+      {!enough && (
+        <Notice error>
+          {low.length
+            ? `Below the minimum on ${low.join(", ")}. `
+            : "Individual sensors passed, but too few intervals were clean on all four at once. "}
+          {local
+            ? "Restart the engine with a new pair of visits."
+            : "Choose another participant and check both recordings."}
+        </Notice>
+      )}
     </div>
   );
 }

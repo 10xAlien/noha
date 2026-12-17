@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app";
 import { getReplayMetrics } from "@/lib/evidence";
 import v2 from "../../../../ml/metrics/muse.json";
+import portable from "../../../../ml/metrics/muse-portable.json";
 import v31 from "../../../../ml/metrics/muse-v3.1.json";
 import v3 from "../../../../ml/metrics/muse-v3.json";
 import v41 from "../../../../ml/metrics/muse-v4.1.json";
@@ -14,6 +15,8 @@ import universe from "../../../../ml/metrics/muse-v4.2-universe.json";
 import extended from "../../../../ml/metrics/muse-v4.2-universe-extended.json";
 import interleaved from "../../../../ml/metrics/muse-v4.2-universe-interleaved.json";
 import v4 from "../../../../ml/metrics/muse-v4.json";
+import v5 from "../../../../ml/metrics/muse-v5.json";
+import transfer from "../../../../ml/metrics/muse-v5-transfer.json";
 import { readingName } from "./CrossDay";
 import { ScoreCurves } from "./ScoreCurves";
 import { Button, GlassPanel, Heading, Icon } from "./ui";
@@ -209,13 +212,89 @@ const costs = [
   ["ML-DSA-44", 1574740],
   ["Ed25519", 752576],
 ] as const;
-const museStudies = { v2, v3, "v3.1": v31, v4, "v4.1": v41, "v4.2": v42 };
+const museStudies = { v2, v3, "v3.1": v31, v4, "v4.1": v41, "v4.2": v42, v5 };
 type MuseTrials = typeof v4.controls.external_confirmation.full;
 
 function runRange(values: number[]) {
   const low = Math.min(...values);
   const high = Math.max(...values);
   return low === high ? String(low) : `${low}–${high}`;
+}
+
+function TransferResults() {
+  return (
+    <section aria-label="Muse S transfer">
+      <Heading eyebrow="UNIVERSE · Muse S" title="Lab and field recordings" />
+      <p className="sub">
+        We fitted v5 on each group’s first lab session, then tested two separate readings from a
+        later date. Missing or short recordings count against completion.
+      </p>
+      {[
+        { label: "Lab · 3–16 days later", study: transfer.lab },
+        { label: "Field · 1–64 days later", study: transfer.field },
+      ].map(({ label, study }) => (
+        <div className="fact" key={label}>
+          <span>{label}</span>
+          <span>
+            {study.same_returns_every_run.both_on_return_days} of {study.return_days} visits passed
+            both checks in all {study.runs.length} runs
+          </span>
+          <span className="sub">
+            {study.enrolled} of {study.people} enrolled. Wrong-person signatures per run ·{" "}
+            {runRange(
+              study.runs.map(({ readings: { A, B } }) => A.other_verified + B.other_verified),
+            )}{" "}
+            of{" "}
+            {runRange(
+              study.runs.map(({ readings: { A, B } }) => A.other_attempts + B.other_attempts),
+            )}
+            .
+          </span>
+        </div>
+      ))}
+      <a className="mono-note" href="/evidence/muse-v5-transfer.json" download>
+        Download Muse S results
+      </a>
+    </section>
+  );
+}
+
+function PortableMuseResults() {
+  const { universe_wild, universe_lab } = portable.sites;
+  return (
+    <section aria-label="One-wearer research">
+      <Heading eyebrow="UNIVERSE · Muse S" title="One-wearer research" />
+      <p className="sub">
+        This separate offline study uses only the wearer’s own EEG for enrollment. This model stays
+        disabled. In the full groups of 22, a wrong-wearer reading signed in each study. The two
+        groups share Lab 1 recordings. The rows below isolate the 11 wearers held out of
+        development.
+      </p>
+      {[
+        { label: "Held-out Wild", trial: universe_wild.held_out },
+        { label: "Held-out Lab", trial: universe_lab.held_out },
+      ].map(({ label, trial }) => (
+        <div className="fact" key={label}>
+          <span>{label}</span>
+          <span>
+            {trial.same_returns_every_run.both_on_return_days} of {trial.return_days} visits passed
+            both checks in all {portable.protocol.runs} runs
+          </span>
+          <span className="sub">
+            {trial.enrolled} of {trial.people} enrolled. {trial.eligible_return_days} usable return
+            pairs. Another wearer matched{" "}
+            {runRange(trial.runs.map(({ other }) => other.raw_matches))} of{" "}
+            {runRange(trial.runs.map(({ other }) => other.usable_comparisons))} usable comparisons.
+            Wrong-person signatures per run ·{" "}
+            {runRange(trial.runs.map(({ other }) => other.verified))}.
+          </span>
+        </div>
+      ))}
+      <a className="mono-note" href="/evidence/muse-portable.json" download>
+        Download one-wearer research
+      </a>
+    </section>
+  );
 }
 
 function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
@@ -229,9 +308,10 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
       </GlassPanel>
     );
   const report = museStudies[profile as keyof typeof museStudies];
-  const independent = profile === "v4.2" ? independent42 : independent41;
-  const cohort = profile === "v4.2" ? v42 : v41;
-  const oneDate = profile === "v4.1" || profile === "v4.2";
+  const independent =
+    profile === "v4.2" ? independent42 : profile === "v4.1" ? independent41 : null;
+  const cohort =
+    profile === "v5" || profile === "v4.2" || profile === "v4.1" ? museStudies[profile] : null;
   const controls = "controls" in report ? report.controls : null;
   const external = controls?.external_confirmation.full;
   const clips = Object.values<Record<string, MuseTrials>>(controls ?? {}).flatMap((group) =>
@@ -249,10 +329,11 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
     <GlassPanel className="measures">
       <Heading eyebrow={`HEROIC · Muse 2 · ${profile}`} title="Public EEG replay" />
       <p>
-        {profile === "v4" || oneDate
-          ? "Training and enrollment used only Visit 2 from these 12 wearers."
-          : "The model learned from visits 2 and 3 of these 12 wearers."}{" "}
+        {profile === "v4" || cohort
+          ? `Calibration and enrollment used only Visit 2 from these ${report.enrolled} wearers.`
+          : `The model learned from visits 2 and 3 of these ${report.enrolled} wearers.`}{" "}
         Separate sets of four-second EEG intervals supply the unlock and payment checks.
+        {profile === "v5" && " This development study includes previously reviewed return visits."}
       </p>
       <div>
         <div className="fact">
@@ -284,7 +365,7 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
         {external && (
           <div className="fact">
             <span>Ahn · Muse 2</span>
-            <span>{external.readings} reserved recordings</span>
+            <span>{external.readings} control recordings</span>
             <span className="sub">
               {external.reached} reached key recovery · {runRange(external.other_verified)} of{" "}
               {external.other_attempts} other-person attempts verified per run
@@ -306,25 +387,30 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
             </span>
           </div>
         )}
-        {oneDate && (
-          <>
-            <div className="fact">
-              <span>Two return dates</span>
-              <span>{cohort.same_returns_every_run.people_both_days} of 8 wearers</span>
-              <span className="sub">Unlocked and signed on both dates in all five runs.</span>
-            </div>
-            <div className="fact">
-              <span>Other cohorts</span>
-              <span>Both checks · all five runs</span>
-              <span className="sub">
-                Lab caps · {independent.sites.ds004148.both_every_run} of{" "}
-                {independent.sites.ds004148.people} one month later,{" "}
-                {independent.sites.ds005385.both_every_run} of {independent.sites.ds005385.people}{" "}
-                after 5–6 years. Ahn Muse 2 · {independent.sites.ahn_same_day.both_every_run} of{" "}
-                {independent.sites.ahn_same_day.people} on the same day.
-              </span>
-            </div>
-          </>
+        {cohort && (
+          <div className="fact">
+            <span>Two return dates</span>
+            <span>
+              {cohort.same_returns_every_run.people_both_days} of{" "}
+              {cohort.runs[0].visits["5"].readings.A.owner_attempts} wearers
+            </span>
+            <span className="sub">
+              Unlocked and signed on both dates in all {cohort.protocol.runs} runs.
+            </span>
+          </div>
+        )}
+        {independent && (
+          <div className="fact">
+            <span>Other cohorts</span>
+            <span>Both checks · all five runs</span>
+            <span className="sub">
+              Lab caps · {independent.sites.ds004148.both_every_run} of{" "}
+              {independent.sites.ds004148.people} one month later,{" "}
+              {independent.sites.ds005385.both_every_run} of {independent.sites.ds005385.people}{" "}
+              after 5–6 years. Ahn Muse 2 · {independent.sites.ahn_same_day.both_every_run} of{" "}
+              {independent.sites.ahn_same_day.people} on the same day.
+            </span>
+          </div>
         )}
         {profile === "v4.2" && (
           <>
@@ -392,7 +478,13 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
       <a className="mono-note" href={`/evidence/muse-${profile}.json`} download>
         Download {profile} measurements
       </a>
-      {oneDate && (
+      {profile === "v5" && (
+        <>
+          <TransferResults />
+          <PortableMuseResults />
+        </>
+      )}
+      {independent && (
         <a className="mono-note" href={`/evidence/muse-${profile}-independent.json`} download>
           Download independent results
         </a>

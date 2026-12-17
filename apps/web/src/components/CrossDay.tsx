@@ -39,6 +39,36 @@ export function signingReading(vault: VaultSnapshot, available: number[]) {
   return available.includes(preferred) ? preferred : available[0];
 }
 
+/** Change the selection only. A fresh check always needs an explicit unlock. */
+export function ReadingRetry({
+  vault,
+  message,
+  person,
+  minute,
+  onSelect,
+}: {
+  vault: VaultSnapshot;
+  message: string;
+  person: number;
+  minute: number;
+  onSelect: (person: number, minute: number) => void;
+}) {
+  const { owner, minutes, muse } = vault;
+  if (owner === null || !message.includes("did not unlock")) return null;
+  const other = person !== owner;
+  // When another visit exists, reserve its B recording for the signing prompt.
+  const alternative = muse
+    ? minutes.find((n) => n % 2 && Math.ceil(n / 2) !== Math.ceil(minute / 2))
+    : undefined;
+  const slot = other ? firstReading(vault) : (alternative ?? minutes.find((n) => n !== minute));
+  if (!slot) return null;
+  return (
+    <Button icon="restart" onClick={() => onSelect(owner, slot)}>
+      {other ? `Select Participant ${owner}` : `Select ${readingName(vault, slot)}`}
+    </Button>
+  );
+}
+
 function useVaultAction() {
   const { setVault, refresh } = useApp();
   const inFlight = useRef(false);
@@ -502,6 +532,19 @@ function VaultPanel({
           <Button disabled={busy} variant="ghost" onClick={manage ? () => select() : close}>
             Cancel
           </Button>
+        )}
+        {!busy && error && stage === "unlock" && (
+          <ReadingRetry
+            vault={vault}
+            message={error}
+            person={person}
+            minute={minute}
+            onSelect={(id, slot) => {
+              choose(id);
+              read(slot);
+              clear();
+            }}
+          />
         )}
         <Button
           disabled={

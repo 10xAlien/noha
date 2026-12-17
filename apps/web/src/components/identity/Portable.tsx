@@ -11,9 +11,17 @@ const titles = {
   erase: "Delete local vault",
 };
 
+function download(archive: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([archive], { type: "application/octet-stream" }));
+  link.download = "noha-backup.noha";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
 export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => void }) {
   const { vault, present, setVault, toast, refresh } = useApp();
-  const [view, choose] = useState<Operation>();
+  const [review, choose] = useState<{ view: Operation; revision: string }>();
   const [kit, setKit] = useState<{ archive: string; code: string }>();
   const [input, edit] = useState("");
   const [file, select] = useState<File>();
@@ -22,6 +30,30 @@ export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => vo
   const [ack, check] = useState(false);
   if (!vault) return null;
   const { account, revision } = vault;
+  const view = review?.view;
+  const changed = view === "import" ? !!account : review?.revision !== revision;
+  const fileError = !file
+    ? ""
+    : !file.size
+      ? "This file is empty. Choose the downloaded .noha backup."
+      : file.size > 8 * 1024 * 1024
+        ? "Choose a recovery file up to 8 MB."
+        : "";
+  const code = input.trim().toLowerCase();
+  const validCode = /^[0-9a-f]{64}$/.test(code);
+  const codeHint = /[^0-9a-f]/.test(code)
+    ? "Use only digits and the letters A through F."
+    : code.length > 64
+      ? "The code is too long. Check for extra characters."
+      : validCode
+        ? "Code format complete"
+        : `${code.length} of 64 characters`;
+  const ready =
+    view === "erase"
+      ? input === "DELETE" && present
+      : view === "import"
+        ? !!file && !fileError && validCode
+        : present;
   function close() {
     choose(undefined);
     edit("");
@@ -31,27 +63,19 @@ export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => vo
     check(false);
   }
   async function run(op: Operation) {
+    if (!ready || changed || busy || op !== view) return;
     setBusy(true);
     fail("");
     try {
       if (op === "export") {
         const result = await vaultApi.exportKit(revision);
         setKit(result);
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(
-          new Blob([result.archive], { type: "application/octet-stream" }),
-        );
-        link.download = "noha-backup.noha";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        download(result.archive);
       } else if (op === "import") {
-        if (!file || file.size > 8 * 1024 * 1024)
-          throw Error("Select a Noha recovery file up to 8 MB.");
-        const next = await vaultApi.importKit(
-          revision,
-          await file.text(),
-          input.trim().toLowerCase(),
-        );
+        if (!file) return;
+        const next = await vaultApi.importKit(revision, await file.text(), code);
+        if (!next.account || next.owner === null || next.unlockedUntil !== null)
+          throw Error("Check the restored vault in the console before continuing.");
         setVault(next);
         close();
         onImport?.(next);
@@ -68,26 +92,24 @@ export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => vo
       setBusy(false);
     }
   }
-  const ready =
-    view === "erase"
-      ? input === "DELETE" && present
-      : view === "import"
-        ? !!file && /^[0-9a-f]{64}$/i.test(input.trim())
-        : present;
   return (
     <>
       {account ? (
         <div className="id-tools">
-          <Button disabled={!present} onClick={() => choose("export")}>
+          <Button disabled={!present} onClick={() => choose({ view: "export", revision })}>
             {titles.export}
           </Button>
-          <Button disabled={!present} variant="ghost" onClick={() => choose("erase")}>
+          <Button
+            disabled={!present}
+            variant="ghost"
+            onClick={() => choose({ view: "erase", revision })}
+          >
             {titles.erase}
           </Button>
           {!present && <p>Unlock to export or delete this vault.</p>}
         </div>
       ) : (
-        <Button onClick={() => choose("import")}>
+        <Button onClick={() => choose({ view: "import", revision })}>
           {onImport ? "Restore account" : titles.import}
         </Button>
       )}
@@ -119,6 +141,9 @@ export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => vo
               <div>
                 Recovery code<code>{kit.code}</code>
               </div>
+              <p className="sub">
+                Closing this window hides the code. Keep it separate from noha-backup.noha.
+              </p>
               <label className="id-buttons">
                 <input type="checkbox" checked={ack} onChange={(e) => check(e.target.checked)} />I
                 saved the code separately
@@ -133,7 +158,12 @@ export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => vo
                     <input
                       type="file"
                       accept=".noha"
-                      onChange={(e) => select(e.target.files?.[0])}
+                      disabled={busy}
+                      aria-invalid={!!fileError}
+                      onChange={(e) => {
+                        select(e.target.files?.[0]);
+                        fail("");
+                      }}
                     />
                   </label>
                 )}
@@ -142,27 +172,49 @@ export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => vo
                   <input
                     type={view === "erase" ? "text" : "password"}
                     autoComplete="off"
-                    maxLength={64}
+                    disabled={busy}
+                    aria-describedby={view === "import" ? "code-hint" : undefined}
+                    aria-invalid={view === "import" && !!code && !validCode}
                     value={input}
-                    onChange={(e) => edit(e.target.value)}
+                    onChange={(e) => {
+                      edit(e.target.value);
+                      fail("");
+                    }}
                   />
                 </label>
+                {view === "import" && (
+                  <p className="sub" id="code-hint" role="status">
+                    {codeHint}
+                  </p>
+                )}
               </div>
             )
           )}
-          {error && <Notice error>{error}</Notice>}
+          {fileError && <Notice error>{fileError}</Notice>}
+          {!kit && changed ? (
+            <Notice error>The vault changed. Cancel and review the current vault.</Notice>
+          ) : !kit && !present && view !== "import" ? (
+            <Notice error>The signing window closed. Unlock the vault again.</Notice>
+          ) : error ? (
+            <Notice error>{error}</Notice>
+          ) : null}
           <div className="id-actions">
             {kit ? (
-              <Button variant="primary" disabled={!ack} onClick={close}>
-                Done
-              </Button>
+              <>
+                <Button icon="download-minimalistic" onClick={() => download(kit.archive)}>
+                  Download again
+                </Button>
+                <Button variant="primary" disabled={!ack} onClick={close}>
+                  Done
+                </Button>
+              </>
             ) : (
               <>
                 <Button disabled={busy} onClick={close}>
                   Cancel
                 </Button>
                 <Button
-                  disabled={busy || !ready}
+                  disabled={busy || !ready || changed}
                   variant={view === "erase" ? "danger" : "primary"}
                   onClick={() => void run(view)}
                 >

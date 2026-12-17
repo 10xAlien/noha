@@ -18,7 +18,7 @@ export default defineConfig({
   use: { channel: process.env.NOHA_BROWSER || undefined },
   webServer: replay
     ? {
-        command: `env -u NOHA_RECORDINGS -u NOHA_VAULT_DIR NOHA_OPEN=0 make ${muse && process.env.NOHA_MUSE_V4 === "1" ? "muse-local" : "demo"}`,
+        command: `env -u NOHA_RECORDINGS -u NOHA_VAULT_DIR NOHA_OPEN=0 make ${muse && process.env.NOHA_MUSE_V5 === "1" ? "muse-v5-local" : muse && process.env.NOHA_MUSE_V4 === "1" ? "muse-local" : "demo"}`,
         env: muse
           ? { NOHA_MUSE: "1", NOHA_TESTNET: "0" }
           : journey && process.env.NOHA_MUSE === "1"
