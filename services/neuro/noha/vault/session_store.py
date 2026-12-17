@@ -136,3 +136,21 @@ class SessionStore:
                         os.fsync(directory)
         except (OSError, ValueError, InvalidTag, KeyStoreError, VaultError):
             raise SessionStoreError from None
+
+    def erase(self) -> None:
+        """Invalidate the protected key before unlinking this exact loaded snapshot."""
+        try:
+            with locked_directory(self._path, create=True) as directory:
+                previous, _ = self._current(directory)
+                if not previous or not compare_digest(previous, self._version):
+                    raise SessionStoreError("The vault changed. Reload before clearing.")
+                self._keys.update(self._slot, self._empty)
+                if not compare_digest(self._keys.read(self._slot), self._empty):
+                    raise SessionStoreError
+                self._version = b""
+                os.unlink(_name(previous), dir_fd=directory)
+                os.fsync(directory)
+                # Leave an empty pointer if interrupted. It contains no decryption key.
+                self._keys.delete(self._slot)
+        except (OSError, ValueError, InvalidTag, KeyStoreError, VaultError):
+            raise SessionStoreError from None
