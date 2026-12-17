@@ -1,0 +1,29 @@
+{
+  "fit": [
+    2
+  ],
+  "enroll": 2,
+  "evaluate": [
+    4,
+    5
+  ],
+  "restore_before": 5,
+  "runs": 5,
+  "sealed_cutoff": 1.85,
+  "minimum_clean_epochs": 24,
+  "controls": [
+    "full",
+    "first_and_last",
+    "center",
+    "extended"
+  ],
+  "dataset_sha256": "f2a54d6ee413aaf5b9ad8027c83f28a1c04384d5e3581c19cc9e4e1c3849be22",
+  "source_manifest_sha256": "c82ae37c8e7025f62afb983fdd1d6ab72a6aacb160e106399241091659347250",
+  "sha256": {
+    "ml/models/muse-v3.json": "5df8da58f477a121534f69a2775ff062b0dab1ae54c6f1fee100e67751f0fb88",
+    "services/neuro/noha/muse_v4.py": "6769c606ca88129b3a7270a5aa84d62873fdad4fd3b612ce31a3988fa2641946",
+    "ml/eval/muse_v4.py": "d04ce3d8bbc85515077952a82247024ad22106eb4f79f74680a7f6c3d37034a0",
+    "ml/eval/muse.py": "0690702841a1ec6be64245b5850848c723f08e75dbe3203810416f3c57b37f89",
+    "ml/eval/muse_controls.py": "b24db25f8abf680c8a5fed3cbacc0dca3f87d3efc48f24a0908e46252495f2a9"
+  }
+}
