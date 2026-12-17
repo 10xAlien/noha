@@ -1,0 +1,29 @@
+{
+  "dataset_sha256": "f2a54d6ee413aaf5b9ad8027c83f28a1c04384d5e3581c19cc9e4e1c3849be22",
+  "development": [
+    1,
+    2,
+    3
+  ],
+  "fit": [
+    2,
+    3
+  ],
+  "enroll": 2,
+  "evaluate": [
+    4,
+    5
+  ],
+  "restore_before": 5,
+  "runs": 5,
+  "width": 576,
+  "minimum_clean_epochs": 12,
+  "minimum_agreement": 0.4,
+  "sealed_cutoff": 1.55,
+  "sha256": {
+    "data/heroic.py": "837ceca5f9e44acb3ff74515b2df8528aba3ef103be4a3e9eb3d082f0bc3a62a",
+    "data/muse.py": "9026743935b9614866120d45f2a737c78e3f714b513ecab44269f3f40ab7e99a",
+    "services/neuro/noha/muse.py": "23bc6f17261437e319ba86c7282b664e720dcb336c1e691edba4dbc245e6b813",
+    "services/neuro/noha/vault/drift.py": "7895699a5ed7e87a22b1955f54d285894ea5504f346a22fe2ed5d3adf70d5fcf"
+  }
+}
