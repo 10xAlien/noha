@@ -1,0 +1,618 @@
+{
+  "dataset": "HEROIC Muse 2 + Ahn Muse 2 controls",
+  "scope": "Development replay, including previously inspected visits. Offline signatures only.",
+  "protocol": {
+    "fit": [
+      2
+    ],
+    "enroll": 2,
+    "evaluate": [
+      4,
+      5
+    ],
+    "restore_before": 5,
+    "runs": 5,
+    "sealed_cutoff": 1.96,
+    "minimum_clean_epochs": 24,
+    "controls": [
+      "full",
+      "first_and_last",
+      "center",
+      "extended"
+    ],
+    "dataset_sha256": "f2a54d6ee413aaf5b9ad8027c83f28a1c04384d5e3581c19cc9e4e1c3849be22",
+    "source_manifest_sha256": "c82ae37c8e7025f62afb983fdd1d6ab72a6aacb160e106399241091659347250",
+    "sha256": {
+      "ml/models/muse-v4.2.json": "0bcc8a6094022626cecddc62fa625caaf2fe581bc46d49f155720a4c6e50df08",
+      "services/neuro/noha/muse_portable.py": "a36290f2d1b26980ac239f0f0da7e8329f498971a5ec2b34deecb5c92478798d",
+      "services/neuro/noha/muse_v5.py": "562346cb469232044fa4ce4e034e41347271ac6bacf61faf16e43f9470576d2a",
+      "ml/eval/muse_v5.py": "343a6565fbd5737c4b380b626e3d610d3a97d490d8c2b6e7d6b42ed5d989a4bf",
+      "ml/eval/muse_independent.py": "0f271bd447ff244edc0186b0e5ecbe2a532f04233361107f3fb3e835a0873c52"
+    },
+    "stress_above_cosine": 0.65
+  },
+  "enrolled": 12,
+  "return_days": 20,
+  "runs": [
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 8
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            },
+            "B": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            }
+          },
+          "both": 5
+        }
+      },
+      "both_on_return_days": 13,
+      "people_at_least_once": 9,
+      "people_every_available_day": 6,
+      "people_both_days": 4
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 8
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            },
+            "B": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            }
+          },
+          "both": 5
+        }
+      },
+      "both_on_return_days": 13,
+      "people_at_least_once": 9,
+      "people_every_available_day": 6,
+      "people_both_days": 4
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 8
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            },
+            "B": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            }
+          },
+          "both": 5
+        }
+      },
+      "both_on_return_days": 13,
+      "people_at_least_once": 9,
+      "people_every_available_day": 6,
+      "people_both_days": 4
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 8
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            },
+            "B": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            }
+          },
+          "both": 5
+        }
+      },
+      "both_on_return_days": 13,
+      "people_at_least_once": 9,
+      "people_every_available_day": 6,
+      "people_both_days": 4
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 8,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 8
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            },
+            "B": {
+              "owner_verified": 5,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 3,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 33
+            }
+          },
+          "both": 5
+        }
+      },
+      "both_on_return_days": 13,
+      "people_at_least_once": 9,
+      "people_every_available_day": 6,
+      "people_both_days": 4
+    }
+  ],
+  "same_returns_every_run": {
+    "both_on_return_days": 13,
+    "people_at_least_once": 9,
+    "people_every_available_day": 6,
+    "people_both_days": 4
+  },
+  "verified_pairs_every_run": [
+    [
+      4,
+      2
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      4,
+      7
+    ],
+    [
+      4,
+      8
+    ],
+    [
+      4,
+      11
+    ],
+    [
+      4,
+      12
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      5,
+      11
+    ],
+    [
+      5,
+      12
+    ]
+  ],
+  "controls": {
+    "enrolled": {
+      "first_and_last": {
+        "readings": 60,
+        "owner_attempts": 60,
+        "other_attempts": 660,
+        "reached": 20,
+        "owner_verified": [
+          20,
+          20,
+          20,
+          20,
+          20
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "center": {
+        "readings": 30,
+        "owner_attempts": 30,
+        "other_attempts": 330,
+        "reached": 13,
+        "owner_verified": [
+          13,
+          13,
+          13,
+          13,
+          13
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "extended": {
+        "readings": 84,
+        "owner_attempts": 84,
+        "other_attempts": 924,
+        "reached": 43,
+        "owner_verified": [
+          43,
+          43,
+          43,
+          43,
+          43
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "external_confirmation": {
+      "full": {
+        "readings": 66,
+        "owner_attempts": 0,
+        "other_attempts": 792,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "first_and_last": {
+        "readings": 128,
+        "owner_attempts": 0,
+        "other_attempts": 1536,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "center": {
+        "readings": 64,
+        "owner_attempts": 0,
+        "other_attempts": 768,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "external_development": {
+      "full": {
+        "readings": 36,
+        "owner_attempts": 0,
+        "other_attempts": 432,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "first_and_last": {
+        "readings": 62,
+        "owner_attempts": 0,
+        "other_attempts": 744,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "center": {
+        "readings": 31,
+        "owner_attempts": 0,
+        "other_attempts": 372,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "omitted": {
+      "full": {
+        "readings": 40,
+        "owner_attempts": 0,
+        "other_attempts": 440,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "first_and_last": {
+        "readings": 60,
+        "owner_attempts": 0,
+        "other_attempts": 660,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "center": {
+        "readings": 30,
+        "owner_attempts": 0,
+        "other_attempts": 330,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "extended": {
+        "readings": 84,
+        "owner_attempts": 0,
+        "other_attempts": 924,
+        "reached": 0,
+        "owner_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "other_verified": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}
