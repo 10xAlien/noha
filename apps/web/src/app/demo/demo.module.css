@@ -25,3 +25,21 @@
   .shell header {gap:var(--space-2)}
   .heading {margin-top:var(--space-6)}
 }
+.shell header {
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:var(--color-glass-tint);
+  border-radius:var(--radius-md);
+  padding:var(--space-3);
+}
+.bands > div {
+  display:grid;
+  grid-template-columns:1fr 2fr 1fr;
+  gap:var(--space-3);
+  align-items:center;
+  font:var(--text-body-m);
+  font-variant-numeric:tabular-nums;
+  margin-bottom:var(--space-2);
+}
+.bands > div span:last-child { text-align:right }

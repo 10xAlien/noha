@@ -1,6 +1,6 @@
 "use client";
 import type { Attack } from "@noha/protocol";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 import { getReplayMetrics, subscribeReplayControls } from "@/lib/evidence";
@@ -80,21 +80,106 @@ function CrossDayResult() {
     </div>
   );
 }
+type Path = "local" | "testnet" | "archive";
+const networkDescription: Partial<Record<Case, string>> = {
+  forged_signature: "Submit a transfer with an invalid ML-DSA signature.",
+  signature_replay: "Use a signed authorization again to test replay protection.",
+  stale_heartbeat: "Let the 90-second heartbeat window expire, then submit a signed payment.",
+  fee_payer: "Assume a compromised fee payer and try to spend without the wallet signature.",
+};
+
+function TestnetReceipt({ hash }: { hash: string }) {
+  return (
+    <a
+      href={`https://stellar.expert/explorer/testnet/tx/${hash}`}
+      className="lab-receipt"
+      target="_blank"
+      rel="noreferrer"
+    >
+      <span className="flex-line">
+        View on Stellar Expert <Icon name="arrow-right-up" size="sm" />
+      </span>
+      <code>{hash}</code>
+    </a>
+  );
+}
+
+function TestnetResult({ scenario }: { scenario: Case }) {
+  const { lab } = useApp();
+  const [latest, ...earlier] = lab.attempts.filter((item) => item.scenario === scenario);
+  const running = lab.pending === scenario;
+  return (
+    <div aria-live="polite">
+      {running ? (
+        <div role="status" className="lab-pending">
+          <Icon name="stopwatch" />
+          {scenario === "stale_heartbeat"
+            ? "Waiting for the heartbeat window to expire and the next ledger to close. Allow about two minutes."
+            : "Checking the test account and waiting for Stellar testnet to confirm the transfer attempt…"}
+        </div>
+      ) : latest ? (
+        <div className={`outcome tone-${latest.status === "blocked" ? "present" : "locked"}`}>
+          <h2>
+            <Icon name={latest.status === "blocked" ? "shield-check" : "danger-triangle"} />
+            {latest.status === "blocked"
+              ? "Blocked on chain"
+              : latest.status === "accepted"
+                ? "Transfer accepted"
+                : "Check unavailable"}
+          </h2>
+          <p>{latest.detail}</p>
+          {latest.hash && <TestnetReceipt hash={latest.hash} />}
+        </div>
+      ) : (
+        <p>Each run submits a public attempt. Even a rejected transaction has a hash.</p>
+      )}
+      {((running && latest) || earlier.length > 0) && (
+        <details className="lab-receipts">
+          <summary>Earlier attempts</summary>
+          {(running ? [latest, ...earlier] : earlier).map((row) => (
+            <div key={row.runId}>
+              <p>{row.detail}</p>
+              {row.hash && <TestnetReceipt hash={row.hash} />}
+            </div>
+          ))}
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function AttackLab() {
-  const { mode, recent, tour } = useApp();
-  const [fresh, choose] = useState(false);
-  const fixed = mode === "replay" && fresh;
-  const replay = mode === "replay" && !fresh;
+  const { mode, recent, tour, vault, lab } = useApp();
+  const online = mode === "replay" && !!vault?.testnet && !tour;
+  const [path, choose] = useState<Path>();
+  const selected =
+    mode !== "replay" ? "local" : tour ? "archive" : (path ?? (online ? "testnet" : "archive"));
+  const network = selected === "testnet" && online;
+  const fixed = mode === "replay" && selected === "local";
+  const replay = selected === "archive";
   const list = replay ? archive : cases;
-  const [which, pick] = useState<Case>("replay");
+  const runBox = useRef<HTMLDivElement>(null);
+  const [which, pick] = useState<Case>(tour ? "replay" : (lab.pending ?? "replay"));
   const [history, save] = useState<Partial<Record<Case, Result>>>({});
   const [key, waitFor] = useState("");
-  const [pending, start] = useState(false);
+  const [checking, start] = useState(false);
+  const pending = network ? !!lab.pending : checking;
   const [attempt, request] = useState(0);
   const [evidence, read] = useState<readonly Attack[] | null>();
   const [title, description, gate] = scenarios[which];
   const index = list.indexOf(which);
-  const current = history[which];
+  const resultFor = (id: Case): Result | undefined => {
+    if (!network) return history[id];
+    const last = lab.attempts.find((item) => item.scenario === id);
+    if (last) return { status: last.status, steps: [last] };
+  };
+  const current = resultFor(which);
+  function change(path: Path) {
+    save({});
+    pick("replay");
+    read(undefined);
+    choose(path);
+  }
   const error = current?.status === "error";
   useEffect(() => {
     if (!replay) return;
@@ -128,6 +213,7 @@ export function AttackLab() {
   }, [key, which, record]);
   async function run() {
     if (pending) return;
+    if (network) return lab.run(which);
     if (replay) {
       const steps = evidence?.filter((row) => row.scenario === which);
       if (!steps?.length) {
@@ -195,19 +281,16 @@ export function AttackLab() {
       <GlassPanel className="case-list">
         <Heading
           eyebrow="Scenarios"
-          title={list.length + (replay ? " archived controls" : " checks")}
+          title={
+            list.length + (replay ? " archived controls" : network ? " testnet checks" : " checks")
+          }
         />
         {mode === "replay" && !tour && (
           <Button
             disabled={pending}
-            onClick={() => {
-              save({});
-              pick("replay");
-              read(undefined);
-              choose(!fresh);
-            }}
+            onClick={() => change(replay ? (online ? "testnet" : "local") : "archive")}
           >
-            {fresh ? "View archive" : "Run fresh checks"}
+            {replay ? (online ? "Run on testnet" : "Run fresh checks") : "View archive"}
           </Button>
         )}
         {groups.map((label, i) => (
@@ -217,15 +300,19 @@ export function AttackLab() {
               .filter((_, n) => group(n) === i)
               .map((id) => {
                 const [name, , stage] = scenarios[id],
-                  status = history[id]?.status;
+                  status = resultFor(id)?.status;
                 return (
                   <button
                     key={id}
                     type="button"
+                    data-scenario={id}
                     aria-pressed={id === which}
                     className="flex-line"
                     disabled={pending}
-                    onClick={() => pick(id)}
+                    onClick={() => {
+                      pick(id);
+                      runBox.current?.scrollIntoView({ block: "nearest" });
+                    }}
                   >
                     <Icon name={icons[stage]} size="sm" />
                     {name}
@@ -249,7 +336,7 @@ export function AttackLab() {
         ))}
       </GlassPanel>
       <GlassPanel className="run-box" data-focus="lab">
-        <div className="spread">
+        <div className="spread" ref={runBox}>
           <div>
             <p className="sub">
               {groups[group(index)]} · {index + 1} of {list.length}
@@ -283,9 +370,27 @@ export function AttackLab() {
           </div>
         </div>
         <p>
-          {replay ? "Archived checks · positive controls are legitimate attempts." : description}
+          {replay
+            ? "Archived checks · positive controls are legitimate attempts."
+            : network
+              ? (networkDescription[which] ?? description)
+              : description}
           {fixed && " Synthetic fixture · isolated from your vault."}
         </p>
+        {network && (
+          <div className="lab-network">
+            <Chip icon="global" tone="info">
+              Stellar testnet
+            </Chip>
+            <span>0.01 test XLM · Disposable account → its fee payer</span>
+            {gate < 4 && (
+              <p>
+                After the local check, the lab submits the transfer without the required proof. The
+                contract sees only the transaction.
+              </p>
+            )}
+          </div>
+        )}
         {which === "fee_payer" && <Chip icon="test-tube">Simulated fee-payer compromise</Chip>}
         <div className="defenses">
           {gates.map((item, i) => (
@@ -300,75 +405,86 @@ export function AttackLab() {
             </div>
           ))}
         </div>
-        <div aria-live="polite">
-          {error || (replay && evidence === null) ? (
-            <div className="lab-error">
-              <Icon name="danger-triangle" size="lg" />
-              <h2>Check unavailable</h2>
-              <p>Reconnect to the engine and try again. No result recorded.</p>
-            </div>
-          ) : (
-            <>
-              <p className="sub">Steps</p>
-              {pending ? (
-                <p>Running a fixed local check…</p>
-              ) : current ? (
-                <>
-                  {current.steps.map((row) => (
-                    <div className="lab-step" key={row.step}>
-                      <Icon
-                        name={row.status === "blocked" ? "shield-check" : "check-circle"}
-                        size="sm"
-                      />
-                      <span>{row.detail}</span>
-                      {row.hash ? (
-                        <a href={`https://stellar.expert/explorer/testnet/tx/${row.hash}`}>
-                          {shorten(row.hash)}
-                        </a>
-                      ) : (
-                        <span className="mono-note">
-                          {row.status === "accepted" && replay
-                            ? "Positive control"
+        {network ? (
+          <TestnetResult scenario={which} />
+        ) : (
+          <div aria-live="polite">
+            {error || (replay && evidence === null) ? (
+              <div className="lab-error">
+                <Icon name="danger-triangle" size="lg" />
+                <h2>Check unavailable</h2>
+                <p>Reconnect to the engine and try again. No result recorded.</p>
+              </div>
+            ) : (
+              <>
+                <p className="sub">Steps</p>
+                {pending ? (
+                  <p>Running a fixed local check…</p>
+                ) : current ? (
+                  <>
+                    {current.steps.map((row) => (
+                      <div className="lab-step" key={row.step}>
+                        <Icon
+                          name={row.status === "blocked" ? "shield-check" : "check-circle"}
+                          size="sm"
+                        />
+                        <span>{row.detail}</span>
+                        {row.hash ? (
+                          <a
+                            title={row.hash}
+                            target="_blank"
+                            rel="noreferrer"
+                            href={`https://stellar.expert/explorer/testnet/tx/${row.hash}`}
+                          >
+                            {shorten(row.hash)}
+                          </a>
+                        ) : (
+                          <span className="mono-note">
+                            {row.status === "accepted" && replay
+                              ? "Positive control"
+                              : replay
+                                ? "Archived"
+                                : "Local"}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                    <div
+                      className={`outcome ${current.status === "accepted" ? "tone-locked" : ""}`}
+                    >
+                      <h2>
+                        <Icon
+                          name={current.status === "accepted" ? "danger-triangle" : "shield-check"}
+                        />{" "}
+                        {current.status === "accepted"
+                          ? "Unexpected acceptance"
+                          : onChain
+                            ? "Blocked on chain · archived"
                             : replay
-                              ? "Archived"
-                              : "Local"}
-                        </span>
-                      )}
+                              ? "Blocked · archived control"
+                              : "Blocked by the local check"}
+                      </h2>
+                      <p>
+                        {replay
+                          ? "Run make controls to recheck the archived decisions."
+                          : "Isolated fixture · wallet unchanged"}
+                      </p>
                     </div>
-                  ))}
-                  <div className={`outcome ${current.status === "accepted" ? "tone-locked" : ""}`}>
-                    <h2>
-                      <Icon
-                        name={current.status === "accepted" ? "danger-triangle" : "shield-check"}
-                      />{" "}
-                      {current.status === "accepted"
-                        ? "Unexpected acceptance"
-                        : onChain
-                          ? "Blocked on chain · archived"
-                          : replay
-                            ? "Blocked · archived control"
-                            : "Blocked by the local check"}
-                    </h2>
-                    <p>
-                      {replay
-                        ? "Run make controls to recheck the archived decisions."
-                        : "Isolated fixture · wallet unchanged"}
-                    </p>
-                  </div>
-                  {replay && which === "impostor" && <CrossDayResult />}
-                </>
-              ) : (
-                <p>
-                  {tour
-                    ? "Choose a check after the tour to inspect its outcome."
-                    : replay
-                      ? "Read the archived result for this scenario."
-                      : "Run a check to see each step."}
-                </p>
-              )}
-            </>
-          )}
-        </div>
+                    {replay && which === "impostor" && <CrossDayResult />}
+                  </>
+                ) : (
+                  <p>
+                    {tour
+                      ? "Choose a check after the tour to inspect its outcome."
+                      : replay
+                        ? "Read the archived result for this scenario."
+                        : "Run a check to see each step."}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </GlassPanel>
     </div>
   );

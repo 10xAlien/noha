@@ -94,7 +94,7 @@ function readBounded(path: string, max: number) {
 // A reset changes active IDs. Verify published browser reports using their original rules.
 const archived =
   !browserReceipt ||
-  ["console", "muse-console", "muse-v4-console"].some(
+  ["console", "muse-console", "muse-v4-console", "demo-payment"].some(
     (name) => resolve(browserReceipt) === resolve(`deployments/${name}.json`),
   );
 const local =

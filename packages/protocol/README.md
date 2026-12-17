@@ -4,11 +4,11 @@ Import `EngineEvent` and response types as TypeScript types. The event's `type` 
 
 | Source | Signal and authorization |
 | --- | --- |
-| MOCK · `make dev` | Only this service emits synthetic `eeg.frame` and operator-controlled `alertness.state` events. [Mock approvals](../../apps/mock/README.md) change an in-memory balance. |
-| REPLAYED · `make demo` | `eeg.quality` and `eeg.bands` summarize the selected signal. [Cross-day approvals](../../docs/RECORDINGS.md) produce verifiable signatures on local instructions. The local wallet simulates XLM transfers. A separate [testnet session](../../docs/INTENT.md#browser-approval) can submit a single return payment. |
+| MOCK · `make dev` | The mock emits synthetic `eeg.frame` and operator-controlled `alertness.state` events. [Mock approvals](../../apps/mock/README.md) change an in-memory balance. |
+| REPLAYED · `make demo` | `eeg.quality` and `eeg.bands` summarize the selected signal. [HEROIC](../../docs/datasets.md) supplies the Docker replay. The operator controls simulated wake states. [Cross-day approvals](../../docs/RECORDINGS.md) produce verifiable signatures on local instructions. The local wallet simulates XLM transfers. A separate [testnet session](../../docs/INTENT.md#browser-approval) can submit a single return payment. |
 | LIVE · `make auth-live` | The terminal [LSL experiment](../../docs/LIVE.md) runs a separate local proof. |
 
-The PhysioNet preview labels T9 and T10 as proxies for TP9 and TP10. The cross-day vault uses AF7, AF8, TP9 and TP10 from OpenNeuro or configured local files. The optional `auth.trial` status reports one separate experiment with simulated blinks. It grants no vault access.
+The native PhysioNet preview labels T9 and T10 as proxies for TP9 and TP10. The cross-day vault uses AF7, AF8, TP9 and TP10 from the selected headband recordings, OpenNeuro or configured local files. The optional `auth.trial` status reports one separate experiment with simulated blinks. It grants no vault access.
 
 ## Interactive replay
 

@@ -194,7 +194,7 @@ const groups = [
       ],
       [
         "Do I need a headset to try it?",
-        "No. Run make demo to use public EEG. Enroll with participant 46. Unlock with Minute 4 from the return visit and sign with Minute 5.",
+        "No. Run make demo to replay public Muse 2 recordings. Enroll with participant 5 and Visit 2. Unlock with Visit 4 A and sign with Visit 4 B.",
       ],
       ["Why the name?", "Noha is Arabic for mind or intellect."],
     ],
@@ -294,21 +294,17 @@ export function Developers() {
   return (
     <>
       <section>
-        <SectionHeader number="01" eyebrow="Quick start" title="Two commands.">
-          Use Node, Corepack and uv from the repository root. The local engine listens on port 8787
-          by default.
+        <SectionHeader number="01" eyebrow="Quick start" title="One command.">
+          Start Docker with Compose, then run this from the repository root. Open the local URL
+          printed in the terminal.
         </SectionHeader>
         <div className="site-dev">
           <CodeBlock
             language="Shell"
-            code={`# Install dependencies and the commit hook
-make setup
+            code={`make demo
 
-# Launch the console with public EEG
-make demo
-
-# For synthetic controls, stop replay and run
-# make dev`}
+# Without Make, use this instead
+# docker compose up`}
           />
           <div className="site-panel site-stack">
             <b>Three modes</b>
@@ -317,12 +313,13 @@ make demo
               testnet payment.
             </div>
             <div className="site-mode">
-              <span className="site-tag">MOCK · Local</span>Synthetic data and approval controls.
+              <span className="site-tag">MOCK · Local</span>Synthetic data and local controls when
+              replay or testnet is unavailable.
             </div>
             <div className="site-mode">
               <span className="site-tag">LIVE · Local</span>
               <span>
-                Run make live-local to open the{" "}
+                Run make live on the host to open the{" "}
                 {hosted ? "headset console" : <a href="/live">headset console</a>} for Muse over
                 LSL.
               </span>
@@ -388,7 +385,13 @@ make demo
 }
 
 const comparisons = [
-  ["Weighted model", "Current replay · 5 readings", "65–67/75", "0/1,125", "10/15"],
+  [
+    "Weighted model",
+    "Current replay model for lab caps · 5 readings",
+    "65–67/75",
+    "0/1,125",
+    "10/15",
+  ],
   ["Extended model", "Earlier study · 5 readings", "62–63/75", "0/1,125", "9–10/15"],
   ["Margin model", "Shorter enrollment · 5 readings", "57–58/75", "0/1,125", "9/15"],
   ["Mixed spectral model", "Prior replay · 5 readings", "51–52/75", "0/1,125", "8/15"],
@@ -516,7 +519,7 @@ export function Research() {
       </section>
       <section>
         <SectionHeader number="03" eyebrow="Method" title="How we measured it.">
-          Run <code>make eval-weighted</code> for the current public replay. Compare the same
+          Run <code>make eval-weighted</code> for the public lab-cap model. Compare the same
           enrollment with <code>make eval-extended</code> and a shorter one with{" "}
           <code>make eval-margin</code>.
         </SectionHeader>

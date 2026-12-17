@@ -6,9 +6,16 @@ Noha uses a brain recording to unlock a signing key on your device. A Stellar sm
 
 ## Try the demo
 
-Run [`make wallet-local`](UNIFIED_WALLET.md) with the local caches prepared. Enroll 117 from Lab 1. Try 101 for the return reading, then use 117 to unlock with Field A and approve with Field B. Restore in Security and sign again with Lab 2. In Attack Lab, run the contract checks on that receipt. The [journal](UNIFIED_TRANSACTIONS.md) records the simulated payments and refusals.
+With Docker running, use `make demo` or `docker compose up`. Open [the console](http://localhost:3000) and select **Judge mode** for a guided tour. The tour submits no transactions.
 
-Judge mode walks through the product. Attack Lab pairs local checks with actual failed authorizations. Transparency separates signal matching from end-to-end key recovery. The two-minute story is available on the landing page.
+In **REPLAYED** mode, try a payment with [public Muse recordings](datasets.md#docker-replay).
+
+1. Open **Authentication** and keep participant 5. Check the signal, enroll with Visit 2, test the backup and unlock with Visit 4 A.
+2. Open the console and choose **Open Stellar testnet**. Review the amount and recipient, then select **Create and fund**. A funded account receives a [heartbeat](PRESENCE.md#docker-replay) every 30 seconds while the signer stays unlocked and awake.
+3. Review the transfer and select **Approve with your mind** using Visit 4 B. Choose **Download proof** to [verify the signed envelopes](INTENT.md#browser-approval).
+4. In [Attack Lab](CONTROLS.md), select a scenario and **Run attack**. Open the transaction hash in Stellar Expert to inspect the result. The quantum key break is **simulated**.
+
+If a required service or dataset is unavailable at startup, **MOCK** keeps the tour and local checks available without new testnet receipts. A separate [paired wallet](UNIFIED_WALLET.md) runs offline with prepared caches. Its [journal](UNIFIED_TRANSACTIONS.md) records simulated payments and refusals.
 
 ## What ran
 

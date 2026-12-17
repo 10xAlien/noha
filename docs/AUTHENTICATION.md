@@ -1,6 +1,6 @@
 # From EEG to a local signature
 
-Run `make setup` once. Use `make auth` for a local trial, `make demo` for the Neural Console in replay mode, or `make auth-testnet` to create a public testnet account and transfer one free test XLM back to the disposable payer. Only the last command submits transactions. All three use the public [PhysioNet recordings](../data/README.md). See [verification results](metrics.md) for measured errors.
+Run `make setup` once. Use `make auth` for a local trial, `NOHA_TESTNET=0 make demo-native` for the local Neural Console, or `make auth-testnet` to create a public testnet account and transfer one free test XLM back to the disposable payer. Only the last command submits transactions. All three use the public [PhysioNet recordings](../data/README.md). See [verification results](metrics.md) for measured errors.
 
 ## What is measured
 

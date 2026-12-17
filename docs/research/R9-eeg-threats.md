@@ -8,13 +8,13 @@ Reaction spoofing is a threat model here. A timely response can originate outsid
 
 ## Sources
 
-- [Maiorana et al., IEEE BTAS 2013](https://doi.org/10.1109/BTAS.2013.6712726), [authors' publication list](https://biomedia4n6.uniroma3.it/research/publications.html).
+- [Maiorana et al., IEEE BTAS 2013](https://doi.org/10.1109/BTAS.2013.6712726).
 - [Tapal and Bagley, 2026 preprint](https://arxiv.org/abs/2609.01856), [Wu et al., physiological computing review](https://arxiv.org/abs/2102.02729).
 - [NIST SP 800-63B, biometric controls](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/).
 
 ## Decision
 
-The [Attack Lab](../CONTROLS.md) keeps its fixed mock fixtures separate from archived EEG comparisons and testnet receipts. Neither path collects credentials or personal recordings. The table describes the scope of defensive testing.
+In connected replay, [Attack Lab](../CONTROLS.md) submits a testnet transaction for each attempted transfer. A failed receipt establishes which authorization the account refused. Local controls exercise the EEG gate separately. Mock fixtures and archived results remain available without ledger submissions. The table describes the scope of defensive testing.
 
 | Risk | Reproducible defensive test | Limit of the evidence |
 | --- | --- | --- |

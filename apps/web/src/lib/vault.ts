@@ -1,4 +1,5 @@
 import type {
+  Alertness,
   Attack,
   EnrollmentQuality,
   TestnetPayment,
@@ -43,13 +44,13 @@ export function saveReceipt(receipt: object, digest: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
-async function send(route: string, body?: object) {
+async function send(route: string, body?: object, timeout = 180_000) {
   const response = await fetch(url + route, {
     method: body ? "POST" : "GET",
     headers: { ...pairedHeaders(), "Content-Type": "application/json", "X-Noha-Vault": "1" },
     body: body && JSON.stringify(body),
     cache: "no-store",
-    signal: AbortSignal.timeout(180_000),
+    signal: AbortSignal.timeout(timeout),
   }).catch(() => {
     throw Error("Check the engine connection and activity before trying again.");
   });
@@ -102,6 +103,19 @@ export type ContractResult = {
 export const vaultApi = {
   contractCheck: (revision: string, id: string): Promise<ContractResult> =>
     send(`/guarded/${encodeURIComponent(id)}`, { revision }),
+  alertness: (state: Alertness["state"]): Promise<unknown> => send("/alertness", { state }),
+  async attack(scenario: Attack["scenario"]): Promise<Attack> {
+    const row: Attack = await send(`/attacks/${scenario}`, {}, 300_000);
+    if (
+      row?.scenario !== scenario ||
+      row.step !== "finish" ||
+      !["accepted", "blocked", "error"].includes(row.status) ||
+      typeof row.detail !== "string" ||
+      ((row.status !== "error" || row.hash != null) && !/^[0-9a-f]{64}$/.test(row.hash ?? ""))
+    )
+      throw Error("Invalid testnet result.");
+    return row;
+  },
   control: (name: Attack["scenario"]): Promise<Attack> => send(`/controls/${name}`, {}),
   exportKit: (revision: string): Promise<{ archive: string; code: string }> =>
     send("/export", { revision }),

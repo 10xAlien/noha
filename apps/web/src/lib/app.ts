@@ -1,5 +1,5 @@
 "use client";
-import type { Account, AgentRequest, EngineEvent, VaultSnapshot } from "@noha/protocol";
+import type { Account, AgentRequest, Attack, EngineEvent, VaultSnapshot } from "@noha/protocol";
 import { createContext, useContext } from "react";
 import type { Snapshot } from "./engine";
 export const nav = {
@@ -36,6 +36,11 @@ export type View = keyof typeof nav;
 export type Payment = { recipient: string; amount: string; agent?: AgentRequest };
 export type App = Snapshot & {
   mode?: EngineEvent["mode"];
+  lab: {
+    pending?: Attack["scenario"];
+    attempts: Attack[];
+    run: (scenario: Attack["scenario"]) => Promise<void>;
+  };
   vault?: VaultSnapshot;
   setVault: (data: VaultSnapshot) => void;
   account?: Account;
@@ -48,6 +53,8 @@ export type App = Snapshot & {
   approve: (payment: Payment) => void;
   tour: number;
   startTour: () => void;
+  pausedStep: number;
+  pauseTour: (step: number) => void;
 };
 export const AppContext = createContext<App | null>(null);
 export function useApp() {

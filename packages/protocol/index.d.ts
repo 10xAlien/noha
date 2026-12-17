@@ -216,7 +216,7 @@ export interface Presence {
 export interface AlertnessStateEvent {
   type: "alertness.state";
   ts: number;
-  mode: "mock";
+  mode: "mock" | "replay";
   data: Alertness;
 }
 /**

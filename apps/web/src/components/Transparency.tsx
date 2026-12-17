@@ -660,7 +660,10 @@ export function Transparency() {
         vault.testnet
           ? ["Wallet", "Stellar testnet", "Separate from the local simulated balance"]
           : ["Wallet", "Simulated XLM", "Local instructions only"],
-        ["Attack Lab", "Local checks", "Fresh runs and archived controls"],
+        vault.testnet
+          ? ["Attack Lab", "Stellar testnet", "Disposable transfers and separate archived controls"]
+          : ["Attack Lab", "Local checks", "Fresh runs and archived controls"],
+        ["Quantum break", "Simulated", "Fee-payer compromise assumed"],
       ]
     : [
         [
@@ -679,11 +682,13 @@ export function Transparency() {
           vault?.local ? "Off" : "Simulated",
           vault?.local ? "Local files only" : "Local cue response",
         ],
-        ["Signature", "Verified", "make auth · ML-DSA-44"],
-        ["Heartbeat", "Testnet", "90-second contract window"],
+        mode === "mock"
+          ? ["Signature", "Simulated", "Local wallet"]
+          : ["Signature", "Verified", "make auth · ML-DSA-44"],
+        ["Heartbeat", mode === "mock" ? "Simulated" : "Testnet", "90-second contract window"],
         [
           "Attack Lab",
-          "Local checks",
+          vault?.testnet ? "Stellar testnet" : "Local checks",
           mode === "mock" ? "Fixed test fixtures" : "Fresh runs and archived testnet receipts",
         ],
         ["Quantum break", "Simulated", "Fee-payer compromise assumed"],

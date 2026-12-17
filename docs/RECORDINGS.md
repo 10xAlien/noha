@@ -1,8 +1,10 @@
 # Sign from a return recording
 
-Run `make demo` from the repository root. The [Neural Console](http://localhost:3000) opens in **REPLAYED** mode. Two first-day EEG readings seal a local ML-DSA-44 signer. One reading from a later visit unlocks it and another authorizes a payment. A stored recording can be replayed, so this exercise measures key recovery across visits.
+This guide covers native OpenNeuro replay and local file imports. For Docker with Muse 2, see the [quick start](../README.md) and [dataset guide](datasets.md).
 
-Use `NOHA_INSTANCE=1 make demo` for [port 3001](http://localhost:3001) and engine port 8788. The default pair is 3000 and 8787.
+Run `make setup`, then `make demo-native` from the repository root. The [Neural Console](http://localhost:3000) opens in **REPLAYED** mode. Two first-day EEG readings seal a local ML-DSA-44 signer. One reading from a later visit unlocks it and another authorizes a payment. A stored recording can be replayed, so this exercise measures key recovery across visits.
+
+Use `NOHA_INSTANCE=1 make demo-native` for [port 3001](http://localhost:3001) and engine port 8788. The default pair is 3000 and 8787.
 
 ## Guided setup
 
@@ -29,7 +31,7 @@ Choose **Sign a local payment** after setup or **Sign a payment** in the console
 
 ## Sign on Stellar testnet
 
-Public replay with an in-memory vault offers **Open Stellar testnet** after setup and in the console. Use `NOHA_TESTNET=0 make demo` to hide this flow and disable its engine routes. With `NOHA_MUSE=1`, `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, the flow is off by default. Add `NOHA_TESTNET=1` to the same launch command to enable it. Testnet publishes the signer’s public key and signed transactions. The recordings stay on this device.
+Native OpenNeuro replay with an in-memory vault offers **Open Stellar testnet** after setup and in the console. Use `NOHA_TESTNET=0 make demo-native` to hide this flow and disable its engine routes. With `NOHA_MUSE=1`, `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, the flow is off by default. Add `NOHA_TESTNET=1` to the same launch command to enable it. Testnet publishes the signer’s public key and signed transactions. The recordings stay on this device.
 
 1. Unlock the vault and choose **Open Stellar testnet**. Check the signer and choose 0.01–1.00 test XLM. Select the fee payer or an existing testnet G address. **Create and fund** generates a disposable fee payer and asks Friendbot to fund it. The payer deploys a smart account bound to your signer and deposits the reviewed amount.
 2. Wait for the payment review. If prompted, choose **Refresh unlock** or **Unlock with EEG**, then **Unlock vault → Return to testnet**. Approval needs at least 30 seconds left in the signing window.
@@ -55,7 +57,7 @@ Replace the filename with the downloaded name and set `SIGNER` to your saved val
 The default vault survives page reloads and ends when the engine stops. For a persistent Mac session, choose a private directory outside the repository. Start with the same path each time. Use separate paths for personal and public visits.
 
 ```sh
-NOHA_VAULT_DIR="$HOME/noha-public-vault" make demo
+NOHA_VAULT_DIR="$HOME/noha-public-vault" make demo-native
 ```
 
 The engine saves an encrypted snapshot and keeps its key and snapshot hash in the macOS Keychain. It starts locked after a restart. **Restore backup** rebinds the credential to a new device key using the ML-KEM envelope held by this session. Both pieces share one storage boundary. This operation cannot recover a lost directory or Keychain item. **Reissue credential** checks a return reading and refreshes the gate and backup for the same signer. **Replace vault** creates a new signer and resets the local wallet.
@@ -76,7 +78,7 @@ PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.prepare_recordings \
   --later 2026-11-12 "$HOME/eeg/open-2.edf" "$HOME/eeg/closed-2.edf" \
   --output "$HOME/noha-visits"
 
-NOHA_RECORDINGS="$HOME/noha-visits" make demo
+NOHA_RECORDINGS="$HOME/noha-visits" make demo-native
 ```
 
 For longer enrollment, add `--enroll-second OPEN CLOSED` with two more **120-second** files from a separate session on the first day. Noha uses a full two minutes per condition from each session. Add `--later-second OPEN CLOSED` to use separate recordings from the return date. This option takes the first **60 seconds** from each of the four return files. Either option works independently.
@@ -89,7 +91,7 @@ PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.prepare_recordings \
   --later-second open-4.edf closed-4.edf \
   --output "$HOME/noha-long-visits"
 
-NOHA_RECORDINGS="$HOME/noha-long-visits" make demo
+NOHA_RECORDINGS="$HOME/noha-long-visits" make demo-native
 ```
 
 - **EDF, BDF or FIF** files must label four EEG channels AF7, AF8, TP9 and TP10. MNE supplies calibrated volts. Confirm channel calibration in the original files.

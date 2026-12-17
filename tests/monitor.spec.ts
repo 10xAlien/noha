@@ -99,3 +99,76 @@ for (const width of [1440, 390]) {
     expect((await (await request.get(`${server}/account`)).json()).history).toEqual(before.history);
   });
 }
+
+test("tour resumes after opening setup and the source stays visible inside dialogs", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(web);
+  await button(page, "More").click();
+  await expect(page.locator("dialog .dialog-mode")).toBeInViewport();
+  await button(page, "Judge mode").click();
+  const tour = page.getByRole("dialog", { name: "Judge mode" });
+  await tour.getByRole("button", { name: "Next" }).click();
+  await tour.getByRole("button", { name: "Open setup" }).click();
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator(".id-header .mode")).toBeInViewport();
+  await button(page, "Resume tour · 3/11").click();
+  await expect(tour).toContainText("Step 3 of 11");
+  await page.keyboard.press("Escape");
+  await page.locator(".pill").click();
+  await expect(page.locator("dialog .dialog-mode")).toBeInViewport();
+});
+
+test("testnet lab shows even a failed receipt, preserves an unconfirmed hash and rejects malformed hashes", async ({
+  page,
+}) => {
+  await page.routeWebSocket("**/ws?history=1", (socket) => {
+    socket.send(
+      JSON.stringify({
+        type: "system.mode",
+        mode: "replay",
+        ts: Date.now(),
+        data: { mode: "replay", labels: ["REPLAYED"] },
+      }),
+    );
+  });
+  await page.route(`${server}/vault`, (route) =>
+    route.fulfill({ json: { mode: "replay", testnet: true, revision: "public-test" } }),
+  );
+  let calls = 0;
+  await page.route(`${server}/vault/attacks/*`, (route) => {
+    const scenario = route.request().url().split("/").at(-1);
+    calls++;
+    return route.fulfill({
+      json: {
+        scenario,
+        step: "finish",
+        status: calls === 2 ? "error" : "blocked",
+        detail: calls === 2 ? "Submission unconfirmed." : "Stellar recorded FAILED.",
+        runId: `test-${calls}`,
+        hash: calls > 2 ? "invalid" : String(calls).repeat(64),
+      },
+    });
+  });
+  await page.goto(`${web}?view=attacks`);
+  await expect(page.getByText("10 testnet checks")).toBeVisible();
+  await page.locator('[data-scenario="fee_payer"]').click();
+  await expect(page.getByText("Simulated fee-payer compromise")).toBeVisible();
+  await button(page, "Run attack").click();
+  const outcome = page.locator(".outcome");
+  await expect(outcome).toContainText("Blocked on chain");
+  await expect(outcome.locator("a")).toHaveAttribute(
+    "href",
+    `https://stellar.expert/explorer/testnet/tx/${"1".repeat(64)}`,
+  );
+  await button(page, "Run again").click();
+  await expect(outcome).toContainText("Submission unconfirmed.");
+  await expect(outcome.locator("a code")).toHaveText("2".repeat(64));
+  await page.getByText("Earlier attempts").click();
+  await expect(page.locator("details code")).toHaveText("1".repeat(64));
+  await button(page, "Try again").click();
+  await expect(outcome).toContainText("Lost the engine response");
+  await expect(outcome.locator("a")).toHaveCount(0);
+  expect(calls).toBe(3);
+});

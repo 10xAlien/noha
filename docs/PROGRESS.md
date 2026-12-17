@@ -2,6 +2,22 @@
 
 See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decisions](DECISIONS.md).
 
+## Release verification · 17 December
+
+- [x] Read the build and UI briefs from the private project archive, handoff, decisions and verification history. The awake addendum was absent.
+- [x] Finish the allowlist and factory, release checksums, reusable testnet bootstrap and reset recovery.
+- [x] Connect the recurring heartbeat, agent simulator, Attack Lab receipts, mode labels and guided tour.
+- [x] Package Docker replay and explicit mock fallback, doctor, ports and continuous integration.
+- [x] Build a static replay of recorded evidence with deployment configuration. Keep the site local.
+- [x] Deploy and check the contracts and push the first tested release batch.
+- [x] Sign a 0.25 test XLM payment in Chrome. Three heartbeats and the deploy, fund and payment receipts opened on Stellar Expert.
+- [x] Check the archive, Markdown links and history for secrets. Recheck the final commits.
+- [x] Run 37 Rust, 29 JavaScript, 854 Python and 45 offline browser tests. Five additional startup tests cover unavailable datasets and services.
+- [x] Confirm all ten testnet refusals on Stellar Expert and by RPC. [Receipts](DEMO_RECEIPTS.md)
+- [x] Verify the Docker fallback with all eleven tour steps and ten offline controls.
+- [ ] Repeat the clean Docker launch, Judge Mode and testnet cases against the final checkout and check CI.
+- [x] Finish release documentation, review tracked files, commit and push tested batches.
+
 ## Wearable and wallet integration
 
 - [x] [Paired local wallet](UNIFIED_WALLET.md) completed Lab 1 enrollment, wrong-wearer refusal, two return dates, backup recovery, Guarded Wasm payments, local freeze, resume and attack rechecks. A separate virtual passkey test crossed 100 simulated XLM. [Receipts](UNIFIED_TRANSACTIONS.md)

@@ -150,7 +150,7 @@ test("the protocol and quick start examples can be copied", async ({ page }) => 
   await page.getByRole("button", { name: "Copy Shell" }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toContain("make dev");
+    .toMatch(/^make demo[\s\S]*docker compose up/);
   await page.getByRole("button", { name: "Copy JSON" }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))

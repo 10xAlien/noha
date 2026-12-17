@@ -66,6 +66,13 @@ export function useEngine(retryKey = 0): Snapshot {
             !["mock", "replay", "live"].includes(event.mode)
           )
             throw Error();
+          if (
+            event.type === "system.mode" &&
+            (event.data.mode !== event.mode ||
+              !Array.isArray(event.data.labels) ||
+              event.data.labels.some((label) => typeof label !== "string"))
+          )
+            throw Error();
           if (event.type === "eeg.frame" && event.mode !== "mock") throw Error();
           setState((previous) => {
             const current = event.type === "system.mode" ? empty : previous;

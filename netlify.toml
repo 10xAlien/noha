@@ -1,0 +1,14 @@
+[build]
+  command = "corepack pnpm install --frozen-lockfile && make site"
+  publish = "dist/site"
+
+[build.environment]
+  NODE_VERSION = "24.20.0"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

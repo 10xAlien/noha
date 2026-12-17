@@ -2,6 +2,7 @@
 
 import asyncio
 import math
+import os
 from decimal import Decimal
 from time import time_ns
 from typing import Literal
@@ -20,6 +21,7 @@ from starlette.responses import Response
 
 from services.attacks import fixtures as controls
 
+from .agent import Agent
 from .wallet import Wallet
 
 CHANNELS = ("AF7", "AF8", "TP9", "TP10")
@@ -56,7 +58,7 @@ class Demo:
         self.enrollment = p.Enrollment(mode="mock", state="idle", progress=0)
         self.presence = p.Presence(state="ACQUIRING", since=now())
         self.alertness = p.Alertness(state="awake")
-        self.pending = not empty
+        self.pending = not empty and Agent().request(self.wallet, now(), AGENT) is not None
         self.last: int | None = None
         self.intents: dict[str, Transfer] = {}
         for listener in self.listeners:
@@ -67,6 +69,8 @@ class Demo:
     def greet(self, queue: asyncio.Queue[p.Event]) -> None:
         ts = now()
         labels = ["Synthetic EEG", "Simulated liveness", "No transactions"]
+        if reason := os.getenv("NOHA_FALLBACK"):
+            labels.append(f"Fallback · {reason}")
         queue.put_nowait(event("system.mode", {"mode": "mock", "labels": labels}, ts))
         queue.put_nowait(event("alertness.state", self.alertness, ts))
         queue.put_nowait(event("presence.state", self.presence, ts))

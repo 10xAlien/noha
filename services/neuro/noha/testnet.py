@@ -89,6 +89,9 @@ class Testnet:
     """One serialized child per account. Only the child knows the disposable payer secret."""
 
     def __init__(self, vault: ReplayVault, root: Path):
+        self.automatic = os.getenv("NOHA_DEMO") == "1"
+        self.latest: p.Heartbeat | None = None
+        self.due = 0.0
         self.vault = vault
         self.root = root
         self.state = empty()
@@ -122,6 +125,8 @@ class Testnet:
             await self.stop()
             self.require(body)
         self.state = empty()
+        self.latest = None
+        self.due = 0.0
         self.state.commitment = body.commitment
         self.state.amount = body.amount
         self.state.recipient = body.recipient
@@ -157,7 +162,7 @@ class Testnet:
                 "packages/sdk/src/smoke.mts",
                 "--console",
                 cwd=self.root,
-                env={"PATH": os.environ["PATH"]},
+                env={"PATH": os.environ["PATH"], "NOHA_DEMO": "1" if self.automatic else "0"},
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
@@ -191,9 +196,58 @@ class Testnet:
             for row in self.state.steps
         )
 
+    def renewal(self) -> p.TestnetPayment | None:
+        """Recheck the same unlocked recording. This path may only request rule zero."""
+        state = self.state
+        beat = self.vault.heartbeat
+        if (
+            not self.automatic
+            or state.phase != "funded"
+            or not state.wallet
+            or not state.payer
+            or not beat
+            or state.commitment != beat.commitment
+            or not self.vault.snapshot().unlockedUntil
+        ):
+            return None
+        return p.TestnetPayment(
+            network="testnet",
+            action="heartbeat-and-pay",
+            session=state.session,
+            revision=self.vault.revision,
+            commitment=beat.commitment,
+            amount=state.amount,
+            recipient=state.recipient,
+            payer=state.payer,
+            wallet=state.wallet,
+            heartbeat=beat.minute,
+            minute=beat.minute + (1 if beat.minute % 2 else -1),
+        )
+
+    async def next_review(self, deadline: float) -> tuple[p.TestnetPayment, str]:
+        """One private SDK channel serializes renewals with explicit payment approval."""
+        if self.approval is None:
+            raise ValueError
+        clock = asyncio.get_running_loop().time
+        while not self.approval.done():
+            if clock() >= deadline:
+                raise TimeoutError
+            if clock() >= self.due and (review := self.renewal()):
+                self.due = clock() + 30
+                return review, "renew"
+            await asyncio.wait(
+                [self.approval],
+                timeout=min(1, max(0.05, self.due - clock())) if self.due > clock() else 1,
+            )
+        payment = self.approval.result()
+        # A recently confirmed heartbeat may be reused for this same account.
+        return payment, "pay" if self.latest and clock() < self.due else "approve"
+
     async def exchange(
         self, setup: p.TestnetSetup, writer: asyncio.StreamWriter, reader: asyncio.StreamReader
     ) -> None:
+        deadline = asyncio.get_running_loop().time() + 1800
+        command = ""
         payment = None
         previous = None
         state = self.state
@@ -217,12 +271,27 @@ class Testnet:
                 if message.action == "payment" and (not previous or previous.rule != 1):
                     raise ValueError
                 step = p.LedgerStep.model_validate(message.model_dump(exclude={"kind"}))
+                if step.action == "heartbeat" and step.status == "SUCCESS" and step.hash:
+                    now = self.vault.clock()
+                    self.latest = p.Heartbeat(
+                        lastAt=now,
+                        nextAt=now + 30_000,
+                        hash=step.hash,
+                        windowSeconds=90,
+                    )
                 state.steps = [row for row in state.steps if row.action != step.action] + [step]
                 continue
             elif isinstance(message, Ready):
                 if (
                     not state.payer
-                    or state.wallet
+                    or (
+                        state.wallet
+                        and (
+                            state.wallet != message.wallet
+                            or command != "renew"
+                            or not self.confirmed("heartbeat")
+                        )
+                    )
                     or not self.approval
                     or not StrKey.is_valid_contract(message.wallet)
                     or not self.confirmed("deploy")
@@ -230,12 +299,19 @@ class Testnet:
                 ):
                     raise ValueError
                 state.wallet = message.wallet
-                state.phase = "funded"
-                payment = await asyncio.wait_for(self.approval, 1800)
-                reply = "approve"
+                if state.phase == "creating":
+                    state.phase = "funded"
+                payment, command = await self.next_review(deadline)
+                if command != "pay":
+                    previous = None
+                reply = command
             elif isinstance(message, Challenge):
                 if not payment or (message.rule == 1 and not self.confirmed("heartbeat")):
                     raise ValueError
+                if (command == "renew" and message.rule != 0) or (
+                    command == "pay" and message.rule != 1
+                ):
+                    raise ValueError("Unexpected review rule")
                 message.check(payment, previous)
                 reply = await asyncio.to_thread(
                     self.vault.network_proof,
@@ -271,7 +347,7 @@ class Testnet:
                 404, "Finish the testnet payment to download the signed envelopes."
             )
         try:
-            content = (self.root / ".cache" / "testnet" / f"{state.payer}.json").read_bytes()
+            content = (self.root / ".cache" / "testnet" / f"{state.wallet}.json").read_bytes()
         except OSError:
             raise HTTPException(
                 404, "The receipt is unavailable. Open the ledger links instead."

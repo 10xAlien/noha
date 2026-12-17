@@ -1,12 +1,12 @@
 # Local engine
 
-Run `make setup` from the repository root. Use `make demo` for the Neural Console or `make data && make replay` for the standalone public summary stream.
+Run `make setup` from the repository root. Use `make demo-native` for the native OpenNeuro console or `make data && make replay` for the standalone public summary stream.
 
 ## Cross-day vault
 
 [Enroll, unlock and sign](../../docs/RECORDINGS.md) with public OpenNeuro visits or import two days of local files with `scripts.prepare_recordings`. The [reader](noha/recordings.py) uses [Weighted](../../ml/WEIGHTED.md) for public visits and a [separate cap profile](../../ml/INDEPENDENT.md) for imports. Existing joint and mixed credentials retain their encoder. The [vault](noha/replay_vault.py) verifies a later reading for unlock and a different reading for each approval in that window. A signed instruction updates the local balance after verification. The engine writes a Markdown journal under `.cache/replay-transactions/`.
 
-The [testnet controller](noha/testnet.py) starts a disposable payer only after an explicit review. See [browser approval](../../docs/INTENT.md#browser-approval) for the fixed one-XLM flow and verification commands. `NOHA_TESTNET=0 make demo` disables that controller.
+In native replay, the [testnet controller](noha/testnet.py) starts a disposable payer only after an explicit review. See [browser approval](../../docs/INTENT.md#browser-approval) for the reviewed transfer flow and verification commands. `NOHA_TESTNET=0 make demo-native` disables that controller.
 
 The wallet lives in memory by default. On macOS, `NOHA_VAULT_DIR` enables [encrypted snapshots](noha/vault/session_store.py) with a Keychain device factor. The local [WebAuthn option](noha/passkey.py) uses `http://localhost:3000`. Once registered, the passkey is required for payments over 100 XLM.
 
@@ -21,7 +21,7 @@ NUMBA_NUM_THREADS=1 .venv/bin/pytest -q services/neuro
 
 | Command | What it verifies |
 | --- | --- |
-| `make auth` | Disjoint PhysioNet readings and [simulated blink responses](../../docs/LIVENESS.md). The public demo reports this separate trial over WebSocket. |
+| `make auth` | Disjoint PhysioNet readings and [simulated blink responses](../../docs/LIVENESS.md). Native OpenNeuro replay reports this separate trial over WebSocket. |
 | `make auth-crossday` | Two [later public readings](../../ml/CROSSDAY.md), including one after backup restore. |
 | `make auth-live` | One local proof from a consented [LSL stream](../../docs/LIVE.md). |
 | `make proof-paced` | A [local Wasm heartbeat and shorter reading](../../docs/PROOF.md). |

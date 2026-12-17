@@ -4,6 +4,14 @@ Noha reads one explicitly selected LSL stream. Each review signs the chosen reci
 
 An LSL publisher can forge timestamps, samples and metadata. The [wake estimates](../ml/AWAKE.md) use labeled public recordings. The acquisition and signing flow has synthetic device tests. Physical Muse S Athena behavior remains unmeasured. Keep this experiment isolated from funds.
 
+## Muse S Athena on the host
+
+1. Use the [native development tools](../AGENTS.md#run-and-test) on the computer with Bluetooth. Run `make setup`, then `make live` to install the locked headset dependencies and start the console. Stop Docker first if it occupies ports 3000 and 8787.
+2. With consent, connect the headband over Bluetooth using a local Muse-compatible LSL publisher. Verify its [channel names, units and timing](#before-any-live-session). A publisher omitting units requires [explicit calibration settings](#verified-muse-outlet-without-unit-metadata).
+3. Open the printed `/live` URL. Enter the exact stream name, accept the processing notice and select **Connect headset**. Look for **LIVE** during acquisition. Follow the [enrollment and approval steps](#awake-to-sign).
+
+Docker feeds [recorded data](datasets.md#docker-replay) directly to the engine. It requires neither Bluetooth nor an LSL publisher.
+
 ## Offline launcher
 
 With dependencies already installed, run `make live-local`. This starts only the loopback UI and engine and performs no package installation. If the live dependencies are in a separate virtual environment, pass its executable directory as `PY`, for example `make PY=.cache/live-deps/bin live-local`. Use a local LSL publisher. The engine waits for consent before connecting.

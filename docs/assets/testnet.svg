@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stellar testnet" width="111" height="22">
+  <clipPath id="shape"><rect width="111" height="22" rx="5"/></clipPath>
+  <g clip-path="url(#shape)"><path fill="#30353c" d="M0 0h53v22H0z"/><path fill="#534ea3" d="M53 0h58v22H53z"/></g>
+  <g fill="white" font-family="Verdana,Arial,sans-serif" font-size="12" text-anchor="middle">
+    <text x="26.5" y="15">Stellar</text><text x="82.0" y="15">testnet</text>
+  </g>
+</svg>

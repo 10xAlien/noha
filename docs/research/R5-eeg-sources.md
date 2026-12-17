@@ -32,9 +32,7 @@ The cap omits TP9 and TP10. The Neural Console labels the temporal channels as p
 
 The [authentication trial](../AUTHENTICATION.md) uses checksum-pinned S001R01, S001R02, S001R03 and S002R02. The [trained metric](../../ml/MODEL_CARD.md) excludes the two demo subjects from fitting, calibration and evaluation. [Cross-visit tests](../metrics.md) use OpenNeuro ds004148 and ds007176. The live adapter retains no personal recording.
 
-## Open questions
-
-How reliably does the target headset report units and missing contacts? Can a local-only LSL setup be verified on each supported OS? Are the Muse 2 archive terms compatible with public demos?
+Docker replays the [HEROIC Muse 2 release](../datasets.md#docker-replay) under CC BY 4.0. The optional live path requires separate validation of stream units, contact quality and local-only LSL transport on each host.
 
 ## Cross-visit follow-up
 

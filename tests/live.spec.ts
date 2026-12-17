@@ -38,6 +38,7 @@ test("live UI waits for consent and stops on signal loss", async ({ page }) => {
     .getByRole("list", { name: "Headset session progress" })
     .locator("[aria-current=step]");
   await expect(current).toContainText("Connect");
+  await expect(page.locator("header .tag")).toHaveText("OFFLINE");
   await expect(
     page.getByRole("list", { name: "Electrode positions" }).getByRole("listitem"),
   ).toHaveCount(4);
@@ -50,6 +51,7 @@ test("live UI waits for consent and stops on signal loss", async ({ page }) => {
   await connect.click();
   const enroll = page.getByRole("button", { name: /Enroll for/ });
   await expect(page.getByRole("heading", { name: "Enrollment paused" })).toBeVisible();
+  await expect(page.locator("header .tag")).toHaveText("LIVE · Local LSL");
   await expect(enroll).toBeDisabled();
   alertness = "awake";
   await expect(page.getByRole("heading", { name: "Ready to enroll" })).toBeVisible();
@@ -64,6 +66,7 @@ test("live UI waits for consent and stops on signal loss", async ({ page }) => {
   await expect(current).toContainText("Review");
   phase = "locked";
   await expect(page.getByText("Session locked")).toBeVisible();
+  await expect(page.locator("header .tag")).toHaveText("OFFLINE");
   await expect(page.getByRole("figure", { name: "Recent electrode contact" })).toHaveCount(0);
   await expect(approve).toBeDisabled();
   await page.getByRole("button", { name: "Stop and clear" }).click();

@@ -1,4 +1,4 @@
-/** Rebuild the static landing site and isolated, browser-only mock. */
+/** Rebuild the static landing site and isolated, recorded signal viewer. */
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -32,6 +33,13 @@ for (const name of [
   "src/lib/loopback.ts",
 ])
   cpSync(join(web, name), join(stage, name), { recursive: true, dereference: true });
+// Keep the export self-contained and free of private engine code.
+const pages = join(stage, "src/app/site/pages.tsx");
+cpSync("ml/metrics/muse-v6.json", join(stage, "src/app/site/muse-v6.json"));
+writeFileSync(
+  pages,
+  readFileSync(pages, "utf8").replace("../../../../../ml/metrics/muse-v6.json", "./muse-v6.json"),
+);
 const layout = join(stage, "src/app/layout.tsx");
 writeFileSync(
   layout,
@@ -66,4 +74,8 @@ for (const filename of readdirSync(output, { recursive: true })) {
   if (/127\.0\.0\.1:8787|\/vault\/|localhost:8787|\bS[A-Z2-7]{55}\b/.test(data))
     throw Error(`Local engine reference in ${filename}`);
 }
-console.log("Static output", output);
+const publish = resolve("dist/site");
+rmSync(publish, { recursive: true, force: true });
+cpSync(output, publish, { recursive: true });
+rmSync(stage, { recursive: true, force: true });
+console.log("Static output", publish);

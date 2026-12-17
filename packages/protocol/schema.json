@@ -209,7 +209,10 @@
           "type": "integer"
         },
         "mode": {
-          "const": "mock",
+          "enum": [
+            "mock",
+            "replay"
+          ],
           "type": "string"
         },
         "data": {

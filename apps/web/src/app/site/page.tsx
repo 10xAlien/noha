@@ -36,7 +36,7 @@ function Hero() {
             Enroll with one day’s brain signal. Unlock on a later visit and use a separate reading
             to sign a payment locally.{" "}
             {hosted
-              ? "Explore the simulation in your browser or run public EEG locally."
+              ? "Replay recorded band power with simulated payments in your browser."
               : "Try public EEG recordings without a headset."}
           </p>
           <Actions />
@@ -60,8 +60,8 @@ function AttackLab() {
   return (
     <section className="site-stack">
       <SectionHeader number="08" eyebrow="Attack Lab" title="Try to break it.">
-        Explore the checks on device and on Stellar. Inspect a testnet receipt to see where the
-        contract refused a payment.
+        In the connected demo, each check submits a separate transfer on Stellar testnet. The
+        receipt shows whether the contract accepted it.
       </SectionHeader>
       <div className="site-lab">
         <div className="site-panel site-stack">
@@ -82,9 +82,9 @@ function AttackLab() {
               ["pulse", "Edited signal", "Local"],
               ["lock-keyhole-minimalistic", "Locked device", "Local"],
               ["database", "Modified helper", "Local"],
-              ["pen-new-square", "Damaged signature", "Local"],
-              ["history", "Signature replay", "Local"],
-              ["stopwatch", "Stale heartbeat", "Local"],
+              ["pen-new-square", "Damaged signature", "Testnet"],
+              ["history", "Signature replay", "Testnet"],
+              ["stopwatch", "Stale heartbeat", "Testnet"],
               ["atom", "Quantum break", "Simulated"],
             ].map(([icon, label, detail]) => (
               <p key={label}>
@@ -130,12 +130,12 @@ function AttackLab() {
 }
 function Sources() {
   const facts = [
-    ["EEG signal", "Replayed", "Public lab recordings in the demo"],
+    ["EEG signal", "Replayed", "Public HEROIC Muse 2 recordings"],
     ["Unlock", "Local", "Return EEG must recover the enrolled signer"],
     ["Blink trial", "Simulated", "A separate PhysioNet trial supplies blink responses"],
     ["Key and signature", "Local", "BCH recovery and ML-DSA-44 signing"],
     ["Testnet payment", "Opt in", "A signed heartbeat and up to 1 test XLM"],
-    ["Attack Lab", "Controls", "Local checks and archived testnet results"],
+    ["Attack Lab", "Controls", "Local checks and disposable testnet transfers"],
     ["Quantum break", "Simulated", "The fee payer is assumed compromised"],
     ["Passkey", "Optional", "Adds a second factor above 100 local XLM"],
   ];

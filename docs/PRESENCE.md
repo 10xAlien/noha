@@ -42,7 +42,13 @@ checks. The [live input](LIVE.md) requires separate sensor validation.
 
 ## Integration
 
-The [experimental runner](../services/neuro/noha/authentication.py) binds each challenge to the digest and operation class. It checks the latest 12 seconds at 16, 18 and 20 seconds and the complete 20 seconds at the final step. The windows overlap and jointly contribute one decision. During a live challenge the sensor must supply a fresh 1.5-second slot to preserve continuity. A contact observation cannot add identity matches or extend an existing PRESENT session. Each approval or denial clears the session, including on exceptions. The testnet runner requests one replay heartbeat without automatic renewal.
+The [experimental runner](../services/neuro/noha/authentication.py) binds each challenge to the digest and operation class. It checks the latest 12 seconds at 16, 18 and 20 seconds and the complete 20 seconds at the final step. The windows overlap and jointly contribute one decision. During a live challenge the sensor must supply a fresh 1.5-second slot to preserve continuity. A contact observation cannot add identity matches or extend an existing PRESENT session. Each approval or denial clears the session, including on exceptions. The native testnet runner requests a single replay heartbeat for each reviewed transfer.
+
+## Docker replay
+
+In `make demo`, **Create and fund** prepares a testnet wallet. While that wallet is funded, the enrolled signer is unlocked and the simulated wake state is **Awake**, the [testnet controller](../services/neuro/noha/testnet.py) requests a heartbeat every 30 seconds. The [vault](../services/neuro/noha/replay_vault.py) checks the current credential and return reading before signing. The engine reports confirmed heartbeats with their transaction hash.
+
+Locking, losing the match or selecting **Drowsy** or **Asleep** stops renewal. Switching back to **Awake** requires a fresh unlock. An earlier ledger confirmation can remain valid for up to 90 seconds. The wake control simulates a gate for public replay. The [native headset path](LIVE.md) evaluates live sensor input locally during each review.
 
 ## Mock controls
 

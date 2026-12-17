@@ -1,9 +1,12 @@
-# Offline defensive controls
+# Attack Lab and archived controls
 
 ## Attack Lab modes
 
 - In MOCK, `make dev` runs [fixed checks](../apps/mock/README.md#attack-lab) through `POST /attacks/{scenario}/run`. The fee-payer scenario simulates a quantum break by assuming compromise and comparing public signer identifiers. The other checks execute on isolated fixtures. Run `.venv/bin/pytest -q apps/mock/test_controls.py` to exercise the set.
-- In REPLAYED, `make demo` reads a separate archive of results from public recordings and Stellar testnet receipts. The browser verifies the report before displaying it. Use `make controls` to reproduce the archived suite.
+- In REPLAYED with Stellar enabled, open **Attack Lab**, choose a scenario and select **Run attack**. The [testnet runner](../packages/sdk/src/smoke.mts) uses an isolated account and 0.01 test XLM for the attempted transfer. Inspect the hash and transaction status on Stellar Expert. The stale-heartbeat check waits for the ledger clock to exceed 90 seconds.
+- **View archive** reads previous results from public recordings and Stellar testnet receipts. The browser verifies the report before displaying it. Use `make controls` to reproduce the archived suite.
+
+The [scenario definitions](../packages/sdk/src/lab.ts) distinguish local controls from ledger enforcement. For impostor, replayed EEG, synthetic EEG, edited signal, locked device and helper integrity, a local fixture exercises the gate. The corresponding transfer reaches the account without a required signer. The chain checks the authorization and receives no EEG. The fee-payer quantum break is **simulated**. It uses the payer alone. The remaining checks exercise a changed signature, reused authorization and expired presence. A ledger failure proves rejection. It does not identify which sensor condition caused the local refusal.
 
 ## Recorded replay controls
 
@@ -51,4 +54,4 @@ Use `make controls` to prepare the public cache and run these checks. Replay cli
 
 ## Rerun a local control from replay
 
-Choose **Attack Lab → Run fresh checks** in a recording session. Select one of the ten fixed [fixtures](../services/attacks/fixtures.py) and choose **Run attack**. Each result has its own run identifier. Mock and replay share the same checks. These inputs do not open the EEG vault or initiate ledger submissions. Choose **View archive** for previously recorded EEG and testnet evidence.
+In a replay session with Stellar disabled, choose **Attack Lab → Run fresh checks**. Select one of the ten fixed [fixtures](../services/attacks/fixtures.py) and choose **Run attack**. Each result has its own run identifier. Mock and replay share the same checks. These inputs do not open the EEG vault or initiate ledger submissions. Choose **View archive** for previously recorded EEG and testnet evidence.

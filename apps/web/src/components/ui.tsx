@@ -1,9 +1,8 @@
 "use client";
 import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { channels, useApp } from "@/lib/app";
+import { channels, shorten, useApp } from "@/lib/app";
 import { animateContours, contour, sampleContour } from "@/lib/contours";
-import { museSource } from "@/lib/muse";
 
 type Tone = "present" | "challenge" | "locked" | "info" | "neutral";
 export function Icon({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
@@ -75,8 +74,11 @@ export function Chip({
   );
 }
 export function ModeChip({ testnet = false }: { testnet?: boolean }) {
-  const { latest, mode, vault } = useApp();
-  const label = mode === "replay" ? "REPLAYED" : (mode?.toUpperCase() ?? "OFFLINE");
+  const { latest, mode, vault, connection } = useApp();
+  const label =
+    mode === "replay"
+      ? "REPLAYED"
+      : (mode?.toUpperCase() ?? (connection === "connecting" ? "CONNECTING" : "OFFLINE"));
   const [show, setShow] = useState(false);
   return (
     <button
@@ -92,11 +94,9 @@ export function ModeChip({ testnet = false }: { testnet?: boolean }) {
       {mode && <small>{testnet ? "Testnet" : "Local"}</small>}
       {show && (
         <span className="mode-info">
-          {vault?.muse
-            ? `${museSource(vault.museProfile).label} · Public recordings · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
-            : vault && (testnet || vault.signal !== "preview")
-              ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
-              : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
+          {mode === "replay" && vault && !vault.muse && vault.signal !== "preview"
+            ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
+            : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
         </span>
       )}
     </button>
@@ -115,6 +115,7 @@ export function Dialog({
   children: ReactNode;
   locked?: boolean;
 }) {
+  const { mode } = useApp();
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const trigger = document.activeElement;
@@ -139,6 +140,10 @@ export function Dialog({
         if (!locked && e.target === e.currentTarget) onClose();
       }}
     >
+      <span className={`dialog-mode tag mode ${mode}`}>
+        <Icon name={mode === "mock" ? "test-tube" : "repeat"} size="sm" />
+        {mode === "replay" ? "REPLAYED" : (mode?.toUpperCase() ?? "OFFLINE")} · Local
+      </span>
       <GlassPanel raised>{children}</GlassPanel>
     </dialog>
   );
@@ -175,6 +180,27 @@ export function useClock() {
   }, []);
   return now;
 }
+export function TestnetHeartbeat() {
+  const { latest, mode } = useApp();
+  const beat = latest["chain.heartbeat"];
+  const now = useClock();
+  if (mode !== "replay" || !beat?.hash || !/^[a-f0-9]{64}$/.test(beat.hash)) return null;
+  const left = Math.ceil((beat.lastAt + beat.windowSeconds * 1000 - now) / 1000);
+  return (
+    <div className="testnet-beat">
+      <span>Testnet heartbeat · {left > 0 ? `${left}s left` : "Expired"}</span>
+      <a
+        href={`https://stellar.expert/explorer/testnet/tx/${beat.hash}`}
+        target="_blank"
+        rel="noreferrer"
+        title={beat.hash}
+      >
+        {shorten(beat.hash)} <Icon name="arrow-right-up" size="sm" />
+      </a>
+    </div>
+  );
+}
+
 export function HeartbeatPulse() {
   const { latest, mode, vault } = useApp();
   const local = mode === "replay";

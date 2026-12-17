@@ -146,3 +146,13 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Default the [local wallet](UNIFIED_WALLET.md) to one-wearer Muse S enrollment. Restrict v7 to pinned UNIVERSE replay. Return challenges are disjoint chronological halves. A different date needs a new unlock. Report cross-device false matches alongside the [development results](metrics.md).
 - Use a launch secret, separate consent for LSL and independent credentials for replay and the headset. Preserve pairing and Guarded requirements on backup restore. Keep the heartbeat and transfer checks in compiled Stellar contracts on isolated local ledgers.
 - Keep the trained wake threshold. Recheck every half second during prompts and confirmation. The more permissive rolling rule remains a measured experiment. Headset approvals bind the reviewed recipient, amount, signer and nonce. Explicit confirmation consumes the proof once.
+
+## 2026-12-17 · Reproducible demo
+
+- Use the project archive for the two briefs removed in commit 4627c0a and the supplied requirements plus [wake evidence](../ml/AWAKE.md) for the missing awake-to-sign addendum.
+- Reuse the existing one-file HEROIC replay and participant 5 for the Docker wallet. Label simulated cues and wake inputs and keep the measured Athena gate native.
+- Cover all ten named Attack Lab controls in the handoff, which also specifies six display states.
+- Keep the website local. The static walkthrough replays public EEG summaries and archived receipts without opening a signing session.
+- Keep each Attack Lab transaction on a separate disposable account. For local refusals the receipt proves the transfer lacked owner authorization. Only confirmed ledger outcomes count as on-chain results.
+- Run network-writing browser checks separately with `make test-demo`. The ordinary suite enables additional offline recording checks when their local caches exist.
+- Keep the static export on localhost with a Netlify configuration. Link the Docker path from the README because the public domain did not resolve.

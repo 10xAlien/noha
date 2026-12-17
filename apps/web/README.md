@@ -1,6 +1,8 @@
 # Noha web
 
-Run `make demo` from the repository root to open the [Neural Console](http://localhost:3000) in **REPLAYED** mode. The web app and EEG engine listen on loopback ports 3000 and 8787. Use `NOHA_INSTANCE=1 make demo` for [port 3001](http://localhost:3001) and engine port 8788. Use `localhost` for passkey registration.
+Run `make demo` for [Docker replay with Muse 2](../../docs/datasets.md). The steps below use the native OpenNeuro cap recordings.
+
+Run `make demo-native` from the repository root to open the [Neural Console](http://localhost:3000) in **REPLAYED** mode. The web app and EEG engine listen on loopback ports 3000 and 8787. Use `NOHA_INSTANCE=1 make demo-native` for [port 3001](http://localhost:3001) and engine port 8788. Use `localhost` for passkey registration.
 
 ## From the site to a signature
 
@@ -9,11 +11,11 @@ Run `make demo` from the repository root to open the [Neural Console](http://loc
 3. Choose **Sign a local payment** for a simulated XLM transfer. Use minute 5 to sign the reviewed instruction. The [recordings guide](../../docs/RECORDINGS.md) covers local receipt verification, persistent vaults and private EEG imports.
 4. For a separate [Stellar testnet run](../../docs/RECORDINGS.md#sign-on-stellar-testnet), choose **Open Stellar testnet** and unlock again if prompted. **Create and fund** deploys a smart account and funds it with the reviewed amount of 0.01–1.00 test XLM. A second review authorizes the heartbeat and return payment. Network activity links to the ledger and **Download proof** saves signed envelopes.
 
-Public replay enables testnet review by default. With `NOHA_MUSE=1`, `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, add `NOHA_TESTNET=1` to opt in. `NOHA_TESTNET=0 make demo` disables the testnet UI and routes.
+Public replay enables testnet review by default. With `NOHA_MUSE=1`, `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, add `NOHA_TESTNET=1` to opt in. `NOHA_TESTNET=0 make demo-native` disables the testnet UI and routes.
 
 ## Which recordings the vault uses
 
-New public vaults use [Weighted](../../services/neuro/noha/weighted.py). The two first-day sessions each pair 120 seconds of eyes-open rest with 120 seconds of eyes-closed rest. Enrollment uses eight minutes in all, about 60 MB on first download. Each session needs at least 20 of 30 clean intervals. Each return reading pairs 60 seconds per condition, about 15 MB on first download.
+New OpenNeuro vaults use [Weighted](../../services/neuro/noha/weighted.py). The two first-day sessions each pair 120 seconds of eyes-open rest with 120 seconds of eyes-closed rest. Enrollment uses eight minutes in all, about 60 MB on first download. Each session needs at least 20 of 30 clean intervals. Each return reading pairs 60 seconds per condition, about 15 MB on first download.
 
 New private v1 vaults use the [Margin model](../../ml/MARGIN.md) with the conservative 1.35 cutoff for FCz-referenced recordings. Each first-day reading uses 60 seconds per condition and needs 10 of 15 clean intervals. Use `--enroll-second` for [extended private enrollment](../../docs/RECORDINGS.md#use-two-of-your-own-visits). This requires 20 of 30 clean intervals in each session and keeps the same one-minute-per-condition return check. The [independent studies](../../ml/INDEPENDENT.md) report separate results for the Dortmund lab cap and HEROIC Muse 2.
 
@@ -45,6 +47,6 @@ Set `NOHA_SCREENSHOTS=1` with `make test-onboarding` or `make test-stellar-ui` t
 
 ## Additional modes
 
-Use `NOHA_MUSE=1 NOHA_TESTNET=1 make demo` for the separate Muse testnet review or `make live` for the consent-based local headset session. Replay Security supports [encrypted export, import and deletion](../../docs/PORTABLE.md).
+Use `NOHA_MUSE=1 NOHA_TESTNET=1 make demo-native` for the separate Muse testnet review or `make live` for the consent-based local headset session. Replay Security supports [encrypted export, import and deletion](../../docs/PORTABLE.md).
 
-Run `make site` to create an isolated static export. The build prints its output directory. Serve that directory at the origin root. The homepage and six site pages link to `/demo/`, a browser-only mock with an expiring approval, alertness and contact controls, simulated purchase, guardrails and recorded testnet receipts. No local service is required. The export excludes the local app, private storage and headset routes.
+Run `make site` to create an isolated static export. The build prints its output directory. Serve that directory at the origin root. The homepage and six site pages link to `/demo/`, a browser walkthrough with public signal summaries, simulated approvals, guardrails and recorded testnet receipts. No local service is required. The export excludes the local app, private storage and headset routes.

@@ -5,7 +5,16 @@ import { formatAmount } from "@/lib/amount";
 import { channels, shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 import { museSource } from "@/lib/muse";
-import { Button, Chip, GlassPanel, Heading, HeartbeatPulse, Icon, useClock } from "./ui";
+import {
+  Button,
+  Chip,
+  GlassPanel,
+  Heading,
+  HeartbeatPulse,
+  Icon,
+  TestnetHeartbeat,
+  useClock,
+} from "./ui";
 
 type Channel = (typeof channels)[number];
 export function EEGTrace({
@@ -122,7 +131,7 @@ function Signal() {
   const frame = latest["eeg.frame"],
     quality = latest["eeg.quality"];
   const replay = mode === "replay";
-  const preview = replay && !vault?.muse && !vault?.local && (!vault || vault.signal === "preview");
+  const preview = replay && !!vault && !vault.muse && !vault.local && vault.signal === "preview";
   const source = museSource(vault?.museProfile);
   const recording = vault?.muse
     ? source.label +
@@ -131,12 +140,14 @@ function Signal() {
         : vault.signal === "return"
           ? ` · ${source.later}`
           : ` · ${source.first} preview · Participant ${vault.owner ?? vault.defaultPerson}`)
-    : preview
-      ? "PhysioNet · T9/T10 proxies"
-      : !vault || vault.signal === "preview"
-        ? "Select a local recording"
-        : (vault.local ? "Local EEG" : "OpenNeuro") +
-          (vault.signal === "enrollment" ? " · Day one" : " · Return visit");
+    : !vault
+      ? "Reading source…"
+      : preview
+        ? "PhysioNet · T9/T10 proxies"
+        : !vault || vault.signal === "preview"
+          ? "Select a local recording"
+          : (vault.local ? "Local EEG" : "OpenNeuro") +
+            (vault.signal === "enrollment" ? " · Day one" : " · Return visit");
   return (
     <GlassPanel className="signal" data-focus="signal">
       <Heading
@@ -455,12 +466,14 @@ function Liveness() {
   );
 }
 function Window() {
-  const { beats, mode, vault } = useApp();
+  const { beats, mode, vault, latest } = useApp();
   const time = useClock();
   return (
     <GlassPanel className="beat-card" data-focus="heartbeat">
       <HeartbeatPulse />
-      {mode === "replay" ? (
+      {mode === "replay" && latest["chain.heartbeat"]?.hash ? (
+        <TestnetHeartbeat />
+      ) : mode === "replay" ? (
         <p className="mono-note vault-tip">
           {vault?.unlockedUntil
             ? "Each payment requires its own EEG check."

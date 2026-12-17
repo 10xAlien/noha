@@ -14,7 +14,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | wallet-local | test-wallet-local | test-wallet-passkey | eval-awake-local | guarded-lifecycle | muse-v7-local | test-muse-v7 | eval-muse-v7 | demo | muse-local | muse-v5-local | muse-v6-local | eval-muse-v6 | test-muse-v6 | live-check | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
+	@echo 'make demo | doctor | demo-native | agent-sim | test-demo | setup | check | test | wallet-local | test-wallet-local | test-wallet-passkey | eval-awake-local | guarded-lifecycle | muse-v7-local | test-muse-v7 | eval-muse-v7 | demo | muse-local | muse-v5-local | muse-v6-local | eval-muse-v6 | test-muse-v6 | live-check | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -27,16 +27,23 @@ protocol:
 
 check:
 	bash scripts/check-hook.sh
-	$(PY)/ruff check services apps/mock scripts $(wildcard data ml)
-	$(PY)/ruff format --check services apps/mock scripts $(wildcard data ml)
+	$(PY)/ruff check services apps/mock apps/agent-sim scripts $(wildcard data ml)
+	$(PY)/ruff format --check services apps/mock apps/agent-sim scripts $(wildcard data ml)
 	$(PY)/pyright
 	node scripts/protocol.mjs --check
 	$(PNPM) lint
 	$(PNPM) typecheck
 	$(PY)/pytest -q -m 'not slow'
 
-test:
-	$(PY)/pytest -q
+test: verify-archive
+	cd contracts && cargo build --locked -p noha-guarded --example agent
+	@recordings=0; if [[ -f data/cache/universe/UN_117_Lab2.bin && -f data/cache/universe_wild/UN_117_Wild.bin ]]; then recordings=1; fi; \
+	NOHA_TEST_GUARDED=1 NOHA_TEST_PERSONAL=$$recordings NOHA_TEST_GUARDED_MUSE=$$recordings $(PY)/pytest -q
+	bash scripts/test-browser.sh
+
+.PHONY: agent-sim
+agent-sim:
+	$(PY)/python apps/agent-sim/run.py
 
 e2e:
 	$(PNPM) exec playwright test
@@ -92,7 +99,7 @@ live-check:
 
 .PHONY: wallet-local guarded-local-build
 guarded-local-build:
-	$(PY)/python scripts/guarded_build.py
+	@if [[ "$$NOHA_TEST_RELEASE" != 1 ]]; then $(PY)/python scripts/guarded_build.py; fi
 	cd contracts && cargo build --locked --offline -p noha-guarded --example agent
 
 wallet-local: guarded-local-build
@@ -142,7 +149,17 @@ muse-v5-local:
 muse-local:
 	NOHA_MUSE=1 NOHA_MUSE_V4=1 NOHA_TESTNET=0 NOHA_OFFLINE=1 $(PY)/python scripts/demo.py replay
 
-demo: deps
+.PHONY: doctor demo-native test-demo
+doctor:
+	@bash scripts/doctor.sh
+
+demo:
+	@bash scripts/compose.sh up --build
+
+test-demo:
+	$(PNPM) exec playwright test --config=playwright.demo.config.ts
+
+demo-native: deps
 	@if [ "$$NOHA_MUSE" != 1 ] && [ -z "$$NOHA_RECORDINGS" ]; then $(MAKE) auth-data; fi
 	NOHA_TRIAL=1 $(PY)/python scripts/demo.py replay
 
@@ -171,14 +188,14 @@ check-rust: test-rust
 	cd contracts && cargo clippy --workspace --all-targets --locked -- -D warnings
 
 test-rust:
-	cd contracts && cargo test --workspace --locked
+	cd contracts && cargo test --workspace --locked -- --include-ignored
 
 contracts:
 	$(PY)/python scripts/proof_build.py
 	cd contracts && cargo test --locked -p noha-account -p noha-guarded -- --ignored
 
 .PHONY: deploy-testnet
-deploy-testnet: contracts
+deploy-testnet:
 	node scripts/deploy-testnet.mjs
 
 .PHONY: test-replay test-muse test-onboarding test-stellar-ui test-muse-onboarding test-muse-stellar
@@ -209,6 +226,7 @@ verify-console:
 	node packages/sdk/src/verify.mts --receipt "$${FILE:-deployments/console.json}"
 
 verify-archive: verify-console
+	node packages/sdk/src/verify.mts --receipt deployments/demo-payment.json
 	node packages/sdk/src/verify.mts --receipt deployments/muse-console.json
 	node packages/sdk/src/verify.mts --receipt deployments/muse-v4-console.json
 	node packages/sdk/src/guarded.mts --verify deployments/guarded.json

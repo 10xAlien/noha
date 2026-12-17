@@ -1,6 +1,6 @@
 # Noha design handoff
 
-This is the UI design for Noha, ready to build. Figma is the source for anything visual. This guide covers what still images can't show: states, behaviour, modes, motion and copy. The design was exported on 17 Dec 2026.
+The 17 Dec 2026 Figma export defines the visual design. Its screens and copy illustrate example states. Use the [runtime modes](#63-live-replayed-and-mock) and [protocol](../../packages/protocol/README.md) for the available actions, evidence and source labels.
 
 | What | Where |
 |---|---|
@@ -253,7 +253,7 @@ In the tables:
 | Button | `4:108` | Variant: Primary, Secondary, Ghost, Danger · State: Default, Hover, Pressed, Focus, Disabled | label, showIcon *bool*, icon *slot* | 40 tall, pill. Primary is the white pill: one per view, for the action that needs your mind. Disabled is 40% opacity and not focusable. |
 | IconButton | `4:141` | Variant: Secondary, Ghost · State: Default, Hover, Focus, Disabled | icon *slot* | 40 × 40, round. Always set `aria-label`. |
 | Chip | `5:74` | Tone: Neutral, Info, Present, Challenge, Locked, Accent | label, showIcon *bool*, icon *slot* | Always an icon plus a word. "Simulated" is Neutral with the test-tube icon. |
-| ModeChip | `5:91` | Mode: MOCK, REPLAYED, LIVE | showHint *bool* | Bound to `system.mode` `{ mode, labels }`. Reads "Mock · Testnet", "Replay · Testnet" or "Live · Testnet". MOCK has a dashed edge so it never reads as real. It is in the TopBar on every screen. Show the event's `labels` too ([9.1](#9-open-questions-and-known-gaps)). |
+| ModeChip | `5:91` | Mode: MOCK, REPLAYED, LIVE | showHint *bool* | Bound to `system.mode` `{ mode, labels }`. Show the active source and Local or Testnet in the TopBar. Expand for source labels ([9.1](#9-open-questions-and-known-gaps)). |
 | TestnetBadge | `5:92` | — | — | Reads "Testnet". The marketing nav uses it; for the app, see [9.2](#9-open-questions-and-known-gaps). |
 | QuantumBadge | `5:95` | — | — | "Quantum-safe · ML-DSA" with a platinum hairline. Goes on the account and on ML-DSA-44 signatures. |
 | PresencePill | `5:142` | State: LOCKED, ACQUIRING, CHALLENGE, PRESENT, DEGRADED | — | Bound to `presence.state` `{ state, reason, since }`; [7.2](#72-app-shell-and-shared-parts) puts each `reason` into words. Opens the PresencePanel. Announce changes politely, for example "Locked: headset removed". |
@@ -570,15 +570,15 @@ The ModeChip shows the mode on every screen. Each mode changes what the screens 
 
 | | MOCK | REPLAYED | LIVE |
 |---|---|---|---|
-| ModeChip | "Mock · Testnet", dashed | "Replay · Testnet" | "Live · Testnet" |
-| Source | The mock server's synthetic traffic | Public lab recordings played through the engine | Your own Muse S |
-| EEG traces | Draw from `eeg.frame`. | There is no `eeg.frame` (request 002). Each EEGTrace keeps its contact state but draws only its flat baseline. Say once, under the four rows, "Raw signal isn't available in replay". Band power comes from `eeg.bands`. Contact is heuristic `eeg.quality`, and TP9 and TP10 are labelled as proxies. | No `eeg.frame` either: the engine sends display samples only for synthetic data. Draw the baselines as in REPLAYED, with "Raw signal isn't shown for live recordings". Band power and contact come from `eeg.bands` and `eeg.quality`. |
-| Match and blink | Synthetic, so add the "Simulated" Chip. | If match or authentication data is missing, show "Unavailable", never a made-up value (request 002). Show the optional `auth.trial` as a separate local trial with a simulated blink response, and count repeated events with the same `finishedAt` as one result (request 003). | Real. Add "Simulated" only where `liveness.result` says so. |
-| Presence and payment controls | Work against the mock | **Disabled**, with the reason "Not available in replay" (request 003) | Work on testnet |
-| Heartbeat and chain | Mock values | "Unavailable" where missing (request 002) | Stellar testnet |
+| ModeChip | MOCK · Local | REPLAYED · Local or Testnet | LIVE · Local during acquisition |
+| Source | Synthetic traffic | Verified [public recordings](../datasets.md) or local imports | [Host headset](../LIVE.md) |
+| EEG traces | Draw from `eeg.frame`. | Show contact and band power. Label T9 and T10 as proxies when used. | Show contact and acquisition status. |
+| Match and blink | Simulated | Recorded identity evidence. Simulated blink response and wake controls. | Acquired signal and prompted blinks. |
+| Presence and payment controls | Simulated wallet | Local signing and separate [testnet review](../INTENT.md#browser-approval) when enabled | Local signing only |
+| Heartbeat and chain | Simulated | [Funded testnet wallet](../PRESENCE.md#docker-replay) or unavailable | Local receipts only |
 | Transparency | 2 Not measured yet | See below | Same as REPLAYED |
 
-In REPLAYED and LIVE, Transparency follows requests 003 to 005:
+For archived and current measurements in Transparency, follow these rules.
 - Keep the historical cross-day counts separate from the current replay. Include enrollment failures, verified other-person attempts, the lab-cap source, and how many people were verified every time.
 - Label the `/metrics` held-out aggregate rates separately from the `auth.trial` result.
 - Read archived controls and metrics through `apps/web/src/lib/evidence.ts`. Label positive steps and historical receipts, and keep the initial and site-adjusted studies distinct.
@@ -673,12 +673,14 @@ Under `prefers-reduced-motion: reduce`, motion stops and information stays:
 
 ## 7. Copy
 
+The screen text and captions in sections 7.2–7.5 document the exported frames. Follow [section 6.3](#63-live-replayed-and-mock) for current capabilities. Show only the factors, network and receipts available for the selected account.
+
 ### 7.1 Rules
 
 - **Case:** use sentence case everywhere. Protocol states appear in words: "Locked", "Present".
 - **Brevity:** one idea per card, with no explainer paragraphs inside data cards.
 - **Units:** put a space before the unit ("72 s", "25 XLM", "2,420 B"). Wallet amounts have two decimals and thousands separators ("1,240.00 XLM").
-- **Planned work:** features that aren't built say "Planned": the passkey, the guardian and on-chain agent rules.
+- **Account capabilities:** show passkeys, guardians and agent rules only for accounts that support them.
 - **Claims:** claims cover only what the platform does today. Numbers come only from the sources in [section 8](#8-example-data), and zero observed is never zero risk.
 - **Testnet:** chain actions name the network ("Confirmed on testnet", "Sends to Stellar testnet").
 - **Errors:** say what happened and what to do: "Couldn't reach the neural engine · Check that make demo is running, then retry."
@@ -1032,27 +1034,20 @@ All screens use the same example data, so the flows read as one story. These are
 | Evidence | The cross-month counts, as published | `docs/CROSSDAY_METRICS.md` |
 | Verify cost | ML-DSA-44 against Ed25519: 1,574,740 against 752,576 CPU instructions (2.1×) | `docs/research/R1-stellar.md` |
 
-Today the deployed account enforces the heartbeat and bounded transfers. The passkey, guardian, agent limits and approval escalation run only on private local ledgers, in the guarded V2 contract (`docs/DECISIONS.md`), so the app shows them as Planned.
+The [everyday account](../../contracts/noha-account/README.md) enforces the heartbeat and bounded transfers. [Guarded V2](../../contracts/noha-guarded/README.md) adds a passkey, guardian, agent limits and approval escalation on a separate [testnet account](../../deployments/guarded.json). The [paired wallet](../UNIFIED_WALLET.md) runs those checks locally.
 
 ## 9. Open questions and known gaps
 
 1. **Mode and source.** Keep the mode chip visible. Expand it to read the source labels. Mark simulated events and replay contact proxies in context.
 2. **Testnet badges.** The mode chip names the network. Receipts identify the transaction and network.
-3. **Planned passkey.** These parts design a passkey that the account doesn't enforce yet; Security shows it as Planned:
-   - Onboarding 6 Passkey.
-   - Send 4 Passkey needed.
-   - "passkey over 100" in onboarding 7.
-   - "Passkey required above 100 XLM" in the Wallet.
-   - The Passkey FactorTile.
-
-   Until the account reports a passkey signer, skip onboarding step 6 and hide the passkey rows. Keep the Planned row in Security.
+3. **Passkey.** The [local passkey](../SECURITY.md#safe-local-use) applies to local approvals over 100 XLM after registration. Keep this control separate from the everyday testnet account and [Guarded V2 signers](../PASSKEY.md).
 4. **Revoke against reissue.**
    - The protocol has a `revoke` intent kind. The Security flow (`docs/SECURITY.md`) says reissue keeps the signer and old kits still unlock it, so the tour follows the Security flow.
    - If credential revocation ships, update tour step 9 and Security 5 together.
 5. **Enrollment task copy.** Onboarding 4 says "From 100, in sevens", while How it works says "From 100, in threes". Use whatever the enrollment protocol uses, in both places.
 6. **Attack Lab 5 source.**
    - The "1 in 675" result comes from the 61-channel lab cap (`memory_cap61_paired`), not the four-sensor setup, which let in 0 of 675.
-   - Label the source as the lab cap (request 004) and keep the four-sensor result next to it.
+   - Label the source as the lab cap and keep the four-sensor result next to it.
 7. **The Console Locked frame shows two moments.** It reads "Spending stops in 72 s" next to "Expired · Last beat 104 s ago". Derive both from `chain.heartbeat`: before expiry show "Spending stops in N s", and after it "Expired · Spending paused".
 8. **Only MOCK has a raw signal.** Figma draws live traces on REPLAYED screens. In code, REPLAYED and LIVE get no `eeg.frame` ([6.3](#63-live-replayed-and-mock)).
 9. **Phone coverage.** The phone pass has only the Console, the Wallet, three Approve steps, and Home with its menu. Lay out other phone screens with the rules in [5.5](#55-phone-390): single column, compact variants, no scaling.
@@ -1066,18 +1061,10 @@ Today the deployed account enforces the heartbeat and bounded transfers. The pas
     - The dialog scrim blur (Figma 16) has no exact token, so use `calc(var(--blur-sm) / 2)`.
     - The Hero3D poster for the marketing fallback has not been exported yet.
 
-14. **Data the designs show that the protocol doesn't carry yet.** Hide these elements, or show "Unavailable", until `@noha/protocol` has them:
-    - Past transactions, for Wallet / History and Recent activity. Only live `chain.tx` events exist.
-    - Today's spend and the daily cap as numbers, for IntentSummary, AmountGauge and the Wallet limits. `Account.rules` is a list of strings.
-    - Contacts and their names, for Send.
-    - Fiat values such as "≈ $148.80". There is no price source.
-    - The match threshold (0.80), and per-blink detection ("Blink 1 of 2 · Detected").
-    - The agent's budget, spend and allowlist. Only `Requests` and `Resolution` exist.
-    - The credential's issue date and the recovery kit's status. `Reissued` has only `credentialId`.
-    - The end of an attack run, and the checkpoint each `attack.step` belongs to, which DefensePath needs.
+14. **Protocol fields.** Read history, contacts, spend, cap, agent budget, allowlist and credential issue time from [`Account`](../../packages/protocol/index.d.ts). Render local activity separately from ledger results. Use `Attack.hash` when available. Omit fiat equivalents and individual blink results without a source.
 
 ## 10. Attribution
 
-- **Icons:** [Solar](https://www.figma.com/community/file/1166831539721848736) by 480 Design, CC BY 4.0. The app must credit it, for example on the About page or in Transparency.
+- **Icons:** [Solar](https://github.com/480-Design/Solar-Icon-Set) by 480 Design, CC BY 4.0. The app must credit it, for example on the About page or in Transparency.
 - **Token glyphs:** cryptocurrency-icons (atomiclabs), CC0.
 - **Fonts:** Geist and Geist Mono (Vercel) and Readex Pro, all under the SIL Open Font License 1.1.

@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useApp, type View } from "@/lib/app";
+import { shorten, useApp, type View } from "@/lib/app";
 import { museSource } from "@/lib/muse";
+import archived from "../../../../deployments/muse-console.json";
 import { ApproveModal } from "./ApproveModal";
-import { Button, Chip, GlassPanel, Icon } from "./ui";
+import { Button, Chip, DetailRow, GlassPanel, Icon, Mindprint } from "./ui";
 import "@/styles/tour.css";
 
 const guide = (
@@ -11,6 +12,7 @@ const guide = (
   testnet: boolean,
   muse: boolean,
   source: ReturnType<typeof museSource>,
+  simulatedWake: boolean,
 ) =>
   [
     [
@@ -25,7 +27,7 @@ const guide = (
       source.field
         ? "UNIVERSE replays public Muse S recordings from the lab and a later day in the field. Every signature stays on this device."
         : muse
-          ? "This session replays public HEROIC recordings. Each participant wore a Muse 2 headband at home. The mode chip shows the source and where signing happens."
+          ? "This session replays public HEROIC recordings from a Muse 2 headband. Try participant 5. The mode chip identifies the source on every screen."
           : "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. Run make live to connect a named LSL stream.",
       "mode",
     ],
@@ -41,7 +43,7 @@ const guide = (
       source.field
         ? "The first and second halves of Lab 1 seal the key. Field A from a later date must recover it and verify a fresh challenge."
         : muse
-          ? "Visit 2, the first home visit, seals the key. Choose recording A from a later visit to unlock it. The engine verifies a new challenge against the enrolled signer."
+          ? "Visit 2 seals the key. Enrollment is fast-forwarded. Test the encrypted backup, then unlock with Visit 4 A. The engine verifies a fresh signature from the same signer."
           : "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
       "match",
     ],
@@ -57,7 +59,9 @@ const guide = (
     [
       "Approve a payment with your mind",
       testnet
-        ? "Review the recipient and amount. Check the separate payment reading, then select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
+        ? muse
+          ? "Review the amount and recipient. Visit 4 A authorizes the heartbeat. Visit 4 B signs the payment when you choose Approve with your mind. Inspect both hashes on Stellar Expert."
+          : "Review the recipient and amount. Check the separate payment reading, then select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
         : source.field
           ? "Choose Sign a payment and review the amount and recipient. Field B signs the local instruction. Field A stays reserved for unlock."
           : muse && !testnet
@@ -69,11 +73,13 @@ const guide = (
     ],
     [
       "Try to break it",
-      muse
-        ? "Attack Lab runs fresh local checks and shows archived experiments. For a new check against this vault, choose another participant in Return recording or Signing recording and review the result."
-        : replay
-          ? "Compare the recorded replay check with the forged-signature receipt. The receipt links to a testnet transaction rejected by the account contract."
-          : "Attack Lab runs ten local checks. Try a changed signature or a stale heartbeat. The quantum break of the fee-payer key is simulated.",
+      testnet
+        ? "Open Attack Lab to submit a disposable transfer on Stellar testnet. Try a forged signature or the simulated quantum key break. Even a failed transaction has a receipt."
+        : muse
+          ? "Attack Lab runs fresh local checks and shows archived experiments. For a new check against this vault, choose another participant in Return recording or Signing recording and review the result."
+          : replay
+            ? "Compare the recorded replay check with the forged-signature receipt. The receipt links to a testnet transaction rejected by the account contract."
+            : "Attack Lab runs ten local checks. Try a changed signature or a stale heartbeat. The quantum break of the fee-payer key is simulated.",
       "lab",
     ],
     [
@@ -84,9 +90,11 @@ const guide = (
           : "Take the headset off",
       replay && !testnet
         ? "A verified recording opens the vault for 90 seconds. The vault closes when time runs out or all available signing recordings have been used."
-        : replay
-          ? "A return reading unlocks the local vault for 90 seconds. On Stellar, the contract starts its own 90-second window when it accepts a signed heartbeat."
-          : "The mock session locks when you remove the headset. Heartbeats stop. The stale heartbeat check compares spending at 90 and 91 seconds.",
+        : simulatedWake
+          ? "A match opens the vault for 90 seconds. While awake, the funded account gets a heartbeat every 30 seconds. Choose Drowsy or Asleep to stop them. After 90 seconds, Stellar blocks spending."
+          : replay
+            ? "A return reading unlocks the local vault for 90 seconds. On Stellar, the contract starts its own 90-second window when it accepts a signed heartbeat."
+            : "The mock session locks when you remove the headset. Heartbeats stop. The stale heartbeat check compares spending at 90 and 91 seconds.",
       "heartbeat",
     ],
     [
@@ -101,7 +109,7 @@ const guide = (
       muse
         ? "Review the local agent’s merchant, amount and reason. An approval uses its own return recording and counts toward the local spending limit."
         : "The agent has a per-payment limit and a merchant list. Review an over-budget request before approving it. The guarded contract tests run on a local ledger.",
-      "",
+      replay ? "agents" : "",
     ],
     [
       "Transparency",
@@ -112,26 +120,79 @@ const guide = (
     ],
   ] as const;
 
+// The tour can show an intent before enrollment without creating a local account.
+function ReplayReview({ agent }: { agent: boolean }) {
+  return (
+    <GlassPanel raised className="tour-approval">
+      <div className="approval-layout step-Intent">
+        <aside className="approval-stage">
+          <div className="spread">{agent ? "Agent request" : "Approve with your mind"}</div>
+          <Mindprint>
+            <Icon name={agent ? "cpu" : "pulse"} size="lg" />
+          </Mindprint>
+          <div className="mono-note">REPLAYED · Tour preview</div>
+        </aside>
+        <section className="approval-body">
+          <Chip icon={agent ? "cpu" : "global"}>
+            {agent ? "Example · Local agent" : "Archived · Stellar testnet"}
+          </Chip>
+          <h2>{agent ? "Review a flight change" : "Review the payment"}</h2>
+          <div className="decision-details">
+            <strong className="ticket-amount">
+              {agent ? "86.00" : archived.transfer.amount} <span>XLM</span>
+            </strong>
+            {agent ? (
+              <>
+                <DetailRow label="Merchant">Northwind Air</DetailRow>
+                <DetailRow label="Agent budget">50 XLM per payment</DetailRow>
+                <DetailRow label="Over budget">Needs approval</DetailRow>
+              </>
+            ) : (
+              <>
+                <DetailRow label="From">{shorten(archived.wallet)}</DetailRow>
+                <DetailRow label="To">{shorten(archived.transfer.recipient)}</DetailRow>
+                <DetailRow label="Heartbeat">Ledger {archived.receipts.heartbeat.ledger}</DetailRow>
+                <DetailRow label="Payment">Ledger {archived.receipts.payment.ledger}</DetailRow>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
+    </GlassPanel>
+  );
+}
+
 export function JudgeMode({ step, setStep }: { step: number; setStep: (value: number) => void }) {
-  const { account, request, mode, vault, go } = useApp();
+  const { account, request, mode, vault, go, latest, pauseTour } = useApp();
+  const labels = latest["system.mode"]?.labels ?? [];
+  const simulatedWake = labels.some((label) => label.includes("Simulated wake"));
+  const fallback = labels.find((label) => /fallback/i.test(label));
   const replay = mode === "replay";
   const captions = guide(
     replay,
     replay && !!vault?.testnet,
     !!vault?.muse,
     museSource(vault?.museProfile),
+    simulatedWake,
   );
   const [title, text, target] = captions[step - 1];
   const links: Record<number, [string, View]> = {
     2: ["Open setup", "onboarding"],
-    3: ["Check signal", "console"],
+    3: ["Check signal", replay && !account ? "onboarding" : "console"],
     4: account ? ["Review credential", "security"] : ["Start enrollment", "onboarding"],
-    5:
-      vault?.testnet && account ? ["Review testnet account", "testnet"] : ["Open wallet", "wallet"],
+    5: !account
+      ? ["Start enrollment", "onboarding"]
+      : vault?.testnet
+        ? ["Review testnet account", "testnet"]
+        : ["Open wallet", "wallet"],
     6: account
       ? ["Review a payment", vault?.testnet ? "testnet" : "send"]
       : ["Start enrollment", "onboarding"],
     7: ["Open Attack Lab", "attacks"],
+    8: [
+      simulatedWake && account ? "Try the wake controls" : "Inspect the window",
+      simulatedWake && account ? "testnet" : "console",
+    ],
     9: ["Open Security", "security"],
     10: ["Review agent requests", "agents"],
     11: ["Explore measurements", "transparency"],
@@ -169,6 +230,8 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
     };
   }, [target]);
   const sent = account?.history.find((item) => item.kind === "sent");
+  const preview =
+    replay && ((step === 6 && vault?.muse && vault.testnet) || (step === 10 && !account));
   const payment =
     mode !== "mock"
       ? null
@@ -199,7 +262,7 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
         </GlassPanel>
       )}
       <dialog
-        className={`judge-dialog ${payment ? "with-preview" : ""}`}
+        className={`judge-dialog ${payment || preview ? "with-preview" : ""}`}
         ref={dialog}
         aria-label="Judge mode"
         onCancel={(e) => {
@@ -224,6 +287,11 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
           />
         ) : (
           <div className="shade" />
+        )}
+        {preview && (
+          <div className="preview-holder">
+            <ReplayReview agent={step === 10} />
+          </div>
         )}
         {payment && (
           <div className="preview-holder" inert>
@@ -261,11 +329,36 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
             <h2>{title}</h2>
             <h3>What’s happening</h3>
             <p>{text}</p>
+            {step === 1 && (
+              <p className="tour-note">
+                About 3 minutes · Next previews each step without submitting a payment.
+                {fallback && ` ${fallback}`}
+              </p>
+            )}
+            {step === 2 && simulatedWake && (
+              <p className="tour-note">Wake and blink responses are simulated.</p>
+            )}
+            {vault?.testnet && vault.muse && (step === 5 || step === 6) && (
+              <a
+                className="tour-note flex-line"
+                target="_blank"
+                rel="noreferrer"
+                href={
+                  step === 5
+                    ? `https://stellar.expert/explorer/testnet/contract/${archived.wallet}`
+                    : `https://stellar.expert/explorer/testnet/tx/${archived.receipts.payment.hash}`
+                }
+              >
+                Archived {step === 5 ? "account" : "payment"} ·{" "}
+                {shorten(step === 5 ? archived.wallet : archived.receipts.payment.hash)}{" "}
+                <Icon name="arrow-right-up" size="sm" />
+              </a>
+            )}
           </div>
           {jump && (
             <Button
               onClick={() => {
-                setStep(0);
+                pauseTour(Math.min(captions.length, step + 1));
                 go(jump[1]);
               }}
             >

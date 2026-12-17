@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CI build + test" width="112" height="22">
+  <clipPath id="shape"><rect width="112" height="22" rx="5"/></clipPath>
+  <g clip-path="url(#shape)"><path fill="#30353c" d="M0 0h30v22H0z"/><path fill="#395ca2" d="M30 0h82v22H30z"/></g>
+  <g fill="white" font-family="Verdana,Arial,sans-serif" font-size="12" text-anchor="middle">
+    <text x="15.0" y="15">CI</text><text x="71.0" y="15">build + test</text>
+  </g>
+</svg>

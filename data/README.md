@@ -25,7 +25,7 @@ The service exposes `GET /health`, `GET /metrics` and `/ws`. Metrics include the
 - `eeg.quality` reports the fraction of consecutive samples with different values and the mean across channels. This simple flatline indicator cannot measure electrode contact or distinguish movement from signal.
 - `eeg.bands` reports integrated one-sided power in µV² after demeaning and applying a Hann window. Intervals include the lower bound and exclude the upper bound. Delta covers 1–4 Hz, theta 4–8 Hz, alpha 8–13 Hz, beta 13–30 Hz and gamma 30–40 Hz.
 
-Standalone replay makes no liveness, identity or spending decisions. In `make demo` a separate child runs one [local signature experiment](../docs/AUTHENTICATION.md). The service repeats its cached `auth.trial` state. No caller can request a signature or start another trial over the socket.
+Standalone replay makes no liveness, identity or spending decisions. In `make demo-native` a separate child runs one [local signature experiment](../docs/AUTHENTICATION.md). The service repeats its cached `auth.trial` state. No caller can request a signature or start another trial over the socket.
 
 ## Data attribution
 
@@ -43,7 +43,7 @@ The cache at `data/cache/ds004148/` needs about 880 MB. Each BrainVision binary 
 
 The [cross-day study](../ml/CROSSDAY.md) adds eyes-closed rest, using the same channel order, units and [binary format](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesclosed_eeg.vhdr). The [acquisition protocol](https://www.nature.com/articles/s41597-022-01607-9) puts both initial sessions on the same day. The repeated probes come from a single return visit. The full cache needs about 4.10 GB for 560 unique one-minute segments and 296 channel tables. The cap arm reuses these bytes with all 61 positions in a fixed name order.
 
-The [default public replay](../ml/README.md#replay-enrollment-profiles) uses Weighted with a cutoff of 0.86. It pairs the first **120 seconds of each eye condition** in each of two first-day sessions, then uses one minute per condition for each return decision. The [enrollment manifest](visits_enrollment.sha256) adds 112 second-minute ranges for participants 33–60 and repeats 56 session 2 channel table pins. For a browser enrollment the local engine fetches only the selected recordings, about 59 MB for enrollment and 15 MB per new return reading.
+The [native OpenNeuro replay](../ml/README.md#replay-enrollment-profiles) uses Weighted with a cutoff of 0.86. It pairs the first **120 seconds of each eye condition** in each of two first-day sessions, then uses one minute per condition for each return decision. The [enrollment manifest](visits_enrollment.sha256) adds 112 second-minute ranges for participants 33–60 and repeats 56 session 2 channel table pins. For a browser enrollment the local engine fetches only the selected recordings, about 59 MB for enrollment and 15 MB per new return reading.
 
 | Recording | Participants | Purpose | SHA-256 pins |
 | --- | --- | --- | --- |

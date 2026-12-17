@@ -1,7 +1,9 @@
 "use client";
+import type { Alertness } from "@noha/protocol";
 import { useEffect, useState } from "react";
 import { channels, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
+import { vaultApi } from "@/lib/vault";
 import { Button, Chip, Dialog, HeartbeatPulse, Icon } from "./ui";
 
 export function presenceName(state?: string) {
@@ -48,13 +50,15 @@ export function PresencePill() {
     connection !== "online"
       ? "Engine offline"
       : mode === "replay"
-        ? !vault
-          ? "Start make demo"
-          : present
-            ? "Manage vault"
-            : vault?.account
-              ? "Return recording"
-              : "Enroll with EEG"
+        ? alert && alert !== "awake"
+          ? `${alert} · approval paused`
+          : !vault
+            ? "Start make demo"
+            : present
+              ? "Manage vault"
+              : vault?.account
+                ? "Return recording"
+                : "Enroll with EEG"
         : alert && alert !== "awake"
           ? `${alert} · approval paused`
           : present
@@ -153,24 +157,12 @@ export function PresencePanel({ close }: { close: () => void }) {
         </div>
       )}
       {(present || weak) && <HeartbeatPulse />}
-      <div>
-        <p className="sub">Alertness · simulated</p>
-        <div className="awake-choice">
-          {(["awake", "drowsy", "asleep"] as const).map((state) => (
-            <button
-              type="button"
-              key={state}
-              aria-pressed={state === alert}
-              onClick={() => {
-                setPhase(null);
-                void mock.alertness(state).catch(() => toast("Alertness unavailable"));
-              }}
-            >
-              {state}
-            </button>
-          ))}
-        </div>
-      </div>
+      <WakeSelector
+        onSelect={(state) => {
+          setPhase(null);
+          void mock.alertness(state).catch(() => toast("Alertness unavailable"));
+        }}
+      />
       {phase ? (
         <Button onClick={() => setPhase(null)}>Cancel</Button>
       ) : (
@@ -211,5 +203,76 @@ export function PresencePanel({ close }: { close: () => void }) {
         </>
       )}
     </Dialog>
+  );
+}
+
+function WakeSelector({
+  disabled,
+  onSelect,
+}: {
+  disabled?: boolean;
+  onSelect: (state: Alertness["state"]) => void;
+}) {
+  const alert = useApp().latest["alertness.state"]?.state;
+  return (
+    <div>
+      <p className="sub">Alertness · simulated</p>
+      <div className="awake-choice">
+        {(["awake", "drowsy", "asleep"] as const).map((state) => (
+          <button
+            type="button"
+            disabled={disabled}
+            key={state}
+            aria-pressed={state === alert}
+            onClick={() => onSelect(state)}
+          >
+            {state}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function useReplayWake() {
+  const { mode, latest } = useApp();
+  const visible =
+    mode === "replay" &&
+    latest["system.mode"]?.labels.some((label) => label.includes("Simulated wake"));
+  return { visible, paused: visible && latest["alertness.state"]?.state !== "awake" };
+}
+
+export function ReplayWake({ disabled }: { disabled?: boolean }) {
+  const { visible, paused } = useReplayWake();
+  const { refresh } = useApp();
+  const [pending, wait] = useState(false);
+  const [error, report] = useState("");
+  if (!visible) return null;
+  async function choose(state: Alertness["state"]) {
+    wait(true);
+    report("");
+    try {
+      await vaultApi.alertness(state);
+    } catch {
+      report("Check the connection and try setting alertness again.");
+    } finally {
+      refresh();
+      wait(false);
+    }
+  }
+  return (
+    <div className="replay-wake">
+      <WakeSelector disabled={pending || disabled} onSelect={choose} />
+      {paused && (
+        <p className="sub" role="status">
+          Heartbeats paused. Choose Awake and unlock with a fresh recording.
+        </p>
+      )}
+      {error && (
+        <p className="day-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

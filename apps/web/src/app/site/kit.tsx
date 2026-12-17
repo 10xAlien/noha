@@ -37,7 +37,7 @@ export function LinkButton({
 export function Start({ primary = true }: { primary?: boolean }) {
   return (
     <LinkButton href={consoleLink("onboarding")} primary={primary} icon="alt-arrow-right">
-      {hosted ? "Try the mock demo" : "Get started"}
+      {hosted ? "Try the demo" : "Get started"}
     </LinkButton>
   );
 }

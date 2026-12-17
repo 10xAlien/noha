@@ -228,8 +228,10 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
   const singleDate = JSON.parse(read("deployments/muse-v4-console.json"));
   const guarded = JSON.parse(read("deployments/guarded.json"));
   const expiry = JSON.parse(read("deployments/expiry.json"));
-  const contracts: Record<"verifier" | "presence" | "spending", { contractId: string }> =
-    JSON.parse(read("deployments/testnet.json")).contracts;
+  const contracts: Record<
+    "account" | "allowlist" | "factory" | "verifier" | "presence" | "spending",
+    { contractId: string }
+  > = JSON.parse(read("deployments/testnet.json")).contracts;
   const expected = [
     browser.wallet,
     muse.wallet,
@@ -240,6 +242,9 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
     contracts.verifier.contractId,
     contracts.presence.contractId,
     contracts.spending.contractId,
+    contracts.account.contractId,
+    contracts.factory.contractId,
+    contracts.allowlist.contractId,
   ];
   expect(new Set(readme.match(/\bC[A-Z2-7]{55}\b/g))).toEqual(new Set(expected));
   for (const id of [

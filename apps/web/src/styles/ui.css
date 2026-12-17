@@ -424,3 +424,74 @@ body:has(dialog[open]) {
     color: var(--color-status-present-text);
   }
 }
+
+/* Keep source identification in view while long panels scroll underneath. */
+header.sticky-mode-header,
+.id-header.sticky-mode-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  isolation: isolate;
+}
+.sticky-mode-header::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
+  background: var(--color-glass-tint);
+  backdrop-filter: var(--backdrop-glass-chip);
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  z-index: -1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .sticky-mode-header::before {
+      opacity: 0;
+      animation: source-veil linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px var(--space-6);
+    }
+  }
+  @keyframes source-veil {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+html:has(.sticky-mode-header) {
+  scroll-padding-top: var(--space-20);
+}
+@media (max-width: 767px) {
+  html:has(.sticky-mode-header) {
+    scroll-padding-top: calc(2 * var(--space-20));
+    scroll-padding-bottom: calc(var(--space-20) + var(--space-4));
+  }
+}
+.app-dialog .tag.dialog-mode {
+  position: fixed;
+  z-index: 1;
+  right: var(--space-4);
+  top: max(var(--space-2), env(safe-area-inset-top));
+}
+.app-dialog[open] {
+  max-height: calc(100dvh - var(--space-12) * 2);
+}
+@media (max-width: 999px) {
+  .app-dialog.approval[open] {
+    max-height: calc(100dvh - var(--space-12) - env(safe-area-inset-top));
+  }
+}
+.testnet-beat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  font: var(--text-label-s);
+  color: var(--color-text-secondary);
+}
+.testnet-beat a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--text-mono-s);
+}

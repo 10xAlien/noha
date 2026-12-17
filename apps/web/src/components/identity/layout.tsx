@@ -177,7 +177,7 @@ export function Flow({
   eyebrow,
   display,
 }: Props) {
-  const { vault } = useApp();
+  const { vault, pausedStep, startTour } = useApp();
   const h = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (h.current?.textContent === title) {
@@ -187,7 +187,7 @@ export function Flow({
   }, [title]);
   return (
     <div className="id-flow" data-complete={step > steps.length}>
-      <div className="id-header">
+      <div className="id-header sticky-mode-header">
         <Logo />
         {step > 0 && <Stepper labels={steps} step={step} />}
         {vault?.headset && step === 0 && !busy ? (
@@ -225,6 +225,11 @@ export function Flow({
           {children}
           {error && <Notice error>{error}</Notice>}
           <div className="id-actions">{footer}</div>
+          {!!pausedStep && (
+            <Button disabled={busy} variant="ghost" icon="play" onClick={startTour}>
+              Resume tour · {pausedStep}/11
+            </Button>
+          )}
         </div>
       </GlassPanel>
     </div>

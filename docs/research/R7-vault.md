@@ -18,7 +18,7 @@ offline. Treat the projection, selection and helper as sensitive.
 - [Tams, Decodability Attack](https://arxiv.org/abs/1406.1154) covers linkage across
   related commitments. [Keller et al.](https://arxiv.org/abs/2012.13293) give
   empirical reasons to question entropy in learned biometric features.
-- [Gómez-Barrero et al.](https://www.researchgate.net/publication/322142540_General_Framework_to_Evaluate_Unlinkability_in_Biometric_Template_Protection_Systems)
+- [Gómez-Barrero et al.](https://arxiv.org/abs/2311.04633)
   compare same-person and different-person pairs across transformations.
 - The [galois BCH documentation](https://mhostetter.github.io/galois/latest/api/galois.BCH/)
   describes shortening and distance. Its [maintainer warning](https://pypi.org/project/galois/)

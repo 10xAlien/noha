@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Chip, GlassPanel, Heading, Logo } from "@/components/ui";
-import { Traces } from "../site/charts";
+import tracks from "./bands.json";
 import "../site/site.css";
 import "../site/charts.css";
 import s from "./demo.module.css";
@@ -34,13 +34,20 @@ const stages = [
   "Payment recorded",
 ];
 const notes = [
-  "Create a temporary profile with a synthetic signal. The profile lasts until you leave this page.",
+  "Follow the recorded enrollment from Visit 2. Your practice profile lasts until you leave this page.",
   "Choose a return signal. Only the owner can unlock while awake with the headset on.",
   "Review 25.00 simulated XLM to Ada. Try taking off the headset before approval.",
   "The simulated balance changed by 25.00 XLM. Explore Evidence for the separate Stellar testnet transactions.",
 ];
 
 export default function Demo() {
+  const [frame, setFrame] = useState(0);
+  const [playing, play] = useState(true);
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => setFrame((index) => index + 1), 1000);
+    return () => clearInterval(timer);
+  }, [playing]);
   const [step, advance] = useState(0);
   const [tab, pick] = useState(0);
   const [alertness, change] = useState("Awake");
@@ -60,6 +67,8 @@ export default function Demo() {
     const timer = setInterval(() => tick(Date.now()), 500);
     return () => clearInterval(timer);
   }, [step]);
+  const track = tracks[Math.min(step, 2)];
+  const bands = track[frame % track.length];
   const ready = on && owner === "Owner" && alertness === "Awake";
   const seconds = Math.max(0, Math.ceil((until - now) / 1000));
   useEffect(() => {
@@ -92,12 +101,15 @@ export default function Demo() {
       <header>
         <Logo />
         <Chip tone="info" icon="test-tube">
-          MOCK · Browser only
+          REPLAYED · Public EEG
         </Chip>
       </header>
       <div className={s.heading}>
         <h1>Neural Console</h1>
-        <p>Try a simulated approval. This demo uses no headset, signing keys or funds.</p>
+        <p>
+          Watch recorded Muse 2 band power. The wallet, wake and identity controls are simulated. No
+          keys or funds are used.
+        </p>
       </div>
       <nav aria-label="Explore Noha">
         {tabs.map((name, index) => (
@@ -114,9 +126,31 @@ export default function Demo() {
       {tab === 0 && (
         <div className={s.grid}>
           <GlassPanel className={s.panel}>
-            <Heading as="h2" eyebrow="Synthetic EEG · Four channels" title="Signal controls" />
-            <div className="marketing">
-              <Traces />
+            <Heading
+              as="h2"
+              eyebrow="HEROIC · Muse 2 · Participant 5"
+              title={
+                ["Visit 2 · Enrollment", "Visit 4 A · Unlock", "Visit 4 B · Payment"][
+                  Math.min(step, 2)
+                ]
+              }
+            />
+            <section className={s.bands} aria-label="Relative band power across four channels">
+              {["Delta", "Theta", "Alpha", "Beta", "Gamma"].map((band, i) => (
+                <div key={band}>
+                  <span>{band}</span>
+                  <progress max="100" value={bands[i]} aria-label={band} />
+                  <span>{bands[i].toFixed(1)}%</span>
+                </div>
+              ))}
+            </section>
+            <div className={s.row}>
+              <a href="https://doi.org/10.5281/zenodo.11493897">
+                Adapted from R. Sugden · CC BY 4.0
+              </a>
+              <Button aria-pressed={!playing} onClick={() => play(!playing)}>
+                {playing ? "Pause" : "Resume"}
+              </Button>
             </div>
             <label>
               Return signal

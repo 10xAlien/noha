@@ -4,7 +4,7 @@ The terminal proof uses real public EEG, newly generated keys and compiled Sorob
 
 ## Start
 
-Use the [project prerequisites](../README.md#how-to-run), Rust through rustup and a free local cache large enough for the [OpenNeuro recordings](../ml/CROSSDAY.md) and builds. The first run can take several minutes. The [builder](../scripts/proof_build.py) downloads a pinned Stellar CLI 30.0.1 archive and checks its SHA-256 digest before extracting the executable. Set `STELLAR=/absolute/path/to/stellar` for a trusted local installation.
+Install the [development tools](../AGENTS.md#run-and-test) and allow disk space for the [OpenNeuro recordings](../ml/CROSSDAY.md) and builds. The first run can take several minutes. The [builder](../scripts/proof_build.py) downloads a pinned Stellar CLI 30.0.1 archive and checks its SHA-256 digest before extracting the executable. Set `STELLAR=/absolute/path/to/stellar` for a trusted local installation.
 
 ```sh
 make setup

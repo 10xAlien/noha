@@ -81,7 +81,7 @@ export function Site({
   page,
   title = "Your mind is the key.",
   lede = hosted
-    ? "Explore the simulated payment and review the recorded testnet receipts."
+    ? "Replay public EEG summaries, try a simulated payment and inspect archived testnet receipts."
     : "Open Authentication to enroll or unlock your vault with public EEG. Review a local payment and sign it with a separate recording.",
 }: {
   children: ReactNode;

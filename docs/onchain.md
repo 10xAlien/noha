@@ -1,6 +1,10 @@
 # Stellar testnet evidence
 
-The [shared manifest](../deployments/testnet.json) records the Wasm hashes, public deployment accounts, contract addresses and transaction hashes for this deployment. The first three contracts are shared. Each new wallet gets its own signer commitment and instance of the account code.
+The [release manifest](../deployments/testnet.json) records the public contract addresses, deployer accounts, Wasm hashes and transaction hashes. The Docker launcher checks these contracts at startup and records its active deployment in `.noha/testnet.json`. Each wallet gets its own signer commitment and account instance.
+
+## Archived deployment
+
+The [original manifest](../deployments/testnet-archive.json) identifies the contracts used in the historical transactions below.
 
 | Component | Address or code hash |
 | --- | --- |
@@ -9,7 +13,7 @@ The [shared manifest](../deployments/testnet.json) records the Wasm hashes, publ
 | Spending policy | [CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54](https://stellar.expert/explorer/testnet/contract/CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54) |
 | Noha account Wasm SHA-256 | `ebf11c0c034c4de5d46dc6b4b9ec071acc49f2efcc302a83b38ef42c42221d88` |
 
-The [complete test transaction log](TRANSACTIONS.md) includes all six faucet transactions, the seven shared uploads and deployments, and the transactions from five wallet runs. The [intermediate run](../deployments/intermediate.json) was recovered from ledger history. Its original signing input cannot be confirmed. Each new network test records public progress in `deployments/transactions.local.md`.
+The [archived test transaction log](TRANSACTIONS.md) includes all six faucet transactions, the seven shared uploads and deployments, and the transactions from five wallet runs. The [intermediate run](../deployments/intermediate.json) was recovered from ledger history. Its original signing input cannot be confirmed. Each new network test records public progress in `deployments/transactions.local.md`.
 
 ## Browser payment
 
@@ -38,10 +42,10 @@ For the invalid-signature test, the script budgets a valid call, then supplies a
 
 ## Reproduce
 
-- `make verify-testnet` queries the [Stellar RPC](https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction) for all five wallet runs and the full ledger. It recomputes each transaction hash and checks the payer, included ledger, outcome, charged fee, envelope length and recorded timestamps. The simulation instruction budget is a resource request, not a ledger measurement of CPU consumed.
+- `make verify-testnet` queries [Stellar RPC](https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction) for the archived wallet runs and deployment records. It recomputes transaction hashes and checks the payer, ledger, outcome, charged fee, envelope length and recorded timestamps. The simulation instruction budget describes the requested resources. It does not measure the CPU consumed on the ledger.
 - `make auth-testnet` runs a fresh disposable replay experiment and writes `deployments/eeg.local.json`. Never fund the disposable wallet.
 - `make smoke-testnet` runs a new test with fresh keys and writes `deployments/smoke.local.json`. Allow a few minutes. This command creates public testnet records. It needs no owner keys. Never fund a demo address. The keys are discarded when the process exits.
-- After a reset or expiry of the shared instances, run `make deploy-testnet` with the pinned Rust toolchain and a compatible Stellar CLI, inspect any manifest changes, then run a fresh test. An unchanged deployment rechecks code and instances without funding or submitting. Testnet history and explorer indexing have finite retention. An unavailable historical receipt must be reported as unavailable.
+- For a manual redeployment, run `make deploy-testnet` after `make setup`, inspect manifest changes and run a fresh test. The command verifies the [Wasm release](../contracts/release/SHA256SUMS) and reuses matching code and instances. Docker repairs missing contracts automatically. Testnet history and explorer indexing have finite retention. An unavailable historical receipt must be reported as unavailable.
 
 ## Muse 2 and Guarded V2
 

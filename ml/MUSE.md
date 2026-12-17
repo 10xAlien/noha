@@ -231,7 +231,7 @@ In the [exploratory two-day variant](metrics/muse-paired.json), the helper takes
 
 | Command | Purpose |
 | --- | --- |
-| `NOHA_MUSE=1 make demo` | Open the public Muse replay with v3.1 for new enrollments |
+| `NOHA_MUSE=1 make demo-native` | Open the public Muse replay with v3.1 for new enrollments |
 | `make eval-muse-v3-1` | Verify the current paired model, omission folds and shifted-window controls |
 | `make eval-muse-v4`, `make eval-muse-v4-1` | Verify one-date models and their control sets |
 | `make test-muse` | Verify setup, refusal, two payments and a restored signer in Chromium |

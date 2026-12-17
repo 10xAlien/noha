@@ -139,7 +139,7 @@ class Alertness(Wire):
 class AlertnessStateEvent(Wire):
     type: Literal["alertness.state"]
     ts: Timestamp
-    mode: Literal["mock"]
+    mode: Literal["mock", "replay"]
     data: Alertness
 
 

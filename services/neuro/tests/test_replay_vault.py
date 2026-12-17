@@ -572,3 +572,65 @@ def test_paired_freeze_stops_spending_and_cancels_old_orders(vault):
     assert "frozen" not in resumed.account.rules
     assert not resumed.request
     assert "| freeze | 86.00 |" in vault.journal.read_text()
+
+
+@pytest.mark.parametrize("sleep", ["drowsy", "asleep"])
+def test_recurring_presence_needs_current_awake_unlock(vault, tmp_path, clock, sleep):
+    import asyncio
+
+    from noha.testnet import Testnet
+
+    unlock(vault)
+    vault.testnet = True
+    payment = stellar_order(vault)
+    session = Testnet(vault, tmp_path)
+    session.state.phase = "funded"
+    session.state.session = payment.session
+    session.state.payer = payment.payer
+    session.state.wallet = payment.wallet
+    session.state.commitment = payment.commitment
+    assert session.renewal() is None
+    session.automatic = True
+
+    async def tick():
+        loop = asyncio.get_running_loop()
+        session.approval = loop.create_future()
+        start = loop.time()
+        first, command = await session.next_review(start + 1)
+        assert command == "renew" and first.heartbeat == payment.heartbeat
+        assert start + 30 <= session.due <= loop.time() + 30
+        with pytest.raises(TimeoutError):
+            await asyncio.wait_for(session.next_review(start + 1), timeout=0.01)
+
+    asyncio.run(tick())
+    vault.set_alertness(p.Alertness(state=sleep))
+    assert session.renewal() is None
+    with pytest.raises(HTTPException):
+        unlock(vault)
+    with pytest.raises(HTTPException):
+        vault.change("sign", order(vault))
+    vault.set_alertness(p.Alertness(state="awake"))
+    assert session.renewal() is None
+    unlock(vault)
+    assert session.renewal()
+    clock.ms += 90_001
+    assert session.renewal() is None
+
+
+def test_simulated_challenge_is_fresh_and_failure_keeps_vault_locked(vault, monkeypatch):
+    from noha import blink_replay
+
+    seen = []
+
+    def response(cue, *, subject):
+        assert subject == 1 and len(cue.pattern) == 3
+        seen.append(cue)
+        return p.Result(id=cue.id, passed=len(seen) == 2, simulated=True)
+
+    vault.simulated_blink = True
+    monkeypatch.setattr(blink_replay, "simulated_response", response)
+    with pytest.raises(HTTPException):
+        unlock(vault)
+    assert vault.snapshot().unlockedUntil is None
+    assert unlock(vault).unlockedUntil
+    assert seen[0].intent != seen[1].intent and seen[0].id != seen[1].id

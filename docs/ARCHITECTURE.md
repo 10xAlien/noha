@@ -7,8 +7,10 @@ flowchart LR
   EDF[Public PhysioNet EDF] -->|SHA-256| FIF[Local MNE cache]
   FIF --> Summaries[Band power and variation]
   Summaries -->|replay| View[Neural Console and Attack Lab]
-  Visits[OpenNeuro or private paired EEG] --> Joint[Cross-day encoder]
-  Joint --> DayVault[Sealed cross-day signer]
+  FIF -->|simulated blink cues| DayVault[Sealed cross-day signer]
+  Muse[HEROIC Muse 2] -->|SHA-256| Joint[Cross-day encoder]
+  Visits[OpenNeuro or private paired EEG] --> Joint
+  Joint --> DayVault
   View -->|reviewed instruction fields| Wallet[Local replay wallet]
   Wallet -->|local digest| DayVault
   DayVault -->|ML-DSA signature| Wallet
@@ -23,6 +25,7 @@ flowchart LR
   Gate -->|local proof status only| View
   Synthetic[Synthetic test vectors] --> Gate
   Gate -->|public key and signature| SDK[TypeScript testnet runner]
+  DayVault -->|reviewed testnet authorization| SDK
   SDK -->|Ed25519 envelope| Account[Noha account]
   Account --> Verifier[CAP-87 verifier]
   Account --> Presence[Heartbeat window]
@@ -30,7 +33,7 @@ flowchart LR
   Account --> Asset[Native XLM contract]
 ```
 
-The browser connects to one loopback engine. `make dev` serves [mock wallet operations and local checks](../apps/mock/README.md). `make demo` serves a local replay wallet and [historical evidence](CONTROLS.md). The public preview starts an independent PhysioNet signature trial with simulated blinks. Configuring private files skips that trial.
+The browser connects to one loopback engine. `make dev` serves [mock wallet operations and local checks](../apps/mock/README.md). `make demo` starts [HEROIC Muse 2 replay](datasets.md), a local wallet and [Attack Lab](CONTROLS.md). If testnet or the archive is unavailable, the launcher switches to MOCK. The native OpenNeuro launch (`make demo-native`) also starts an independent PhysioNet signature trial with simulated blinks. Configuring private files skips that trial.
 
 ## Paired local wallet
 
@@ -40,7 +43,7 @@ The public Muse S profile verifies its manifest and source ranges, excludes the 
 
 ## Cross-day browser approval
 
-1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer with a BCH helper and device key. New public enrollments use [Weighted](../ml/WEIGHTED.md). Imported cap recordings use [Margin with short or extended enrollment](../ml/INDEPENDENT.md). Existing credentials retain their original encoder. Raw EEG stays local. The browser receives variation and band power.
+1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer with a BCH helper and device key. The [Muse reader](../services/neuro/noha/muse_recordings.py) pairs an enrollment visit with separate unlock and payment readings on a later date. New OpenNeuro enrollments use [Weighted](../ml/WEIGHTED.md). Imported cap recordings use [Margin with short or extended enrollment](../ml/INDEPENDENT.md). Existing credentials retain their original encoder. Raw EEG stays local. The browser receives variation and band power.
 2. A return reading must recover the key and sign a fresh unlock challenge. The [wallet](../services/neuro/noha/replay_vault.py) verifies the enrolled commitment and opens a 90-second window. Each payment needs a separate unused reading in that window.
 3. The engine checks the balance, daily cap and any agent order. It constructs the [instruction](../services/neuro/noha/receipt.py) with the signer, nonce, reading, amount, recipient, unlock digest and expiry. An enrolled [passkey](../services/neuro/noha/passkey.py) adds an assertion over the same digest for payments above 100 XLM.
 4. After verification, the engine updates the simulated balance and records the authorization in a local Markdown journal. The browser can download and independently verify the JSON receipt. Restore uses ML-KEM to bind the same signer to a new device key. Restore and reissue require a fresh unlock before spending.
@@ -49,7 +52,7 @@ Session state stays in memory by default. Optional [encrypted snapshots](../serv
 
 ## Testnet boundary
 
-The [testnet controller](../services/neuro/noha/testnet.py) accepts only a setup review and a payment review pinned to the same amount and recipient. One disposable SDK process sends public ledger events to the engine over private pipes. The engine reconstructs the two [intents](INTENT.md#browser-approval) and signs with different return readings. Refreshing the browser reads the same session without resubmitting. Testnet operations leave the local balance untouched.
+The [testnet controller](../services/neuro/noha/testnet.py) accepts only a setup review and a payment review pinned to the same amount and recipient. One SDK process sends public ledger events to the engine over private pipes. The engine reconstructs the [heartbeat and transfer intents](INTENT.md#browser-approval) and signs with different return readings. In the Docker demo the funded account can also receive [periodic heartbeats](PRESENCE.md#docker-replay). Refreshing the browser reads the same session without resubmitting. Testnet operations leave the local balance untouched.
 
 The [presence state machine](PRESENCE.md) consumes categorical evidence from the [experiment](AUTHENTICATION.md). The [live adapter](LIVE.md) only has access to a separate local proof path. The public replay signer independently builds [two testnet intents](INTENT.md). A production integration would require an independently validated identity model, detector, authenticated local session and confirmation of the actual intent before each unlock. The current code deliberately exposes no generic signing API.
 

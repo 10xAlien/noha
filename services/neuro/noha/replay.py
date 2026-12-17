@@ -297,8 +297,18 @@ def create_app() -> FastAPI:
             if muse and vault.snapshot().museProfile == "v5":
                 raise ValueError("Open the saved Muse v5 vault in offline mode.")
             from noha.testnet import attach_testnet
+            from services.attacks.testnet import attach as attach_lab
 
+            attach_lab(app)
             vault.testnet = True
+            if os.getenv("NOHA_DEMO") == "1":
+                vault.simulated_blink = True
+                labels.append("Simulated wake and blink responses · PhysioNet S001R03 cues")
+
+                @app.post("/vault/alertness")
+                def alertness(body: p.Alertness) -> p.Alertness:
+                    return vault.set_alertness(body)
+
             testnet = attach_testnet(app, vault, ROOT)
 
     @app.middleware("http")
@@ -409,7 +419,17 @@ def create_app() -> FastAPI:
             revision = vault.revision if vault else ""
             chart = ws.query_params.get("history") == "1"
             tick = 0
+            last_wake = None
+            last_hash = None
             while True:
+                if testnet and vault and os.getenv("NOHA_DEMO") == "1":
+                    if last_wake != vault.alertness:
+                        last_wake = vault.alertness
+                        await _send(ws, "alertness.state", last_wake)
+                    beat = testnet.latest
+                    if beat and beat.hash != last_hash:
+                        last_hash = beat.hash
+                        await _send(ws, "chain.heartbeat", beat)
                 if vault and revision != vault.revision:
                     revision = vault.revision
                     tick = 0

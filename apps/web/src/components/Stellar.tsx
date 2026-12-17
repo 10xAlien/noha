@@ -7,7 +7,18 @@ import { decimal, stroops } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
 import { stellarApi, vaultApi } from "@/lib/vault";
 import { readingName, signingReading } from "./CrossDay";
-import { Button, Chip, DetailRow, GlassPanel, Heading, Icon, Mindprint, useClock } from "./ui";
+import { ReplayWake, useReplayWake } from "./Presence";
+import {
+  Button,
+  Chip,
+  DetailRow,
+  GlassPanel,
+  Heading,
+  Icon,
+  Mindprint,
+  TestnetHeartbeat,
+  useClock,
+} from "./ui";
 import "@/styles/stellar.css";
 
 const explorer = "https://stellar.expert/explorer/testnet/";
@@ -17,15 +28,20 @@ function paymentTitle(amount: string, recipient: string | null) {
 }
 
 function Ledger({ state }: { state: TestnetState }) {
-  const steps = [
-    ["Friendbot", "Create fee payer"],
-    ["deploy", "Deploy smart account"],
-    ["fund", `Fund ${state.amount} XLM`],
-    ["heartbeat", "Confirm heartbeat"],
-    ["payment", paymentTitle(state.amount, state.recipient)],
-  ] as const;
+  const { visible: demo } = useReplayWake();
+  const steps = (
+    [
+      ["Friendbot", "Create fee payer"],
+      ["deploy", "Deploy smart account"],
+      ["fund", `Fund ${state.amount} XLM`],
+      ["heartbeat", "Confirm heartbeat"],
+      ["payment", paymentTitle(state.amount, state.recipient)],
+    ] as const
+  ).slice(demo ? 1 : 0);
   const active = state.phase === "creating" || state.phase === "signing";
-  const count = state.steps.filter((row) => row.status === "SUCCESS").length;
+  const count = steps.filter(([name]) =>
+    state.steps.some((row) => row.action === name && row.status === "SUCCESS"),
+  ).length;
   const pending = steps.findIndex(
     ([name]) => !state.steps.some((row) => row.action === name && row.status === "SUCCESS"),
   );
@@ -33,7 +49,9 @@ function Ledger({ state }: { state: TestnetState }) {
     <GlassPanel className="stellar-ledger">
       <div className="spread">
         <Heading eyebrow="Network activity" title="Stellar testnet" />
-        <Chip tone={count === 5 ? "present" : "neutral"}>{count} / 5</Chip>
+        <Chip tone={count === steps.length ? "present" : "neutral"}>
+          {count} / {steps.length}
+        </Chip>
       </div>
       <ol>
         {steps.map(([name, title], i) => {
@@ -108,7 +126,9 @@ function Accounts({ state }: { state: TestnetState }) {
       <summary>Account details</summary>
       {state.wallet && (
         <DetailRow label="Smart account">
-          <code>{state.wallet}</code>
+          <a href={`${explorer}contract/${state.wallet}`} target="_blank" rel="noreferrer">
+            <code>{state.wallet}</code> <Icon name="arrow-right-up" size="sm" />
+          </a>
         </DetailRow>
       )}
       {state.payer && (
@@ -141,10 +161,10 @@ export function Stellar() {
             : vault?.testnet
               ? "Set up your EEG vault before creating a testnet account."
               : vault?.muse
-                ? "Start with NOHA_MUSE=1 NOHA_TESTNET=1 make demo to review a public Muse 2 payment."
+                ? "Start with make demo to review a public Muse 2 payment."
                 : mode === "mock"
                   ? "Run make demo to use the testnet wallet."
-                  : "Start the engine with NOHA_TESTNET=1 make demo to enable testnet review."}
+                  : "Start the engine with make demo to enable testnet review."}
         </p>
         <Button variant="primary" onClick={() => go(vault?.testnet ? "onboarding" : "console")}>
           {vault?.testnet ? "Get started" : "Neural Console"}
@@ -158,6 +178,7 @@ export function Stellar() {
 
 function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
   const { go, present, unlock, setVault, refresh } = useApp();
+  const wake = useReplayWake();
   const [live, update] = useState<TestnetState>();
   const [newSession, start] = useState<string>();
   const [chosen, pick] = useState(5);
@@ -287,7 +308,9 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
         ? "You can leave this page and return to check progress. Keep the engine running."
         : funded
           ? "Confirm a heartbeat and a payment with two different return readings. Both transactions are public."
-          : "Friendbot funds a disposable fee payer. It deploys your EEG account and deposits the amount below. You’ll review the payment separately.";
+          : wake.visible
+            ? "The funded demo payer deploys your EEG account and deposits the amount below. You’ll review the payment separately."
+            : "Friendbot funds a disposable fee payer. It deploys your EEG account and deposits the amount below. You’ll review the payment separately.";
   const review = {
     network: "testnet",
     revision: vault.revision,
@@ -312,7 +335,14 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
         <div className="stellar-visual" data-working={waiting} data-done={done}>
           <Mindprint
             quiet={!waiting}
-            progress={state.steps.filter((step) => step.status === "SUCCESS").length * 20}
+            progress={
+              (state.steps.filter(
+                (step) =>
+                  step.status === "SUCCESS" && (!wake.visible || step.action !== "Friendbot"),
+              ).length *
+                100) /
+              (wake.visible ? 4 : 5)
+            }
           >
             <Icon
               name={
@@ -452,6 +482,16 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
             <DetailRow label="Authorization">ML-DSA-44</DetailRow>
           </div>
         )}
+        {wake.visible && !report && (
+          <>
+            <ReplayWake />
+            <p className="sub">
+              Funding authorizes a public heartbeat every 30 seconds while the vault is unlocked and
+              the replay is awake. Drowsy or asleep locks the vault and stops new heartbeats.
+            </p>
+          </>
+        )}
+        {wake.visible && <TestnetHeartbeat />}
         {state.payer && <Accounts state={state} />}
         {previousSigner && !waiting && (
           <details className="stellar-accounts">
@@ -477,7 +517,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
             </Button>
           </div>
         )}
-        {needsUnlock && (
+        {needsUnlock && !wake.paused && (
           <p className="sub">
             {present
               ? "Refresh the unlock to allow time for ledger confirmation."
@@ -522,14 +562,19 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
           ) : failed ? (
             <Button onClick={() => go("console")}>Neural Console</Button>
           ) : needsUnlock ? (
-            <Button variant="primary" disabled={busy} onClick={() => run(open)} icon="soundwave">
+            <Button
+              variant="primary"
+              disabled={busy || wake.paused}
+              onClick={() => run(open)}
+              icon="soundwave"
+            >
               {present ? "Refresh unlock" : "Unlock with EEG"}
             </Button>
           ) : funded && wallet && payer && vault.unlockMinute ? (
             <Button
               variant="primary"
               icon="soundwave"
-              disabled={busy}
+              disabled={busy || wake.paused}
               onClick={() =>
                 run(async () =>
                   update(
@@ -553,7 +598,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
             <Button
               variant="primary"
               icon="global"
-              disabled={busy || !validAmount || !validRecipient}
+              disabled={busy || wake.paused || !validAmount || !validRecipient}
               onClick={() =>
                 run(async () =>
                   update(

@@ -12,6 +12,7 @@ import {
   type VaultSnapshot,
   vaultApi,
 } from "@/lib/vault";
+import { ReplayWake, useReplayWake } from "./Presence";
 import { Button, Chip, DetailRow, Dialog, Icon, Mindprint, useClock } from "./ui";
 import "@/styles/approve.css";
 import "@/styles/crossday.css";
@@ -347,6 +348,7 @@ function VaultPanel({
 }: VaultActions & { vault: VaultSnapshot }) {
   const { go } = useApp();
   const { busy, error, clear, run } = useVaultAction();
+  const wake = useReplayWake();
   const { owner, revision, defaultPerson, lastProof } = vault;
   const source = museSource(vault.museProfile);
   const [manage, setManage] = useState<Manage | undefined>(owner === null ? undefined : initial);
@@ -522,6 +524,7 @@ function VaultPanel({
           )}
         </fieldset>
       )}
+      {enrolled && !manage && <ReplayWake disabled={busy} />}
       {busy && (
         <p role="status" className="day-progress flex-line">
           <Icon name="pulse" />
@@ -621,6 +624,7 @@ function VaultPanel({
             busy ||
             changed ||
             replacementExpired ||
+            (needsReading && wake.paused) ||
             (needsReading && !unlockReadings(vault).includes(minute))
           }
           variant={stage === "replace" ? "danger" : "primary"}

@@ -1,19 +1,24 @@
 # Noha
 
-## Run locally
+Noha uses EEG to unlock a local ML-DSA signer.<br>
+A Stellar testnet smart account checks signatures, presence and spending rules.
 
-Keep the website and previews on localhost. Do not publish, tunnel or deploy them without explicit owner authorization.
+## Repo map
 
-Use [`make wallet-local`](docs/UNIFIED_WALLET.md) with UNIVERSE and the offline contract dependencies cached for paired Muse v7 Authentication, two return visits and Guarded payments. Use `make test-wallet-local` for the browser check. This launcher disables network submissions and opens a private pairing link. Keep the link local.
+- `apps/` contains the web console, mock server and agent simulator. `services/` contains the neural engine and attack controls.
+- `packages/` holds the protocol, SDK and UI. `contracts/` holds Soroban contracts and release Wasm. `deployments/` holds public IDs and receipts.
+- `data/` and `ml/` cover recordings and evaluation. Browser tests live in `tests/`, automation in `scripts/` and guides in `docs/`.
 
-Use `make muse-local` after setup with the HEROIC archive cached for offline one-date enrollment, unlock and signing. It opens [Authentication](http://localhost:3000/?view=authentication) with Stellar disabled.
+## Run and test
 
-Use Node from [.node-version](.node-version), Corepack and uv. Run `make setup` to install dependencies and the commit hook. Use `make demo` for cross-day EEG enrollment and local signing, `make auth` for the separate PhysioNet trial, `make eval-weighted` to measure month-apart signatures and `make dev` for interactive mock controls. Open the [Neural Console](http://localhost:3000) or [site](http://127.0.0.1:3000/site). Only the separate Stellar testnet screens in replay submit payments after review. Use `NOHA_TESTNET=0 make demo` for local signing alone. `make test-onboarding` stops before submission. `make test-stellar-ui` submits five public testnet transactions and records the run in `deployments/transactions.local.md`.
-
-Use `NOHA_MUSE=1 make demo` for [public headband replay](ml/MUSE.md), `make test-muse` for its browser flow and `make eval-muse` for cross-day signatures. These commands submit no ledger transactions. Use `NOHA_MUSE_V4=1` for single-date model calibration. `make test-muse-onboarding` stops at review. `make test-muse-stellar` sends five testnet transactions and `make guarded-testnet` sends nine with disposable software factors. Both commands journal receipts.
-
-Use `make live` for the consent-based headset console. `make site` exports the landing pages and a browser-only mock.
+- With Docker, run `make doctor`, then `make demo` or `docker compose up`. Open [localhost](http://localhost:3000). Use `NOHA_MOCK=1 make demo` for local simulation.
+- For development use [Node](.node-version), Corepack, uv and rustup. Run `make setup` and `corepack pnpm exec playwright install chromium`. Use `make dev` for mock controls or [`make live`](docs/LIVE.md) for a native headset.
+- Run `make check` and `make test` before each commit. Run `make build` to verify the web build.
+- Use `make deploy-testnet` to deploy the checksummed Wasm and update [public IDs](deployments/testnet.json). Rebuild with `make contracts`. Use testnet funds only.
+- Keep the website and previews on localhost. Publishing, tunneling or deploying them requires explicit owner authorization.
 
 ## Contribute
 
-Read the [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md) and [design handoff](docs/design/HANDOFF.md). Use the shared tokens and protocol. Run `make protocol` after schema changes and `make check` before commits. Use one imperative line in `type(scope): summary` form, at most 72 characters. Keep recordings, secrets and build output local. See the [README](README.md) for browser checks and contract builds.
+Use shared UI tokens and `@noha/protocol`. Run `make protocol` after schema changes. Record decisions in [docs/DECISIONS.md](docs/DECISIONS.md).
+Keep secrets, pairing links, backups, raw EEG, `.noha/` and `.private/` out of Git.
+Use one imperative Conventional Commit line, `type(scope): summary`, up to 72 characters with no attribution or trailers.

@@ -1,10 +1,17 @@
 # Protocol v0
 
+## 2026-12-17 · Testnet demo
+
+- Replay permits explicitly simulated `alertness.state` events and `POST /vault/alertness` using the existing Alertness body. Live measurements stay on the headset API.
+- `POST /vault/attacks/{scenario}` returns an Attack result with its testnet hash. An unconfirmed transaction stays in the error state.
+- `chain.heartbeat` in the Docker replay carries a confirmed testnet hash.
+
+
 ## Stellar testnet
 
 - `VaultSnapshot.testnet` indicates whether testnet review is enabled. `GET /vault/testnet` returns a public `TestnetState` with the session, signer commitment, stage, account IDs and latest status for each transaction.
 - `POST /vault/testnet/create` takes a `TestnetSetup` review. `POST /vault/testnet/pay` takes a `TestnetPayment` review. The latter binds both accounts, the current unlock reading, a distinct payment reading and the fixed amount. The browser cannot supply a digest, a signing key or an arbitrary transaction.
-- `GET /vault/testnet/receipt/{session}` downloads the four signed public wallet envelopes after completion. All testnet routes use the replay origin and vault header checks.
+- `GET /vault/testnet/receipt/{session}` downloads the four signed wallet envelopes plus prior heartbeat envelopes from the same session after completion. All testnet routes use the replay origin and vault header checks.
 
 ## Cross-day replay vault
 

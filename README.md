@@ -1,130 +1,204 @@
-# Noha · نُهى
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" width="92" height="92" alt="Noha wave">
+  </picture>
+</p>
+<h1 align="center">Noha</h1>
+<p align="center"><strong>Your mind is the key.</strong></p>
+<p align="center">An EEG match unlocks a local ML-DSA signer. A Stellar smart account limits spending and checks when the signer was last present.</p>
+<p align="center">
+  <a href=".github/workflows/check.yml"><img alt="CI build and test" src="docs/assets/ci.svg"></a>
+  <a href="LICENSE"><img alt="Apache-2.0" src="docs/assets/licence.svg"></a>
+  <a href="deployments/testnet.json"><img alt="Stellar testnet" src="docs/assets/testnet.svg"></a>
+</p>
 
-Noha unlocks a local signing key with EEG recorded on a different day from enrollment. A Stellar smart account checks the ML-DSA signature, the spending limit and the last authorized heartbeat. Everyday spending stops when that heartbeat is more than 90 seconds old.
+## 30-second judge path
 
-## Status
+> [!TIP]
+> From the repository root, run `make demo` or `docker compose up`. Open [localhost:3000](http://localhost:3000) when the URL appears and select **Judge mode**. The eleven steps take about three minutes.
 
-- **Network** · Stellar testnet. The Muse browser signed payments of [0.25 test XLM with v3](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) and [0.10 with v4](https://stellar.expert/explorer/testnet/tx/61b970e27a0a4e40cb508218e7b75220caf74db2fb2fc14dc54384e5d26e5a6f). The expiry test [rejected a late payment](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). Guarded [revoked its agent](https://stellar.expert/explorer/testnet/tx/44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d) with software credentials. [All 58 transactions](docs/TRANSACTIONS.md)
-- **Demo mode** · Replay public EEG to enroll on one day, unlock on a later date and sign locally. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make live-local` with live dependencies installed. Synthetic inlet checks passed. A physical Athena session remains unverified.
-- **Attack Lab** · The quantum break of the fee-payer key is simulated. The [paired wallet](docs/UNIFIED_WALLET.md) checks a signed payment against four refusal cases in a local Stellar contract. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
-- **Metrics** · [Muse S v7](ml/MUSE_V7.md) verified both readings for 8/22 field and 7/22 lab wearers. The model matched 0/722 usable wrong-person field readings and 0/840 lab readings. Three of 21 completed both dates. The [weighted cap model](ml/WEIGHTED.md) verified 65–67/75 owner and 0/1,125 other-person readings per run. [Development results and transfer tests](docs/metrics.md)
-- **Security** · [Unaudited, testnet only](docs/SECURITY.md).
+The first build downloads the pinned dependencies and recording sample. The tour previews the entire flow without moving funds. To see a refusal on Stellar, select **Attack Lab → Forged signature → Run attack** and open the resulting hash.
 
-| Contract | Testnet ID |
-| --- | --- |
-| [Muse v4 browser](deployments/muse-v4-console.json) | `CDQ3PMX7JEWTJPTDILUOMX3PQW47FN4XPQYMRJMUDS7WN3SZ4QEGUHRB` |
-| [Muse v3 browser](deployments/muse-console.json) | `CC32IWT6FTE6VGYNGDDC4A25CCNRSCXDV27NWGJYJTAHRTYUZGNLIHHO` |
-| Guarded V2 | `CAFELZRAXMKS4PEJ46XBTH3B5XE42YBKNOD4JBHWWKVT6YOUIB2H7IUI` |
-| Browser account | `CDTJUCF7TBCRWH7QHHCMRYZEDLXQWGGCEH5UBMGKWC6OKZ245UP26NMV` |
-| PhysioNet account | `CBDWRHIU6SJ663Q6AZWZZE4NHRQLSI4JAE2S4C4Q33NTFEIC6FSOZKEY` |
-| Expiry test account | `CD6ZWVJ5N4YVPRSC7YTYCVJBLXQL34PAR773T5BLLX4SFK6V6C2G2TL3` |
-| ML-DSA verifier | `CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y` |
-| Presence policy | `CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4` |
-| Spending policy | `CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54` |
+> [!IMPORTANT]
+> Testnet only and unaudited. Don't use real funds.
 
-## Local Muse authentication
+## What it is
 
-Run **`make wallet-local`** with [dependencies and UNIVERSE recordings](docs/UNIFIED_WALLET.md) cached. The launcher opens a private Authentication tab on localhost. The paired wallet uses an isolated Stellar ledger and simulated XLM.
+Noha is a local wallet and a set of [Stellar smart contracts](contracts/README.md). An earlier EEG reading seals a randomly generated signing key. A matching return reading unlocks the signer. A separate reading authorizes a reviewed payment.
 
-1. Choose participant **117**. Check the signal and enroll from **Lab 1**.
-2. Unlock with **Field A**, review a payment and approve with **Field B**.
-3. In **Security**, restore the backup. Unlock with **Lab 2 A** and sign again with **Lab 2 B**. Both dates use the same signer.
-4. In **Attack Lab**, select **Run contract checks**. [Local transaction journal](docs/UNIFIED_TRANSACTIONS.md)
+> [!NOTE]
+> The demo replays public EEG recordings, so no headset is needed. Live mode uses a Muse S Athena.
 
-Use `make muse-v7-local` for standalone replay or `make muse-v6-local` for the [earlier roster model](ml/MUSE_V6.md).
+## Why it matters
 
-For a physical headband, run `make live-check` with the live dependencies installed, then `make live-local`. The [headset console](docs/LIVE.md) checks electrode contact and requires fresh EEG. It uses a separate live model.
+A background agent can keep asking a wallet to spend after its owner leaves. Noha gives the account an independent deadline. After 90 seconds without an authorized heartbeat, the account rejects a transfer even with a valid owner signature. Compare the [accepted payment and expired attempt](deployments/expiry.json), or repeat the boundary check with `make proof-control`.
 
-### Muse 2 replay
+## How it works
 
-With dependencies installed and the [HEROIC archive](data/HEROIC.md) cached, run `make muse-v5-local`. This opens [Authentication](http://localhost:3000/?view=authentication) with Stellar disabled. The same flow is available from the landing page, the console and the **Auth** tab on a phone.
+```mermaid
+flowchart LR
+  A["Public replay or local headset"] --> B["Quality, identity and wake checks"]
+  B --> C["Blink challenge and local vault"]
+  C --> D["ML-DSA-44 signer"]
+  D --> E["Heartbeat"]
+  D --> F["Reviewed transfer"]
+  E --> G["Stellar presence policy"]
+  F --> H["Noha smart account"]
+  G --> H
+  H --> I["CAP-87 verifier and spending policy"]
+  I --> J["Testnet transaction receipt"]
+```
 
-Choose participant **2**, **5**, **11** or **12**. Enroll with **Visit 2**, unlock with **Visit 4 · A**, then choose **Sign a local payment** and approve with **Visit 4 · B**. To try the next date, restore the backup in Security and repeat with **Visit 5 · A** and **B**. The flow keeps the original signer and requires fresh EEG after restore. [Local receipts](docs/MUSE_V5_TRANSACTIONS.md) cover both return dates.
+The [Docker flow](scripts/container_demo.py) feeds recorded samples directly into the engine. A funded, unlocked account renews its heartbeat every 30 seconds while the match and awake state remain valid. Drowsy and asleep states lock the vault and stop renewal. The [account](contracts/noha-account/README.md) measures the 90-second window using ledger time. The [host headset flow](docs/LIVE.md) ends at a locally verified signature.
 
-## How to run
+## Features
 
-Use macOS or Linux, Make, [Node](.node-version), Corepack and [uv](https://docs.astral.sh/uv/getting-started/installation/). The first run downloads dependencies and public recordings.
+- **Enrollment and recovery** with a sealed credential, encrypted backup and credential reissue in [Security](docs/AUTHENTICATION.md).
+- **Presence and spending limits** enforced by the [Stellar contracts](contracts/README.md), including a standalone recipient allowlist and a deterministic account factory.
+- **Agent approvals** with a local budget and revocation exercise in `make agent-sim`. [Guarded V2](contracts/noha-guarded/README.md) separately verifies agent limits, passkeys, freeze and recovery in Wasm.
+- **Transparency** with [measured results](docs/metrics.md), [Attack Lab controls](docs/CONTROLS.md) and independently verifiable transaction envelopes.
+
+## Quick start
+
+Install Docker with Compose. No account, API key, Rust installation or environment file is required. Run one of the following commands from the checkout.
 
 ```sh
 make demo
 ```
 
-Open the [landing page](http://localhost:3000/site) and choose **Get started**, or go directly to the [Neural Console](http://localhost:3000). The **REPLAYED** chip identifies recorded EEG.
+Without Make, use `docker compose up`. Both launch the [same service](compose.yaml). Leave it running and open the printed URL. Press Ctrl-C to stop.
 
-1. Choose participant 46 and **Check signal → Continue → Enroll vault**. This selected example uses two recordings from day one. **Test restore** checks that the backup recovers the same signer.
-2. **Unlock vault** with minute 4 from the visit about a month later. The unlock lasts 90 seconds. Finish setup with or without a passkey.
-3. **Open Stellar testnet → Create and fund** deploys a disposable account and deposits 0.01–1.00 test XLM. The preset returns 1 test XLM to the disposable payer. You can select an existing Stellar testnet G address. Review the recipient, amount and minute 5, then choose **Approve with your mind**. The app confirms the heartbeat and payment, locks the vault and offers **Download proof**.
-4. For a local payment, use **Wallet → Send**. The balance starts at 500 simulated XLM. Register a passkey under **Security** to require it alongside EEG for local payments above 100 XLM. Try participant 45 on unlock to see a refusal.
+1. In **REPLAYED**, select **Enroll with EEG** and participant **5**. Use Visit 2, save the encrypted kit locally and unlock with Visit 4 A.
+2. Choose **Open Stellar testnet**. Review the disposable account, deposit and destination. Select **Create and fund**.
+3. Review the payment back to the test payer. Select **Approve with your mind** for Visit 4 B. Open the heartbeat and payment hashes or download the [signed proof](docs/INTENT.md#browser-approval).
 
-Use `NOHA_TESTNET=0 make demo` for local signing alone. Opening the app or enrolling never submits a transaction.
+The first run checks the network and release hashes, generates local testnet keys and requests test XLM from Friendbot with retries. Keep `.noha/` private. A testnet reset triggers [redeployment from the committed Wasm](contracts/release/SHA256SUMS) and records the active addresses in `.noha/testnet.json`. Docker caches verified public recordings in a named volume.
 
-For [Muse 2 replay](ml/MUSE.md), start a separate engine with `NOHA_MUSE=1 make demo`. Choose **Open setup** and keep participant 5, a selected example. Enroll with Visit 2, unlock with Visit 4 A and approve with Visit 4 B. In Security, restore the backup and repeat with Visit 5 A and B. This command signs locally. Enable the separate Stellar review with `NOHA_MUSE=1 NOHA_TESTNET=1 make demo`. The model learned from visits 2 and 3 of these 12 people. Eight completed both steps on a later date. Three of the eight with two return dates succeeded on both.
+Run `make doctor` before startup to check Docker, ports, RPC and Friendbot. To change ports, copy [.env.example](.env.example) to `.env`, change `NOHA_PORT` and `NOHA_ENGINE_PORT`, then run `make demo` again. Both ports bind to loopback. If a download, Friendbot or RPC is unavailable, the app starts in **MOCK** and shows a recovery message. Restart after connectivity returns. To force a local walkthrough, use `NOHA_MOCK=1 docker compose up`.
 
-For a local comparison, `make muse-v5-local` selects [v5](ml/MUSE_V5.md) and `make muse-local` selects [v4.2](ml/MUSE_V4_2.md). Each restored credential selects its own original profile. The v5 launcher accepts only local instructions.
+## Run modes
 
-The default vault lasts until the engine stops. The [recordings guide](docs/RECORDINGS.md) covers your own two-day recordings, optional Mac persistence and [signed receipts](docs/REPLAY_TRANSACTIONS.md).
+| Chip | Source | Actions |
+| --- | --- | --- |
+| **LIVE** | `make live` on the host with a [Muse S Athena and local LSL publisher](docs/LIVE.md) | Consent, contact checks, measured wake state, blink prompts and local signing. Physical headset validation remains open. |
+| **REPLAYED** | `make demo` with public HEROIC EEG and PhysioNet clips | Recorded identity match, simulated wake and blink inputs, local signing and optional Stellar testnet actions. |
+| **MOCK** | Offline fallback or `make dev` | Synthetic events, simulated balances and local controls. No ledger submissions. |
 
-Under **Security**, export an [encrypted backup](docs/PORTABLE.md) and store the recovery code separately. Under **Agent guardrails**, deny the initial request, simulate another purchase or revoke the local agent.
+> [!WARNING]
+> Awake and asleep states are signal measurements, not medical judgements.
 
-**Judge mode** walks through eleven steps. Use arrow keys, R to restart and Esc to exit. Explore the [site](http://localhost:3000/site) or [browser journal](docs/UI_TESTS.md).
+## Attack Lab
 
-For simulated headset and blink controls, stop replay with Ctrl-C and run `make dev`. In **MOCK**, open the presence pill to try Awake, Drowsy and Asleep.
+Each **Run attack** in the connected Docker demo uses a disposable testnet wallet. A ledger result of **FAILED** still has a transaction hash. Open it to inspect the result on Stellar Expert. An interrupted submission remains unconfirmed until inclusion is verified.
 
-## Verify the results
-
-![Recorded local verification of the same payment at 40, 90 and 91 seconds](docs/proof.gif)
-
-| Command | Evidence |
+| Scenario | What the test demonstrates |
 | --- | --- |
-| `make verify-console FILE=proof.json` | Verify a downloaded [Stellar proof](docs/INTENT.md#browser-approval) offline, including both ML-DSA signatures |
-| `make eval-curves` | Rebuild the [ROC, DET and rolling-window results](docs/SCORE_CURVES.md) in Transparency |
-| `make eval-weighted` | Verify the public replay encoder on [month-apart recordings](ml/WEIGHTED.md) |
-| `make eval-stability` | Check whether [the same owners pass](docs/metrics.md#did-the-same-owners-pass-every-time) with ten new credentials each |
-| `make eval-muse-v3-1`, `make eval-muse-v4`, `make eval-muse-v4-1`, `make eval-muse-v4-2` | Repeat five credential sets and the full and shortened signal checks |
-| `make eval-muse-v7`, `make eval-muse-v7-repeat` | Verify one-wearer enrollment, external probes and the same signer on two later dates |
-| `make test-wallet-local` | Check paired Authentication, two visits, local Guarded payments, freeze and recovery |
-| `make build && make test-wallet-passkey` | Check a virtual passkey and EEG over the cumulative 100 XLM threshold in Chrome |
-| `make guarded-lifecycle` | Exercise the compiled account with disposable local recovery, revocation and freeze fixtures |
-| `make eval-awake-local` | Measure [rolling wake checks](ml/AWAKE.md) on cached recordings |
-| `make eval-muse-v6` | Verify the Muse S lab and field rosters with five fresh credential sets |
-| `make test-muse-v6` | Test local enrollment, refusal, unlock and signing in Chrome or Playwright Chromium |
-| `make eval-muse-v5` | Verify the cohort replay, independent lab and field transfer, and every contiguous control window |
-| `NOHA_MUSE_V5=1 NOHA_TEST_WEARER=12 make test-muse` | Exercise v5 through both dates, backup recovery and local receipt verification |
-| `make eval-muse-universe` | Verify the [Muse S cross-day recordings](ml/WEARABLE_DATES.md#universe-muse-s) using the local cache |
-| `make eval-muse-independent` | Measure [one-date enrollment on three independent datasets](ml/MUSE_INDEPENDENT.md) from cached recordings |
-| `NOHA_MUSE_V4=1 make test-muse` | Verify enrollment, refusal, both return dates, local receipts and recovery in the browser |
-| `make test-muse`, `make eval-muse`, `make eval-muse-wallet` | Verify [public headband replay](ml/MUSE.md), individual signatures and [wallet instructions](docs/MUSE_TRANSACTIONS.md) |
-| `make eval-dortmund`, `make eval-reserved`, `make eval-heroic` | Repeat the [independent lab-cap and headset studies](ml/INDEPENDENT.md) |
-| `make verify-receipt FILE=receipt.json` | Recompute a downloaded local instruction digest and check ML-DSA and any WebAuthn assertion |
-| `make auth` | [Separate enrollment and verification readings](docs/AUTHENTICATION.md), two local signatures and three negative controls |
-| `make auth-crossday` | [Reopen and restore a vault](ml/CROSSDAY.md) using month-apart recordings |
-| `make eval-phase` | [Shape and phase model](ml/PHASE.md) on all 16 evaluation participants |
-| `make proof-paced` | [Local Wasm proof](docs/PROOF.md) with a fresh recording after the heartbeat and a simulated clock at 40, 90 and 91 seconds |
-| `make proof-phase` | [Local guarded account](contracts/noha-guarded/README.md) with ML-DSA and a virtual WebAuthn authenticator |
-| `make controls` | [Offline controls](docs/CONTROLS.md) and archived decisions |
-| `make verify-archive` | Recorded wallet and Guarded envelopes, authorization factors and the transaction journal |
-| `make verify-testnet` | Read-only [testnet receipt checks](docs/onchain.md) while ledger history is available |
+| Impostor, replayed EEG, synthetic EEG | Local identity, freshness and blink checks with controlled inputs |
+| Edited signal, locked device, helper integrity | Local signal quality, session access and sealed-record integrity |
+| Forged signature | The verifier rejects an altered ML-DSA signature |
+| Signature replay | The second invocation reuses a consumed authorization |
+| Stale heartbeat | A correctly signed transfer arrives after the 90-second window |
+| Quantum key break **(simulated)** | Even a compromised fee payer lacks the wallet signature |
 
-The [proof guide](docs/PROOF.md) covers the toolchain, recording cache and [local call journals](docs/LOCAL_TRANSACTIONS.md). Run `make test-muse-onboarding` to stop at review, `NOHA_TESTNET_AMOUNT=0.25 make test-muse-stellar` to repeat the [Muse transfer](deployments/muse-console.json), or `make test-stellar-ui` to repeat the [browser payment](docs/TRANSACTIONS.md#browser-payment-with-cross-day-eeg) using disposable test funds. The [browser trial](deployments/console.json) recorded its [heartbeat](https://stellar.expert/explorer/testnet/tx/b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2) and [payment](https://stellar.expert/explorer/testnet/tx/a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4). The [earlier PhysioNet trial](deployments/eeg.json) also signed a [heartbeat](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) and [payment](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12).
+For the first six checks, the [local fixture](services/attacks/fixtures.py) records the refusal and the [testnet runner](packages/sdk/src/smoke.mts) submits a transfer without an owner signature. The receipt proves the authorization failure. The EEG decision stays local. **MOCK** produces no explorer links for new attempts.
 
-Run `make site` for the static landing page and isolated browser demo. The export includes the **MOCK** walkthrough and public receipt links. Local signing and headset monitoring run from the full workspace. See [integration transactions](docs/INTEGRATION_TRANSACTIONS.md) and the [walkthrough](docs/submission.md).
+## Verify on-chain
 
-## Development
+[Payment and ten Attack Lab receipts](docs/DEMO_RECEIPTS.md) · [Release manifest](deployments/testnet.json) · [Wasm checksums](contracts/release/SHA256SUMS) · [Archived ledger journal](docs/TRANSACTIONS.md)
 
-Install Rust with rustup. `make contracts` verifies a pinned Stellar CLI 30.0.1 archive or uses the supplied `STELLAR` executable. The workspace pins the other tool versions.
+| Contract | Stellar testnet ID |
+| --- | --- |
+| ML-DSA verifier | [`CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y`](https://stellar.expert/explorer/testnet/contract/CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y) |
+| Presence policy | [`CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4`](https://stellar.expert/explorer/testnet/contract/CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4) |
+| Spending policy | [`CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54`](https://stellar.expert/explorer/testnet/contract/CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54) |
+| Recipient allowlist | [`CBG5GKKUM4AXNLUTVV6FBXJ5LN535YWW5CVWQZUPVDAQZZUTT5YL6HNC`](https://stellar.expert/explorer/testnet/contract/CBG5GKKUM4AXNLUTVV6FBXJ5LN535YWW5CVWQZUPVDAQZZUTT5YL6HNC) |
+| Factory | [`CC4NECSLEFMBVTM7H22LNZFMIIIFFZKDJT7K4P5OCJWHRC3MCNRTKUYV`](https://stellar.expert/explorer/testnet/contract/CC4NECSLEFMBVTM7H22LNZFMIIIFFZKDJT7K4P5OCJWHRC3MCNRTKUYV) |
+| Reference account | [`CBZOCZRNSA5OXODPGXEEJINEKKGFZUPEMNTTQRSJ3NIFIBFULNEYARNP`](https://stellar.expert/explorer/testnet/contract/CBZOCZRNSA5OXODPGXEEJINEKKGFZUPEMNTTQRSJ3NIFIBFULNEYARNP) |
+
+The factory's reference account is unfunded. Each enrollment uses a new signer and a separate wallet. See the [Muse payment](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) and the [expired payment](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). Testnet history expires. Run `make verify-archive` for the signed offline evidence or `make verify-console FILE=proof.json` for a downloaded proof.
+
+<details>
+<summary>Archived testnet accounts and sample transactions</summary>
+
+| Trial | Account | Stellar Expert |
+| --- | --- | --- |
+| [Muse v3](deployments/muse-console.json) | `CC32IWT6FTE6VGYNGDDC4A25CCNRSCXDV27NWGJYJTAHRTYUZGNLIHHO` | [payment](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) |
+| [Muse v4](deployments/muse-v4-console.json) | `CDQ3PMX7JEWTJPTDILUOMX3PQW47FN4XPQYMRJMUDS7WN3SZ4QEGUHRB` | [payment](https://stellar.expert/explorer/testnet/tx/61b970e27a0a4e40cb508218e7b75220caf74db2fb2fc14dc54384e5d26e5a6f) |
+| [Guarded V2](deployments/guarded.json) | `CAFELZRAXMKS4PEJ46XBTH3B5XE42YBKNOD4JBHWWKVT6YOUIB2H7IUI` | [revoke](https://stellar.expert/explorer/testnet/tx/44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d) |
+| [Cross-day browser](deployments/console.json) | `CDTJUCF7TBCRWH7QHHCMRYZEDLXQWGGCEH5UBMGKWC6OKZ245UP26NMV` | [heartbeat](https://stellar.expert/explorer/testnet/tx/b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2) · [payment](https://stellar.expert/explorer/testnet/tx/a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4) |
+| [PhysioNet](deployments/eeg.json) | `CBDWRHIU6SJ663Q6AZWZZE4NHRQLSI4JAE2S4C4Q33NTFEIC6FSOZKEY` | [heartbeat](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) · [payment](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12) |
+| [Expiry control](deployments/expiry.json) | `CD6ZWVJ5N4YVPRSC7YTYCVJBLXQL34PAR773T5BLLX4SFK6V6C2G2TL3` | [expired](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910) · [invalidSignature](https://stellar.expert/explorer/testnet/tx/fc96252e812c4f6205437f4ff1d04c57e2980bb9f2203ce76fe3ae5e3d21acb8) |
+
+</details>
+
+## Architecture and repo map
+
+The [architecture](docs/ARCHITECTURE.md) follows one [shared protocol](packages/protocol/README.md) from the engine to the console. [Engineering decisions](docs/DECISIONS.md) record the boundaries between modes and signing paths.
+
+| Path | Responsibility |
+| --- | --- |
+| [apps/web](apps/web) · [packages/ui](packages/ui) | Next.js console, guided tour, design tokens and static site |
+| [services/neuro](services/neuro) · [ml](ml) · [data](data) | Signal processing, local vault, enrollment, wake checks and experiments |
+| [packages/protocol](packages/protocol) · [packages/sdk](packages/sdk) | Validated events, generated types, Stellar authorization and receipt verification |
+| [contracts](contracts) · [deployments](deployments) | Rust policies, release Wasm, instance IDs and public evidence |
+| [apps/mock](apps/mock) · [apps/agent-sim](apps/agent-sim) · [services/attacks](services/attacks) | Offline engine, agent requests and testnet control cases |
+
+## Tests
+
+Contributors need Node [24.20.0](.node-version), Corepack, uv 0.13.9 and [Rust 1.97.0](rust-toolchain.toml). The [CI workflow](.github/workflows/check.yml) builds the console and contracts, runs checks and opens the Docker walkthrough in a browser.
 
 ```sh
 make setup
+corepack pnpm exec playwright install chromium
 make check
 make test
-make build
-corepack pnpm exec playwright install chromium
-make e2e
-make test-replay
-make test-onboarding
-make contracts
+make site
 ```
 
-[Architecture](docs/ARCHITECTURE.md) · [Threat model](docs/THREAT_MODEL.md) · [SDK](packages/sdk/README.md) · [UI](apps/web/README.md) · [Design tokens and credits](packages/ui/README.md)
+`make check` includes lint, formatting, schema checks and type checking. `make test` covers Rust and Wasm, SDK, protocol, archived receipts, Python and browser suites. Recording-dependent checks use the [local data cache](data/README.md). For the [paired wallet](docs/UNIFIED_WALLET.md), run `make test-wallet-local` with UNIVERSE and the local Wasm runner installed.
 
-The [data guide](data/README.md) covers Gerwin Schalk’s PhysioNet EEGMMIDB and the two OpenNeuro studies. Noha code uses the [Apache-2.0 license](LICENSE).
+With the Docker console open, `make test-demo` follows Judge Mode and every lab case. In **REPLAYED** this submits disposable testnet transactions and opens each receipt. The stale-heartbeat case waits for the ledger clock. For a fresh replay session, `NOHA_DEMO_PAYMENT=1 make test-demo` exercises a reviewed test payment. These network checks are separate from the offline suite.
+
+## Metrics
+
+[Study designs, counts and limitations](docs/metrics.md) distinguish successful owners from individual readings. These development results use repeated participants.
+
+| Experiment | Observed result | Reproduce |
+| --- | --- | --- |
+| HEROIC Muse 2 v3.1 | 8/12 wearers unlocked and signed on at least one later visit | `make eval-muse-v3-1` |
+| UNIVERSE Muse S v7 | 8/22 field and 7/22 lab wearers passed both checks. Wrong-person matches were 0/722 and 0/840 respectively. 3/21 completed both dates. | `make eval-muse-v7` and `make eval-muse-v7-repeat` |
+| Month-apart lab cap | 65–67/75 owner signatures and 0/1,125 other-person signatures per run | `make eval-weighted` |
+| Wake gate | On two nights, 82/2,591 and 528/32,391 awake starts passed. Every reviewed start containing a non-wake label was blocked. | `make eval-awake-local` |
+
+Using v7 to enroll a different headset cohort produced 10/330 wrong-person screening matches. That route stays disabled. See the [transfer tests](ml/MUSE_V7.md) and [wake study](ml/AWAKE.md) for the comparison groups and false refusals.
+
+## Security model
+
+The local engine controls matching and signing. The chain verifies signatures, invocation details, spending limits and heartbeat freshness. A compromised engine or forged headset stream can undermine the local checks. Reissuing a credential preserves the signer and cannot invalidate a previously copied backup on its own. Stellar fee payers use Ed25519. Read the [security model](docs/SECURITY.md) and [authorization rules](docs/INTENT.md).
+
+## Privacy
+
+Raw recordings stay in local storage. The browser receives signal summaries and transaction details. Ledger addresses, signatures, amounts and timing are public. Keep recovery kits, personal recordings and the private pairing link local. The [native headset guide](docs/LIVE.md) covers consent, optional persistence and erasure.
+
+## Datasets and licences
+
+The demo uses Richard Sugden's HEROIC Muse 2 recordings (CC BY 4.0) and Gerwin Schalk's PhysioNet EEG Motor Movement/Imagery recording S001R03 (ODC-By 1.0). The first run verifies each download before use. See [dataset credits, checksums and licences](docs/datasets.md) for all studies.
+
+## Tech stack
+
+[Next.js and React](apps/web/package.json), [Python 3.12.13](.python-version), [FastAPI, NumPy and SciPy](pyproject.toml), [Stellar JavaScript SDK](packages/sdk/package.json), [Soroban and OpenZeppelin](contracts/Cargo.toml), and [Stellar CLI 30.0.1](scripts/proof_build.py). The [Docker image](Dockerfile) uses the [pnpm](pnpm-lock.yaml) and [uv](uv.lock) lockfiles.
+
+## Roadmap
+
+- Validate the [live pipeline](docs/LIVE.md) on physical Athena hardware with consenting wearers.
+- Repeat the [cross-day and wake studies](docs/metrics.md) on independent cohorts.
+- Obtain an independent review of the [vault and account policies](docs/SECURITY.md).
+
+## Team
+
+Alien
+
+## Licence
+
+[Apache-2.0](LICENSE) covers the code. Public recordings retain their [dataset licences](docs/datasets.md).

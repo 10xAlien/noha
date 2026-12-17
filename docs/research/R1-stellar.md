@@ -31,7 +31,7 @@ ML-DSA-44 contributes 3,732 bytes before XDR. With a named Soroban struct, its `
 
 Pin SDK 30.0.0 with host 30.0.1. Use ML-DSA-44 by default, additionally accept matched ML-DSA-65 key/signature pairs and reject all other lengths. Keep the verifier stateless and immutable. Bind the SHA-256 commitment in the signer before verification.
 
-For deployment use [Stellar CLI 30.0.1 or newer](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1). Check `stellar --version`, `stellar network settings --network testnet` and RPC `getNetwork` for the expected passphrase and a protocol of at least 30. From `contracts/` run `stellar contract build`. Use a temporary, funded testnet identity with `stellar contract deploy --network testnet --source <alias> --wasm <file>` after checking for an existing matching deployment. Validate instance code hashes on the intended network, keep only public deployment metadata, then exercise the account via the SDK. Local native tests and a Wasm build need no funded account.
+Run `make deploy-testnet` from the repository root. The [deployer](../../packages/sdk/src/deploy.mjs) checks the committed Wasm against [SHA-256 pins](../../contracts/release/SHA256SUMS), verifies existing instances and repairs missing deployments. It keeps the deployment key in `.noha/`. To rebuild locally, run `make contracts` with the pinned [Stellar CLI 30.0.1](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1). To inspect the network independently, check `stellar network settings --network testnet` and RPC `getNetwork` for the expected passphrase and protocol 30 or later.
 
 ## Recorded deployment
 

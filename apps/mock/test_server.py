@@ -159,13 +159,12 @@ def test_alertness_guard(client: TestClient, state: str, presence: str) -> None:
     assert client.post(new + "/approve").status_code == 409
 
 
-def test_only_mock_can_emit_alertness(client: TestClient) -> None:
+def test_live_cannot_emit_simulated_alertness(client: TestClient) -> None:
     assert client.post("/mock/alertness", json={"state": "unknown"}).status_code == 422
-    for mode in ("live", "replay"):
-        with pytest.raises(ValidationError):
-            p.events.validate_python(
-                {"type": "alertness.state", "mode": mode, "ts": 100, "data": {"state": "awake"}}
-            )
+    with pytest.raises(ValidationError):
+        p.events.validate_python(
+            {"type": "alertness.state", "mode": "live", "ts": 100, "data": {"state": "awake"}}
+        )
 
 
 def test_presence_expiry(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

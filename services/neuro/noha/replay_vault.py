@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
-from secrets import token_bytes, token_hex
+from secrets import choice, token_bytes, token_hex
 from threading import Lock
-from time import time_ns
+from time import monotonic, time_ns
 from typing import TYPE_CHECKING, Literal
 
 from cryptography.exceptions import InvalidSignature, InvalidTag
@@ -151,6 +151,7 @@ class ReplayVault:
     ):
         self.readings = recordings
         self.testnet = False
+        self.simulated_blink = False
         self.guarded = guarded
         self.headset = headset
         self.guarded_unlock_person: int | None = None
@@ -179,6 +180,7 @@ class ReplayVault:
             self.default_person, self.people = 46, HELD_OUT
         self.signal: Literal["preview", "enrollment", "return"] = "preview"
         self.summaries: list[Summary] = []
+        self.alertness = p.Alertness(state="awake")
         self.heartbeat: p.LocalProof | None = None
         data = store.load() if store is not None else None
         self.active = Stored.model_validate_json(data) if data is not None else None
@@ -267,7 +269,20 @@ class ReplayVault:
                 if body.minute not in available:
                     raise HTTPException(422, "This participant has no such return reading.")
 
+    def set_alertness(self, body: p.Alertness) -> p.Alertness:
+        """Simulation only. Returning to awake never restores an earlier unlock."""
+        with self._lock:
+            self.alertness = body
+            if body.state != "awake":
+                self.heartbeat = None
+                self.prepared = None
+                self.registration = None
+                self.revision = token_hex(16)
+            return body
+
     def _expiry(self) -> int | None:
+        if self.alertness.state != "awake":
+            return None
         beat = self.heartbeat
         if beat and 0 <= self.clock() - beat.at <= WINDOW_SECONDS * 1000:
             return beat.at + WINDOW_SECONDS * 1000
@@ -421,6 +436,31 @@ class ReplayVault:
             raise HTTPException(409, "Choose an unused signing reading.")
         return record
 
+    def _check_cue(self, digest: bytes) -> None:
+        """Rehearse the detector with separate public R03 clips, never live evidence."""
+        if not self.simulated_blink:
+            return
+        from .blink_replay import simulated_response
+        from .presence import Challenge
+
+        cue = Challenge(
+            token_hex(16),
+            digest.hex(),
+            tuple(choice((1, 2)) for _ in range(3)),
+            monotonic() + 6,
+        )
+        try:
+            response = simulated_response(cue, subject=1)
+        except ValueError:
+            raise RecordingsError("Check the public blink recording and restart.") from None
+        if not (
+            response.simulated
+            and response.id == cue.id
+            and response.passed
+            and monotonic() < cue.deadline
+        ):
+            raise UnlockError
+
     def network_proof(
         self, body: p.TestnetPayment, rule: int, nonce: int, expires: int, proposed: str
     ) -> str:
@@ -440,6 +480,7 @@ class ReplayVault:
             record = self.check_review(body)
             minute = body.heartbeat if rule == 0 else body.minute
             try:
+                self._check_cue(digest)
                 signed = self.readings.sign(
                     record.credential, record.device, record.owner, minute, digest
                 )
@@ -492,6 +533,7 @@ class ReplayVault:
     ) -> p.LocalProof:
         if record.retry > self.clock():
             raise HTTPException(429, "Three readings failed. Wait 30 seconds before retrying.")
+        self._check_cue(instruction.digest())
         proof = self.readings.sign(
             record.credential, record.device, person, instruction.minute, instruction.digest()
         )
@@ -906,6 +948,8 @@ class ReplayVault:
             raise HTTPException(
                 409, "The vault changed. Review the latest activity before retrying."
             )
+        if op in ("unlock", "reissue", "sign") and self.alertness.state != "awake":
+            raise HTTPException(409, "Return to Awake and unlock with a fresh reading.")
         if op in ("erase", "import", "enroll") and self.network_busy():
             raise HTTPException(409, "Finish the current testnet review first.")
         replacement_expiry = None

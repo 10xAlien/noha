@@ -31,12 +31,14 @@ fn id(e: &Env, n: u8) -> Address {
 }
 
 fn wasm(name: &str) -> std::vec::Vec<u8> {
-    std::fs::read(
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../target/wasm32v1-none/release")
-            .join(name),
-    )
-    .expect("build the local account and verifier Wasm first")
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let built = root.join("target/wasm32v1-none/release").join(name);
+    let path = if built.exists() {
+        built
+    } else {
+        root.join("release").join(name)
+    };
+    std::fs::read(path).expect("restore contracts/release or rebuild with make contracts")
 }
 
 fn ephemeral() -> SigningKey {

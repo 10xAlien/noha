@@ -123,7 +123,16 @@ test("the console separates the historical control, lab cap and external site co
     if (process.env.NOHA_SCREENSHOTS === "1")
       await page.screenshot({ path: `.cache/ui/built/${frame}-1440.png` });
   }
+  await page.route("**/vault/attacks/*", (route) => route.abort());
   await page.goto(`${webUrl}/?view=attacks`);
+  const online = (
+    await (
+      await page.request.get(`${engineUrl}/vault`, {
+        headers: { origin: webUrl, "X-Noha-Vault": "1" },
+      })
+    ).json()
+  ).testnet;
+  if (online) await page.getByRole("button", { name: "View archive" }).click();
   await page.getByRole("button", { name: /Forged signature/ }).click();
   await page.getByRole("button", { name: "Read evidence" }).click();
   await expect(page.getByText("Blocked on chain · archived")).toBeVisible();
@@ -132,14 +141,20 @@ test("the console separates the historical control, lab cap and external site co
   await page.getByRole("button", { name: "Read evidence" }).click();
   await expect(page.getByText(/1\/675 passed with the 61-channel lab cap/)).toContainText("0/675");
   await capture("attack-lab-5-got-through-capped");
-  await page.getByRole("button", { name: "Run fresh checks" }).click();
-  await page.getByRole("button", { name: /Forged signature/ }).click();
-  await page.getByRole("button", { name: "Run attack" }).click();
-  await expect(page.getByText("Blocked by the local check")).toBeVisible();
-  await expect(
-    page.getByText("ML-DSA-44 verification rejected the altered test signature."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "View archive" }).click();
+  if (online) {
+    await page.getByRole("button", { name: "Run on testnet" }).click();
+    await expect(page.getByText("10 testnet checks")).toBeVisible();
+    await page.getByRole("button", { name: "View archive" }).click();
+  } else {
+    await page.getByRole("button", { name: "Run fresh checks" }).click();
+    await page.getByRole("button", { name: /Forged signature/ }).click();
+    await page.getByRole("button", { name: "Run attack" }).click();
+    await expect(page.getByText("Blocked by the local check")).toBeVisible();
+    await expect(
+      page.getByText("ML-DSA-44 verification rejected the altered test signature."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "View archive" }).click();
+  }
   await expect(page.getByText("4 archived controls")).toBeVisible();
   await page.getByRole("button", { name: "Transparency" }).click();
   await expect(page.getByRole("table")).toContainText("31/45");

@@ -6,19 +6,19 @@ const steps = [
   {
     label: "Learn your signal",
     title: "Noha learns how your signal looks.",
-    text: "Run make demo and choose Get started. Participant 46 is a selected example. Each of two first-day sessions pairs two minutes of eyes-open rest with two minutes of eyes-closed rest.",
+    text: "Run make demo and open Authentication. Choose participant 5. Two sets of clean EEG from the same visit seal a signing key on your device.",
     illustration: (
       <div className="site-study">
         <div className="site-imprint">
-          <strong>8 min</strong>
+          <strong>Visit 2</strong>
           <small>Enrollment</small>
         </div>
         <Rows
           items={[
             ["Electrodes", "AF7 · AF8 · TP9 · TP10"],
-            ["Eyes open", "120 s per session"],
-            ["Eyes closed", "120 s per session"],
-            ["Sessions", "2 on day one"],
+            ["Study", "HEROIC"],
+            ["Headband", "Muse 2"],
+            ["Readings", "Visit 2 A and B"],
           ]}
         />
       </div>
@@ -28,7 +28,7 @@ const steps = [
   {
     label: "Unlock the key",
     title: "Your signal unlocks the key.",
-    text: "Choose Minute 4 from the same participant a month later. The engine uses 60 s eyes open and 60 s eyes closed with the device key to recover the signer and verify a fresh challenge.",
+    text: "Choose Visit 4 A from the same participant. The engine uses this later recording and the device key to recover the signer and verify a fresh challenge.",
     illustration: (
       <>
         <div className="site-imprint">
@@ -58,7 +58,7 @@ const steps = [
   {
     label: "Sign the payment",
     title: "The key signs the payment.",
-    text: "Review the amount and recipient. Choose Minute 5 for payment approval. The engine signs a heartbeat, then the transfer. The example below comes from the testnet archive.",
+    text: "Review the amount and recipient. Choose Visit 4 B for payment approval. The engine signs a heartbeat, then the transfer. The example below comes from the testnet archive.",
     illustration: (
       <div className="site-request">
         <h2>
@@ -88,7 +88,7 @@ const steps = [
   {
     label: "Stay present",
     title: "Heartbeats keep the account open.",
-    text: "A signed heartbeat starts a 90-second spending window on Stellar. In this archived example the payment arrived five seconds later, with 85 seconds left.",
+    text: "A signed heartbeat starts a 90-second spending window on Stellar. The funded replay renews it every 30 seconds while unlocked and awake. Select Drowsy or Asleep in the simulated wake controls to stop renewal.",
     illustration: <HeartbeatPulse active />,
     outcome: "A valid signature alone cannot extend the window on a transfer.",
   },

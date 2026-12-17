@@ -335,7 +335,7 @@ export default function Live() {
   const help = problem && guidance(problem);
   return (
     <main className={s.shell} data-tone={tone}>
-      <header>
+      <header className="sticky-mode-header">
         <Logo />
         {combined && (
           <a className="ui-button secondary" href="/?view=authentication" onClick={stop}>
@@ -343,7 +343,7 @@ export default function Live() {
           </a>
         )}
         <Chip icon="pulse" tone={tone}>
-          LIVE · Local
+          {measuring ? "LIVE · Local LSL" : phase === "connecting" ? "CONNECTING" : "OFFLINE"}
         </Chip>
       </header>
       <section>

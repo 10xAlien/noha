@@ -23,6 +23,7 @@ import {
 import { ActivityHistory, Agents, Wallet } from "@/components/wallet";
 import { Send } from "@/components/wallet/Send";
 import { AppContext, nav, type Payment, type View } from "@/lib/app";
+import { useTestnetChecks } from "@/lib/attacks";
 import { mock, useEngine } from "@/lib/engine";
 import { museSource } from "@/lib/muse";
 import { type VaultSnapshot, vaultApi } from "@/lib/vault";
@@ -72,10 +73,12 @@ function locationView(): View {
 export default function Home() {
   const [retry, setRetry] = useState(0);
   const engine = useEngine(retry);
+  const lab = useTestnetChecks();
   const { latest, connection } = engine;
   const mode = latest["system.mode"]?.mode;
   const [view, setView] = useState<View>("console");
   const [tour, setTour] = useState(0);
+  const [pausedStep, pauseTour] = useState(0);
   const [overlay, setOverlay] = useState<"more" | "presence" | null>(null);
   const [payment, setPayment] = useState<Payment>();
   const [notice, toast] = useState("");
@@ -126,6 +129,7 @@ export default function Home() {
     setOverlay(null);
     setPayment(undefined);
     setTour(0);
+    pauseTour(0);
   }, [source]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: WebSocket notices and explicit retry refresh the engine snapshot.
   useEffect(() => {
@@ -172,7 +176,7 @@ export default function Home() {
   const alert = latest["alertness.state"]?.state;
   const present =
     mode === "replay"
-      ? (vault?.unlockedUntil ?? 0) > now
+      ? (vault?.unlockedUntil ?? 0) > now && (!alert || alert === "awake")
       : mode === "mock" && state?.state === "PRESENT" && alert === "awake";
   useEffect(() => {
     if (state?.reason === "headset_off") toast("Locked · Headset removed");
@@ -203,7 +207,8 @@ export default function Home() {
     (screen === "authentication" || screen === "onboarding" || screen === "restore");
   const startTour = () => {
     go("console");
-    setTour(1);
+    setTour(pausedStep || 1);
+    pauseTour(0);
   };
   const routes: View[] = vault?.testnet ? [...main, "testnet"] : main;
   const study = museSource(vault?.museProfile);
@@ -215,6 +220,7 @@ export default function Home() {
         send: `Sign a local XLM instruction with a separate ${study.headset} recording.`,
       }
     : replaySubtitles;
+  const fallback = mode === "mock" && source?.labels.find((label) => /fallback/i.test(label));
   const links = routes.map((key, i) => (
     <button
       type="button"
@@ -229,8 +235,13 @@ export default function Home() {
     </button>
   ));
   const judge = (
-    <Button icon="play" className="judge-start" onClick={startTour}>
-      Judge mode
+    <Button
+      icon="play"
+      className="judge-start"
+      disabled={!mode || (mode === "replay" && !vault)}
+      onClick={startTour}
+    >
+      {pausedStep ? `Resume tour · ${pausedStep}/11` : "Judge mode"}
     </Button>
   );
   const body = !mode ? (
@@ -259,6 +270,7 @@ export default function Home() {
       value={{
         ...engine,
         mode,
+        lab,
         account,
         vault,
         setVault,
@@ -271,10 +283,12 @@ export default function Home() {
         approve: setPayment,
         tour,
         startTour,
+        pausedStep,
+        pauseTour,
       }}
     >
       <div className={`workspace light-${tone}`} data-screen={screen} data-tour={tour}>
-        {full && mode ? (
+        {full && mode && !failed ? (
           body
         ) : (
           <div className="shell">
@@ -283,23 +297,33 @@ export default function Home() {
               <nav aria-label="Main">{links}</nav>
               {judge}
               <a href="/site" className="mono-note">
-                noha.network · v0 demo
+                Noha · Demo
               </a>
             </GlassPanel>
             <main className="content">
-              <header className="topbar">
+              <header className="topbar sticky-mode-header">
                 <div>
                   <h1>{nav[routedVault ? "console" : screen][0]}</h1>
                   <p>
-                    {mode === "replay"
-                      ? (subtitles[routedVault ? "console" : screen] ?? nav[screen][2])
-                      : nav[screen][2]}
+                    {screen === "attacks" && vault?.testnet
+                      ? "Check a disposable Stellar testnet account. Your wallet stays separate."
+                      : mode === "replay"
+                        ? (subtitles[routedVault ? "console" : screen] ?? nav[screen][2])
+                        : nav[screen][2]}
                   </p>
                 </div>
                 <Logo />
-                <ModeChip testnet={screen === "testnet" && !!vault?.testnet} />
+                <ModeChip
+                  testnet={(screen === "testnet" || screen === "attacks") && !!vault?.testnet}
+                />
                 <PresencePill />
               </header>
+              {fallback && screen === "console" && (
+                <p role="status" className="fallback-banner">
+                  <Icon name="info-circle" />
+                  {fallback} Synthetic EEG and simulated transfers only.
+                </p>
+              )}
               {body}
             </main>
             <nav className="tabbar" aria-label="Mobile">

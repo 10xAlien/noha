@@ -13,6 +13,7 @@ import {
   unusedReadings,
 } from "@/components/CrossDay";
 import { AddPasskey } from "@/components/LocalPasskey";
+import { ReplayWake, useReplayWake } from "@/components/Presence";
 import { Button, Chip, HeartbeatPulse, Icon } from "@/components/ui";
 import { formatAmount } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
@@ -131,6 +132,7 @@ function AccountCard({ account }: { account: Account }) {
 
 function Setup({ vault }: { vault: VaultSnapshot }) {
   const { go, startTour, setVault, refresh, present } = useApp();
+  const wake = useReplayWake();
   const { local, muse, defaultPerson, account, revision, persistent, lastProof, passkey } = vault;
   const { run, busy, error, setError } = useAction();
   // Resume from the engine's active credential. A refresh cannot reopen an expired window.
@@ -661,7 +663,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             <Button
               variant="primary"
               icon="lock-keyhole-minimalistic-unlocked"
-              disabled={busy || !unlockReadings(vault).includes(minute)}
+              disabled={busy || wake.paused || !unlockReadings(vault).includes(minute)}
               onClick={() => open("unlock")}
             >
               {busy ? "Checking…" : "Unlock vault"}
@@ -690,6 +692,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           />
           {!other && <ReadingPlan vault={vault} minute={minute} />}
         </fieldset>
+        <ReplayWake disabled={busy} />
         <Notice>
           {other
             ? `This recording belongs to a different person. Noha will check it against Participant ${person}’s vault.`
