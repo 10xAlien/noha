@@ -4,6 +4,19 @@ The [weighted model](../ml/WEIGHTED.md) verified **65–67 of 75 owner attempts*
 
 The [independent tests](../ml/INDEPENDENT.md) use a stricter cutoff set on a separate development group. On the first Dortmund validation group, 14–16 of 23 enrolled owners verified on both readings and no other person signed. In the next 24 people, Extended verified both readings for 18 and Weighted for 14. All three runs of both models observed zero other-person signatures. The [full import trial](IMPORTED_TRIAL.md) verified 18 local payments. On the home Muse 2 recordings the shorter profile admitted other people in every run. Noha keeps this wearable experiment separate from the browser vault.
 
+## Did the same owners pass every time?
+
+In each of two ten-credential batches, **13 of 15 enrolled owners** passed the final pair on every credential in the month-apart study. In Dortmund, **18 of 24** did so in the first batch and **17 of 24** in the second. These intersections apply within each batch. The [evaluator](../ml/eval/stability.py) checks the same owners across all ten credentials before counting. It issues every credential for a cohort before loading its return EEG and restores the signer before the last reading. No identity-level result is exported.
+
+| Ten fresh issuances per batch | Owner signatures per run | Other signatures per run | Same owners passing every reading in all ten | Same owners passing both final readings in all ten |
+| --- | ---: | ---: | ---: | ---: |
+| Weighted · [first batch](../ml/metrics/stability.json) | 65–66/75 | 0/1,125 | 10/15 | 13/15 |
+| Weighted · [repeat](../ml/metrics/stability-repeat.json) | 65–67/75 | 0/1,125 | 10/15 | 13/15 |
+| Extended, reserved Dortmund · [first batch](../ml/metrics/stability.json) | 37–38/48 | 0/1,104 | 18/24 | 18/24 |
+| Extended, reserved Dortmund · [repeat](../ml/metrics/stability-repeat.json) | 37–39/48 | 0/1,104 | 17/24 | 17/24 |
+
+Run `make eval-stability` to generate a fresh `ml/metrics/stability.local.json`. Counts can vary. These local random challenges reuse the same days. They measure the effect of generating new credentials, with no additional participants, payments or ledger submissions.
+
 ## What each test measures
 
 **Signal matching.** In [PhysioNet EEGMMIDB](../ml/MODEL_CARD.md#held-out-results), the trained metric compared eyes-open enrollment with eyes-closed probes from the same visit. On 16 held-out people at 20 seconds, the frozen threshold accepted 6/720 other-person comparisons (0.83%) and rejected 14/48 genuine comparisons (29.17%). The equal error rate was 4.17% at a separate threshold. Run `make eval` to reproduce the [score report](../ml/metrics/metric.json).

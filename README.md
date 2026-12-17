@@ -50,6 +50,7 @@ For simulated headset and blink controls, stop replay with Ctrl-C and run `make 
 | --- | --- |
 | `make verify-console FILE=proof.json` | Verify a downloaded [Stellar proof](docs/INTENT.md#browser-approval) offline, including both ML-DSA signatures |
 | `make eval-weighted` | Verify the public replay encoder on [month-apart recordings](ml/WEIGHTED.md) |
+| `make eval-stability` | Check whether [the same owners pass](docs/metrics.md#did-the-same-owners-pass-every-time) with ten new credentials each |
 | `make eval-dortmund`, `make eval-reserved`, `make eval-heroic` | Repeat the [independent lab-cap and headset studies](ml/INDEPENDENT.md) |
 | `make verify-receipt FILE=receipt.json` | Recompute a downloaded local instruction digest and check ML-DSA and any WebAuthn assertion |
 | `make auth` | [Separate enrollment and verification readings](docs/AUTHENTICATION.md), two local signatures and three negative controls |

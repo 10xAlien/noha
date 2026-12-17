@@ -1,0 +1,122 @@
+{
+  "public": {
+    "model": "WeightedEncoder",
+    "cutoff": 0.86,
+    "participants": 16,
+    "enrolled": 15,
+    "readings": 5,
+    "issuances": 10,
+    "owner_attempts_per_issuance": 75,
+    "other_attempts_per_issuance": 1125,
+    "owner_verified": [
+      66,
+      65,
+      65,
+      65,
+      66,
+      66,
+      65,
+      65,
+      66,
+      65
+    ],
+    "other_verified": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "owners_all": [
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+    ],
+    "owners_final_pair": [
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13
+    ],
+    "same_owners_all": 10,
+    "same_owners_final_pair": 13
+  },
+  "reserved": {
+    "model": "ExtendedEncoder",
+    "cutoff": 1.35,
+    "participants": 24,
+    "enrolled": 24,
+    "readings": 2,
+    "issuances": 10,
+    "owner_attempts_per_issuance": 48,
+    "other_attempts_per_issuance": 1104,
+    "owner_verified": [
+      37,
+      37,
+      37,
+      38,
+      38,
+      38,
+      38,
+      37,
+      38,
+      38
+    ],
+    "other_verified": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "owners_all": [
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18
+    ],
+    "owners_final_pair": [
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18,
+      18
+    ],
+    "same_owners_all": 18,
+    "same_owners_final_pair": 18
+  }
+}
