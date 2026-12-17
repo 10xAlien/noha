@@ -249,7 +249,7 @@ function MobilePresence() {
 }
 
 export function Wallet() {
-  const { account, present, go, unlock } = useApp();
+  const { account, present, go, unlock, vault } = useApp();
   const [modal, setModal] = useState<"receive" | "limits">();
   const [tab, setTab] = useState<"Assets" | "Activity">("Assets");
   if (!account) return <MissingAccount />;
@@ -273,6 +273,11 @@ export function Wallet() {
             <span data-long={amount.length > 8}>{amount}</span> XLM
           </div>
           <p className={s.note}>{replay ? "Local" : "Testnet"} · simulated balance</p>
+          {vault?.testnet && (
+            <Button className="network-mobile" icon="global" onClick={() => go("testnet")}>
+              Open Stellar testnet
+            </Button>
+          )}
           <div className={s.actions}>
             <RoundAction icon="plain-3" label="Send" onClick={() => go("send")} />
             {replay ? (
@@ -364,6 +369,11 @@ export function Wallet() {
         <GlassPanel className={s.guardrails}>
           <Heading eyebrow="Guardrails" title="Limits" />
           <Limits account={account} />
+          {vault?.testnet && (
+            <Button icon="global" onClick={() => go("testnet")}>
+              Open Stellar testnet
+            </Button>
+          )}
         </GlassPanel>
       </div>
       {modal === "receive" && <Receive onClose={close} />}
@@ -380,7 +390,7 @@ export function Wallet() {
 
 const filters = ["all", "sent", "received", "agent", "refused"] as const;
 export function ActivityHistory() {
-  const { account, go } = useApp();
+  const { account, go, vault } = useApp();
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   if (!account) return <MissingAccount />;
   const entries = account.history.filter((item) => filter === "all" || item.kind === filter);
@@ -393,6 +403,11 @@ export function ActivityHistory() {
   }
   return (
     <div className={s.history}>
+      {vault?.testnet && (
+        <Button icon="global" onClick={() => go("testnet")}>
+          Testnet activity
+        </Button>
+      )}
       <div className={s.filters}>
         {filters.map((label) => (
           <button

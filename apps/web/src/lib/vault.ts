@@ -1,11 +1,18 @@
-import type { VaultSnapshot } from "@noha/protocol";
+import type {
+  EnrollmentQuality,
+  TestnetPayment,
+  TestnetSetup,
+  TestnetState,
+  VaultSnapshot,
+} from "@noha/protocol";
 import { stroops } from "./amount";
 import type { Payment } from "./app";
+import { engineOrigin } from "./loopback";
 import { getAssertion, PASSKEY_LIMIT, type PublicKeyCredentialJSON } from "./passkey";
 
 export type { LocalProof, VaultSnapshot } from "@noha/protocol";
 
-const url = "http://127.0.0.1:8787/vault";
+const url = `${engineOrigin}/vault`;
 export const receiptUrl = (id: string) => `${url}/receipts/${encodeURIComponent(id)}`;
 
 async function send(route: string, body?: object) {
@@ -36,8 +43,27 @@ async function action(route: string, body?: object): Promise<VaultSnapshot> {
   return data;
 }
 
+export const stellarApi = {
+  state: (): Promise<TestnetState> => send("/testnet"),
+  create: (body: TestnetSetup): Promise<TestnetState> => send("/testnet/create", body),
+  pay: (body: TestnetPayment): Promise<TestnetState> => send("/testnet/pay", body),
+  async download(session: string) {
+    const response = await fetch(`${url}/testnet/receipt/${session}`, {
+      cache: "no-store",
+      headers: { "X-Noha-Vault": "1" },
+    });
+    if (!response.ok) throw Error("Could not download the testnet receipt.");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(await response.blob());
+    a.download = `noha-testnet-${session}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  },
+};
 export const vaultApi = {
   state: (): Promise<VaultSnapshot | undefined> => send(""),
+  preview: (revision: string, person: number): Promise<EnrollmentQuality> =>
+    send("/preview", { revision, person }),
   registration: (revision: string): Promise<PublicKeyCredentialCreationOptionsJSON> =>
     send("/registration", { revision }),
   register: (revision: string, credential: PublicKeyCredentialJSON) =>

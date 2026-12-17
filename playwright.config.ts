@@ -1,12 +1,16 @@
 import { defineConfig } from "@playwright/test";
+import { engineUrl, port, webUrl as url } from "./tests/loopback";
 
-const replay = process.env.NOHA_E2E === "replay";
-const url = "http://127.0.0.1:3000";
+const journey = process.env.NOHA_E2E === "stellar" || process.env.NOHA_E2E === "onboarding";
+const replay = journey || process.env.NOHA_E2E === "replay";
+
 export default defineConfig({
   testDir: "./tests",
-  testMatch: replay
-    ? "replay.spec.ts"
-    : ["monitor.spec.ts", "identity.spec.ts", "wallet.spec.ts", "site.spec.ts"],
+  testMatch: journey
+    ? "stellar.spec.ts"
+    : replay
+      ? "replay.spec.ts"
+      : ["monitor.spec.ts", "identity.spec.ts", "wallet.spec.ts", "site.spec.ts"],
   workers: 1,
   use: { channel: process.env.NOHA_BROWSER || undefined },
   webServer: replay
@@ -17,12 +21,9 @@ export default defineConfig({
         timeout: 150000,
       }
     : [
-        { command: "make mock", url: "http://127.0.0.1:8787/health" },
+        { command: "make mock", url: `${engineUrl}/health` },
         {
-          command:
-            process.env.NOHA_PRODUCTION === "1"
-              ? "corepack pnpm --filter web start"
-              : "corepack pnpm --filter web dev",
+          command: `PORT=${port} make web`,
           url,
           timeout: 90000,
         },

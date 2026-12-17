@@ -5,67 +5,84 @@ import { ApproveModal } from "./ApproveModal";
 import { Button, Chip, GlassPanel, Icon } from "./ui";
 import "@/styles/tour.css";
 
-const captions = [
+const guide = (replay: boolean, testnet: boolean) =>
   [
-    "Meet Noha",
-    "Follow a payment from the EEG signal to a Stellar smart account. The signer checks a fresh reading. The account checks the signer, the spending limit and the last heartbeat.",
-    "",
-  ],
-  [
-    "Choose a source",
-    "Run make demo for public recordings or make dev for interactive mock controls. The mode chip identifies the source. The separate live command reads a named LSL stream.",
-    "mode",
-  ],
-  [
-    "Signal check",
-    "Check the four contact indicators first. Mock draws each synthetic channel. Replay shows band power and contact estimates, keeping the raw recording on this device.",
-    "signal",
-  ],
-  [
-    "Enroll",
-    "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
-    "match",
-  ],
-  [
-    "Create a quantum-safe account",
-    "The Stellar testnet account verifies ML-DSA-44 authorizations. Open the transaction journal from Transparency to inspect the heartbeat and payment hashes.",
-    "account",
-  ],
-  [
-    "Approve a payment with your mind",
-    "Review the recipient and amount. In replay a second reading signs that exact instruction with ML-DSA. The mock simulates a blink response. The tour leaves your balance unchanged.",
-    "",
-  ],
-  [
-    "Try to break it",
-    "Attack Lab shows what each check measures. Compare the replay control with the invalid-signature receipt. The fee-payer quantum break is simulated.",
-    "lab",
-  ],
-  [
-    "Take the headset off",
-    "Losing contact locks the local session. Without another heartbeat, the contract rejects everyday spending after 90 seconds. The local proof tests seconds 90 and 91.",
-    "heartbeat",
-  ],
-  [
-    "Reissue your credential",
-    "Reissue creates a fresh local credential for the same signer. Save a new recovery kit. Earlier kits can still unlock that signer.",
-    "reissue",
-  ],
-  [
-    "Agent guardrails",
-    "The agent has a per-payment limit and a merchant list. Review an over-budget request before approving it. The guarded contract tests run on a local ledger.",
-    "",
-  ],
-  [
-    "Transparency",
-    "Compare genuine and other-person results, enrollment failures and the cost of signature checks. Use make demo to inspect the recorded cross-day measurements.",
-    "evidence",
-  ],
-] as const;
+    [
+      "Meet Noha",
+      "Follow a payment from the EEG signal to a Stellar smart account. The signer checks a fresh reading. The account checks the signer, the spending limit and the last heartbeat.",
+      "",
+    ],
+    [
+      "Choose a source",
+      "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. The separate make auth-live command reads a named LSL stream.",
+      "mode",
+    ],
+    [
+      "Signal check",
+      "Check the four contact indicators first. Mock draws each synthetic channel. Replay shows band power and contact estimates, keeping the raw recording on this device.",
+      "signal",
+    ],
+    [
+      "Enroll",
+      "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
+      "match",
+    ],
+    [
+      testnet ? "Create a testnet account" : "Explore the local wallet",
+      testnet
+        ? "After unlocking, choose Open Stellar testnet, then Create and fund. A disposable fee payer deploys the ML-DSA account and deposits one test XLM. The local balance stays separate."
+        : replay
+          ? "Enrollment creates a local wallet with a simulated balance. The vault checks each payment with a return reading and verifies the signature on this device."
+          : "The mock account lets you try a payment without calling Stellar. Run make demo to enroll with recorded EEG and create an account on Stellar testnet.",
+      "account",
+    ],
+    [
+      "Approve a payment with your mind",
+      testnet
+        ? "Review the return of one test XLM to the fee payer. Choose a different reading and select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
+        : replay
+          ? "Choose Sign a payment. Review the amount and recipient. A second reading signs that exact instruction with ML-DSA. The transfer stays local."
+          : "Review the recipient and amount. The mock engine simulates a blink response before recording a local payment. The tour leaves the balance unchanged.",
+      "",
+    ],
+    [
+      "Try to break it",
+      replay
+        ? "Compare the recorded replay check with the forged-signature receipt. The receipt links to a testnet transaction rejected by the account contract."
+        : "Attack Lab runs ten local checks. Try a changed signature or a stale heartbeat. The quantum break of the fee-payer key is simulated.",
+      "lab",
+    ],
+    [
+      replay ? "Two 90-second windows" : "Take the headset off",
+      replay
+        ? "A return reading unlocks the local vault for 90 seconds. On Stellar, the contract starts its own 90-second window when it accepts a signed heartbeat."
+        : "The mock session locks when you remove the headset. Heartbeats stop. The stale heartbeat check compares spending at 90 and 91 seconds.",
+      "heartbeat",
+    ],
+    [
+      "Reissue your credential",
+      replay
+        ? "In Security, choose Reissue credential and verify a return reading. Noha renews the credential and replaces the encrypted local backup while keeping the same signer."
+        : "Reissue creates a fresh mock credential for the same signer. Save a new recovery kit. Earlier mock kits still work with a matching signal.",
+      "reissue",
+    ],
+    [
+      "Agent guardrails",
+      "The agent has a per-payment limit and a merchant list. Review an over-budget request before approving it. The guarded contract tests run on a local ledger.",
+      "",
+    ],
+    [
+      "Transparency",
+      "Compare genuine and other-person results, enrollment failures and the cost of signature checks. Use make demo to inspect the recorded cross-day measurements.",
+      "evidence",
+    ],
+  ] as const;
 
 export function JudgeMode({ step, setStep }: { step: number; setStep: (value: number) => void }) {
+  const { account, request, mode, vault } = useApp();
+  const replay = mode === "replay";
+  const captions = guide(replay, replay && !!vault?.testnet);
   const [title, text, target] = captions[step - 1];
-  const { account, request, mode } = useApp();
   const dialog = useRef<HTMLDialogElement>(null);
   const [box, spotlight] = useState<DOMRect>();
   const next = () => setStep(step === captions.length ? 0 : step + 1);
@@ -112,11 +129,14 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
         <GlassPanel className="notice flex-line" data-focus="reissue">
           <Icon name="restart" />
           <div>
-            Reissue your credential<p className="sub">Keep the signer · save a new kit</p>
+            Reissue your credential
+            <p className="sub">
+              {replay ? "Same signer · new local backup" : "Keep the signer · save a new kit"}
+            </p>
           </div>
         </GlassPanel>
       )}
-      {step === 8 && (
+      {step === 8 && mode === "mock" && (
         <GlassPanel className="notice flex-line">
           <Icon name="lock-keyhole-minimalistic" />
           <div>
@@ -179,7 +199,7 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
               Judge mode
             </Chip>
             <span className="mono-note">
-              {mode === "replay" ? "REPLAYED" : mode?.toUpperCase()} · Step {step} of{" "}
+              {replay ? "REPLAYED" : (mode?.toUpperCase() ?? "OFFLINE")} · Step {step} of{" "}
               {captions.length}
             </span>
           </div>

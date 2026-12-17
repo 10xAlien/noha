@@ -237,6 +237,11 @@ export function Send() {
         </form>
       </GlassPanel>
       <GlassPanel>
+        {vault?.testnet && (
+          <Button icon="global" onClick={() => go("testnet")}>
+            Send 1 test XLM
+          </Button>
+        )}
         <Heading eyebrow="Contacts" title={replay ? "Choose a recipient" : "Recent"} />
         {account.contacts.map((c) => (
           <button

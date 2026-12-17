@@ -1,20 +1,23 @@
 import type { Prompt, Source } from "@noha/protocol";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 
 export function useAction() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   async function run(action: () => Promise<unknown>) {
-    if (busy) return;
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setError("");
     try {
       await action();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Reconnect the mock engine and retry.");
+      setError(e instanceof Error ? e.message : "Reconnect the engine and retry.");
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }

@@ -1,4 +1,4 @@
-import type { ContactQuality } from "@noha/protocol";
+import type { ContactQuality, EnrollmentQuality } from "@noha/protocol";
 import { Button } from "@/components/ui";
 import { channels as points, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
@@ -25,17 +25,71 @@ function Electrode({ quality }: { quality?: number }) {
   return <span className="id-electrode" data-state={state(quality)} />;
 }
 
-function HeadMap({ quality }: { quality?: ContactQuality }) {
+export function HeadMap({
+  quality,
+  check,
+}: {
+  quality?: ContactQuality;
+  check?: EnrollmentQuality;
+}) {
   return (
     <div className="id-head" aria-hidden="true">
       <span>Front</span>
       {points.map((key) => (
         <div key={key} className={key}>
-          <Electrode quality={quality?.[key]} />
+          {check ? (
+            <IntervalMarker check={check} channel={key} />
+          ) : (
+            <Electrode quality={quality?.[key]} />
+          )}
           <div>
             {key}
-            <small>{quality?.[key].toFixed(2) ?? "—"}</small>
+            <small>
+              {check
+                ? `${check.perChannel[key]}/${check.total}`
+                : (quality?.[key].toFixed(2) ?? "—")}
+            </small>
           </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function IntervalMarker({
+  check,
+  channel,
+}: {
+  check: EnrollmentQuality;
+  channel: keyof ContactQuality;
+}) {
+  return (
+    <span
+      className="id-electrode"
+      data-state={check.perChannel[channel] >= check.required ? "Good" : "Adjust"}
+    />
+  );
+}
+
+export function RecordingSensors({ check }: { check: EnrollmentQuality }) {
+  return (
+    <div className="id-sensors">
+      {points.map((key) => (
+        <div className="id-sensor" key={key}>
+          <IntervalMarker check={check} channel={key} />
+          <span className="id-copy">
+            {key}
+            <small>{sites[key]}</small>
+          </span>
+          <progress
+            aria-label={`${key} usable intervals`}
+            value={check.perChannel[key]}
+            max={check.total}
+          />
+          <span>
+            {check.perChannel[key]}/{check.total}
+          </span>
+          <strong>{check.perChannel[key] >= check.required ? "Pass" : "Low"}</strong>
         </div>
       ))}
     </div>

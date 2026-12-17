@@ -235,6 +235,7 @@ function VaultProgress() {
           />
         </svg>
         <div>
+          <p className="sub">Local</p>
           <strong>
             {completed}
             <sup>/3</sup>
@@ -431,17 +432,26 @@ function Window() {
   );
 }
 function SmartAccount() {
-  const { account, go, present, mode, unlock } = useApp();
+  const { account, go, present, mode, unlock, vault } = useApp();
   return (
     <GlassPanel className="smart" data-focus="account">
-      <Heading eyebrow="Smart account" title={mode === "mock" ? "Mock account" : "Local wallet"} />
+      <Heading
+        eyebrow="Simulated balance"
+        title={mode === "mock" ? "Mock account" : "Local wallet"}
+      />
       <span className="account-id">
         {account ? shorten(account.credentialId) : "Enroll to create a signer"}
       </span>
-      <span className="tag quantum">
-        <Icon name="atom" size="sm" />
-        {mode === "mock" ? "Simulated" : "Local only"} <small>ML-DSA</small>
-      </span>
+      {vault?.testnet && account ? (
+        <Button icon="global" onClick={() => go("testnet")}>
+          Open Stellar testnet
+        </Button>
+      ) : (
+        <span className="tag quantum">
+          <Icon name="atom" size="sm" />
+          {mode === "mock" ? "Simulated" : "Local only"} <small>ML-DSA</small>
+        </span>
+      )}
       <div className="spread">
         <div className="balance-number">
           {account ? formatAmount(account.balances.XLM ?? "0") : "—"} <small>XLM</small>
@@ -459,7 +469,7 @@ function SmartAccount() {
   );
 }
 export function NeuralConsole() {
-  const { mode, go, unlock, present } = useApp();
+  const { mode, go, unlock, present, vault } = useApp();
   return (
     <div className={`console-grid ${mode}`}>
       <Signal />
@@ -468,6 +478,11 @@ export function NeuralConsole() {
       <Liveness />
       <Window />
       <SmartAccount />
+      {vault?.testnet && vault.account && (
+        <Button className="send-mobile network-mobile" icon="global" onClick={() => go("testnet")}>
+          Open Stellar testnet
+        </Button>
+      )}
       {mode === "mock" && (
         <Button
           className="send-mobile"

@@ -22,6 +22,11 @@ export const nav = {
     "Public measurements, test results and open questions.",
   ],
   send: ["Send", "plain-3", "From your smart account"],
+  testnet: [
+    "Stellar testnet",
+    "global",
+    "Fund a smart account and approve one test XLM with return EEG.",
+  ],
   history: ["Activity", "history", "Every payment in this session."],
   onboarding: ["Get started", "user-check-rounded", ""],
   restore: ["Restore", "restart", ""],

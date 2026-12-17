@@ -1,8 +1,8 @@
 import { appendFile, mkdir } from "node:fs/promises";
 import { test as base } from "@playwright/test";
 import type { Account } from "../packages/protocol/index";
+import { engineUrl as engine } from "./loopback";
 
-const engine = "http://127.0.0.1:8787";
 // The mock generates a fresh activity ID for each local settlement or refusal.
 // Each test starts with one in-memory session and shares no network wallet.
 export const test = base.extend<{ journal: undefined }>({

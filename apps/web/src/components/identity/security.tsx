@@ -210,7 +210,7 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
         </div>
       </GlassPanel>
       <GlassPanel>
-        <Heading eyebrow="Verification" title="Latest signature" />
+        <Heading eyebrow="Verification" title="Latest local signature" />
         {proof ? (
           <>
             <div className="id-rules">
@@ -227,8 +227,13 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
             <div className="id-buttons">
               <ReceiptLink id={proof.id} />
               <Button icon="history" onClick={() => go("history")}>
-                Activity
+                Local activity
               </Button>
+              {vault.testnet && (
+                <Button icon="global" onClick={() => go("testnet")}>
+                  Testnet activity
+                </Button>
+              )}
             </div>
           </>
         ) : (
@@ -281,7 +286,7 @@ export function Security() {
           <Point
             icon="face-scan-circle"
             title="Your mind"
-            detail={account?.signers.join(", ") ?? "ML-DSA-44 · Stellar testnet account"}
+            detail={account?.signers.join(", ") ?? "No connected signer"}
           >
             <Icon name="check-circle" size="sm" />
             {active ? "Active" : "Unavailable"}
@@ -303,7 +308,7 @@ export function Security() {
             Local only
           </Point>
         </div>
-        <Notice>The testnet account keeps its original signer.</Notice>
+        <Notice>Mock credential changes stay on this device.</Notice>
       </GlassPanel>
       <GlassPanel>
         <Heading eyebrow={enabled ? "Mock account" : "Account"} title="Rules" />

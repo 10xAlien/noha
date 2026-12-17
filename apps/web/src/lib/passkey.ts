@@ -1,10 +1,11 @@
 import type { VaultSnapshot } from "@noha/protocol";
 import { stroops } from "./amount";
 import type { Payment } from "./app";
+import { localOrigin as origin } from "./loopback";
 
 export type PublicKeyCredentialJSON = ReturnType<PublicKeyCredential["toJSON"]>;
 export const PASSKEY_LIMIT = stroops("100");
-const origin = "http://localhost:3000";
+
 export const localhostSecurity = `${origin}/?view=security`;
 
 export function passkeyRequired(vault: VaultSnapshot | undefined, amount: bigint) {

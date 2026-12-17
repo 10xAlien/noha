@@ -8,6 +8,7 @@ import { Onboarding, Restore, Security } from "@/components/identity";
 import { JudgeMode } from "@/components/JudgeMode";
 import { NeuralConsole } from "@/components/NeuralConsole";
 import { PresencePanel, PresencePill } from "@/components/Presence";
+import { Stellar } from "@/components/Stellar";
 import { Transparency } from "@/components/Transparency";
 import {
   Button,
@@ -28,6 +29,7 @@ import "@/styles/console.css";
 
 const screens: Partial<Record<View, () => React.ReactNode>> = {
   console: NeuralConsole,
+  testnet: Stellar,
   attacks: AttackLab,
   transparency: Transparency,
   onboarding: Onboarding,
@@ -179,7 +181,7 @@ export default function Home() {
           : tour
             ? "console"
             : view;
-  const routedVault = mode === "replay" && (screen === "onboarding" || screen === "restore");
+  const routedVault = mode === "replay" && screen === "restore";
   const Screen = routedVault ? NeuralConsole : screens[screen];
   const active = screen === "history" || screen === "send" ? "wallet" : screen;
   const full = !routedVault && (screen === "onboarding" || screen === "restore");
@@ -187,7 +189,8 @@ export default function Home() {
     go("console");
     setTour(1);
   };
-  const links = main.map((key, i) => (
+  const routes: View[] = vault?.testnet ? [...main, "testnet"] : main;
+  const links = routes.map((key, i) => (
     <button
       type="button"
       key={key}
@@ -267,7 +270,7 @@ export default function Home() {
                   </p>
                 </div>
                 <Logo />
-                <ModeChip />
+                <ModeChip testnet={screen === "testnet" && !!vault?.testnet} />
                 <PresencePill />
               </header>
               {body}
@@ -296,6 +299,7 @@ export default function Home() {
         {mode === "replay" && !failed && (routedVault || overlay === "presence") && (
           <CrossDayPanel
             returnToAgent={screen === "agents"}
+            returnToTestnet={screen === "testnet"}
             key={screen}
             initial={screen === "restore" ? "restore" : undefined}
             close={() => (routedVault ? go("console") : setOverlay(null))}

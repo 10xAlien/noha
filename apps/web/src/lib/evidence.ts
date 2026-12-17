@@ -1,13 +1,14 @@
 "use client";
 
 import type { Attack, Metrics } from "@noha/protocol";
+import { engineOrigin as origin } from "./loopback";
 
 export type Evidence<T> = { status: "ready"; data: T } | { status: "missing" | "unavailable" };
 
 type Controls = Evidence<readonly Readonly<Attack>[]>;
 type Measurements = Evidence<Readonly<Metrics["measurements"]>>;
 type Fields = Record<string, unknown>;
-const origin = "http://127.0.0.1:8787";
+
 const timeout = 5000;
 const absent = "Archived controls unavailable";
 const archived =
@@ -152,6 +153,8 @@ const history = new Set(
     crossday_memory_cap61_paired: memory,
     crossday_sealed_four_paired: sealed,
     crossday_sealed_four_joint: sealed,
+    crossday_sealed_four_mixed: sealed,
+    crossday_sealed_four_phase: sealed,
     external_holdout_four_joint: external,
     external_longterm_four_joint: external,
   }).flatMap(([prefix, fields]) => fields.map((field) => `${prefix}_${field}`)),

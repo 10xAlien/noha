@@ -6,6 +6,8 @@ import { Button, GlassPanel, Heading, Icon } from "./ui";
 import "@/styles/lab.css";
 
 const studies = [
+  ["Replay vault", "Mixed spectral model", "crossday_sealed_four_mixed"],
+  ["Shape and phase", "Separate study", "crossday_sealed_four_phase"],
   ["Four sensors", "Held in memory", "crossday_memory_four_paired"],
   ["Full cap · 61 channels", "Held in memory", "crossday_memory_cap61_paired"],
   ["Four sensors, sealed", "Joint model", "crossday_sealed_four_joint"],
@@ -157,7 +159,7 @@ function Results() {
                   missed enrollment ·{" "}
                 </>
               )}
-            Ranges across runs · marks show lower bounds
+            Ranges per run · same recordings · marks show lower bounds
           </p>
           {data.metric_20s_eer !== undefined && (
             <p className="mono-note">
@@ -175,14 +177,24 @@ const costs = [
   ["Ed25519", 752576],
 ] as const;
 export function Transparency() {
-  const { mode } = useApp();
+  const { mode, vault } = useApp();
   const facts = [
     [
       "Signal",
-      mode === "mock" ? "Synthetic" : "Public replay",
-      mode === "mock" ? "Four generated channels" : "PhysioNet · T9/T10 proxies",
+      mode === "mock" ? "Synthetic" : vault?.local ? "Imported" : "Public replay",
+      mode === "mock"
+        ? "Four generated channels"
+        : vault?.local
+          ? "Two local visits"
+          : vault?.account
+            ? "OpenNeuro · Four positions"
+            : "PhysioNet · T9/T10 proxies",
     ],
-    ["Blink", "Simulated", "Local cue response"],
+    [
+      "Blink",
+      vault?.local ? "Off" : "Simulated",
+      vault?.local ? "Local files only" : "Local cue response",
+    ],
     ["Signature", "Verified", "make auth · ML-DSA-44"],
     ["Heartbeat", "Testnet", "90-second contract window"],
     [
@@ -191,7 +203,7 @@ export function Transparency() {
       mode === "mock" ? "Fixed test fixtures" : "Includes testnet receipts",
     ],
     ["Quantum break", "Simulated", "Fee-payer compromise assumed"],
-    ["Passkeys", "Local Wasm", "Virtual authenticator"],
+    ["Passkeys", vault?.passkey ? "Registered" : "Optional", "Local WebAuthn above 100 XLM"],
   ];
   return (
     <div className="transparency">

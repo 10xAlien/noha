@@ -72,7 +72,7 @@ export function Chip({
     </span>
   );
 }
-export function ModeChip() {
+export function ModeChip({ testnet = false }: { testnet?: boolean }) {
   const { latest, mode, vault } = useApp();
   const label = mode === "replay" ? "REPLAYED" : (mode?.toUpperCase() ?? "OFFLINE");
   const [show, setShow] = useState(false);
@@ -87,11 +87,11 @@ export function ModeChip() {
     >
       <Icon name={mode === "mock" ? "test-tube" : mode === "live" ? "pulse" : "repeat"} size="sm" />
       <span>{label}</span>
-      <small>{mode === "replay" ? "Local" : "Testnet"}</small>
+      {mode && <small>{testnet ? "Testnet" : "Local"}</small>}
       {show && (
         <span className="mode-info">
-          {vault && vault.signal !== "preview"
-            ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · Offline signatures`
+          {vault && (testnet || vault.signal !== "preview")
+            ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
             : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
         </span>
       )}
@@ -207,7 +207,7 @@ export function HeartbeatPulse() {
         </span>
         <p className="mono-note">
           {local
-            ? "90 s · offline only"
+            ? "90 s · local unlock"
             : beat
               ? `Last beat ${age} s ago`
               : "No heartbeat received"}

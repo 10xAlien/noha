@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
+import { engineUrl as engine, webUrl } from "./loopback";
 
-const web = "http://127.0.0.1:3000/";
-const engine = "http://127.0.0.1:8787";
+const web = `${webUrl}/`;
+
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 

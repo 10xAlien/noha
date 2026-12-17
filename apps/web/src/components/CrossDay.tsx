@@ -11,9 +11,13 @@ import "@/styles/crossday.css";
 
 type Manage = "restore" | "reissue" | "replace";
 type Close = { close: () => void };
-type VaultActions = Close & { initial?: Manage; returnToAgent?: boolean };
+type VaultActions = Close & {
+  initial?: Manage;
+  returnToAgent?: boolean;
+  returnToTestnet?: boolean;
+};
 
-function readingName(local: boolean, minute: number | null) {
+export function readingName(local: boolean, minute: number | null) {
   if (!minute) return "Return recording";
   // The two local return pairs occupy the same slots as public minutes 4 and 5.
   return local ? `Reading ${minute - 3}` : `Minute ${minute}`;
@@ -45,7 +49,7 @@ function useVaultAction() {
   return { busy, error, clear: () => fail(""), run };
 }
 
-function RecordingFields({
+export function RecordingFields({
   vault,
   label,
   person,
@@ -121,7 +125,7 @@ function ProofLink({ proof }: { proof: LocalProof }) {
   );
 }
 
-function Signer({ commitment }: { commitment: string }) {
+export function Signer({ commitment }: { commitment: string }) {
   const [message, label] = useState("");
   async function copy() {
     try {
@@ -237,6 +241,7 @@ function VaultPanel({
   close,
   initial,
   returnToAgent,
+  returnToTestnet,
 }: VaultActions & { vault: VaultSnapshot }) {
   const { go } = useApp();
   const { busy, error, clear, run } = useVaultAction();
@@ -272,7 +277,7 @@ function VaultPanel({
   function commit() {
     if (open) {
       close();
-      if (!returnToAgent) go("send");
+      if (!returnToAgent && !returnToTestnet) go("send");
       return;
     }
     const request = () => {
@@ -467,7 +472,11 @@ function VaultPanel({
           icon={open && returnToAgent ? "cpu" : op.icon}
           onClick={commit}
         >
-          {open && returnToAgent ? "Return to request" : op.cta}
+          {open && returnToTestnet
+            ? "Return to testnet"
+            : open && returnToAgent
+              ? "Return to request"
+              : op.cta}
         </Button>
       </footer>
     </Dialog>

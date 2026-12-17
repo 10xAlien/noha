@@ -6,10 +6,13 @@ import { mock } from "@/lib/engine";
 import { useAction, useChallenge, useSubjects } from "./hooks";
 import { KitPreview, kitFor, SaveKit } from "./kit";
 import { Available, Flow, Notice, Point, ProgressLine, Visual } from "./layout";
+import { ReplayOnboarding } from "./replay-onboarding";
 import { Preview, Sensors, useSignal } from "./sensors";
 
 const steps = ["Source", "Signal", "Learn", "Recovery", "Account"];
 export function Onboarding() {
+  const { mode } = useApp();
+  if (mode === "replay") return <ReplayOnboarding />;
   return (
     <Available>
       <Setup />

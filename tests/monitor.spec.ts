@@ -1,8 +1,9 @@
 import { expect, type Page } from "@playwright/test";
+import { engineUrl as server, webUrl } from "./loopback";
 import { test } from "./mock-session";
 
-const web = "http://127.0.0.1:3000/";
-const server = "http://127.0.0.1:8787";
+const web = `${webUrl}/`;
+
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 test.beforeEach(async ({ request }) => {
   expect((await request.post(`${server}/mock/reset`)).ok()).toBe(true);
@@ -78,6 +79,7 @@ for (const width of [1440, 390]) {
     const before = await (await request.get(`${server}/account`)).json();
     await page.goto(web);
     await expect(page.getByText("MOCK", { exact: true })).toBeVisible();
+    await expect(page.locator(".mode")).toContainText("Local");
     if (width === 390) await button(page, "More").click();
     await button(page, "Judge mode").click();
     const guide = page.getByRole("dialog", { name: "Judge mode" });
@@ -87,6 +89,8 @@ for (const width of [1440, 390]) {
     for (let step = 1; step <= 11; step++) {
       await expect(guide).toContainText(`Step ${step} of 11`);
       await expect(guide.getByRole("progressbar")).toHaveAttribute("value", String(step));
+      if (step === 6) await expect(guide).toContainText("simulates a blink response");
+      if (step === 9) await expect(guide).toContainText("mock credential");
       await page.keyboard.press("ArrowRight");
     }
     await expect(guide).toHaveCount(0);

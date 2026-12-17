@@ -20,7 +20,8 @@ import type {
 } from "@noha/protocol";
 import { useEffect, useState } from "react";
 
-const base = "http://127.0.0.1:8787";
+import { engineOrigin as base } from "./loopback";
+
 type Kind = EngineEvent["type"];
 type Data<K extends Kind> = Extract<EngineEvent, { type: K }>["data"];
 type Latest = { [K in Kind]?: Data<K> };
