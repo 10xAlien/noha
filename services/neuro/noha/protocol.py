@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator, model_validator
 
 Mode = Literal["mock", "replay", "live"]
+ActivityKind = Literal["sent", "received", "refused", "agent"]
 Unit = Annotated[float, Field(ge=0, le=1)]
 Positive = Annotated[int, Field(gt=0)]
 Timestamp = Annotated[int, Field(ge=0)]
@@ -102,6 +103,19 @@ class Presence(Wire):
     since: Timestamp
 
 
+class Alertness(Wire):
+    """Operator-controlled fixture. The engine never infers this from a wearer."""
+
+    state: Literal["awake", "drowsy", "asleep"]
+
+
+class AlertnessStateEvent(Wire):
+    type: Literal["alertness.state"]
+    ts: Timestamp
+    mode: Literal["mock"]
+    data: Alertness
+
+
 class Challenge(Wire):
     id: str
     pattern: list[Positive]
@@ -182,6 +196,7 @@ Event = Annotated[
     | Message[Literal["auth.score"], Score]
     | AuthTrialEvent
     | Message[Literal["presence.state"], Presence]
+    | AlertnessStateEvent
     | Message[Literal["liveness.challenge"], Challenge]
     | Message[Literal["liveness.result"], Result]
     | Message[Literal["chain.tx"], Transaction]
@@ -229,12 +244,41 @@ class Prompt(Response):
     deadline: Timestamp
 
 
+class Contact(Wire):
+    name: str
+    address: str
+
+
+class Merchant(Wire):
+    name: Annotated[str, Field(min_length=1, max_length=64)]
+
+
+class Activity(Wire):
+    """Local wallet activity. An id identifies a row within one mock session."""
+
+    id: str
+    kind: ActivityKind
+    party: str
+    asset: str
+    amount: str
+    at: Timestamp
+    detail: str
+
+
 class Account(Response):
     address: str | None
     signers: list[str]
     rules: list[str]
     balances: dict[str, str]
     lastHeartbeat: Timestamp | None
+    dailyCap: str
+    spentToday: str
+    credentialId: str
+    issuedAt: Timestamp
+    contacts: list[Contact]
+    history: list[Activity]
+    agentBudget: str
+    allowlist: list[str]
 
 
 class Built(Response):
@@ -276,7 +320,7 @@ class Protocol(Wire):
     """Schema entry point used by the TypeScript generator."""
 
     event: Event
-    request: Source | Intent
+    request: Source | Intent | Alertness | Merchant
     response: (
         Health
         | Sources

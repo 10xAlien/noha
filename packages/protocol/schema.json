@@ -49,6 +49,40 @@
               "type": "null"
             }
           ]
+        },
+        "dailyCap": {
+          "type": "string"
+        },
+        "spentToday": {
+          "type": "string"
+        },
+        "credentialId": {
+          "type": "string"
+        },
+        "issuedAt": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "contacts": {
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "type": "array"
+        },
+        "history": {
+          "items": {
+            "$ref": "#/$defs/Activity"
+          },
+          "type": "array"
+        },
+        "agentBudget": {
+          "type": "string"
+        },
+        "allowlist": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -57,9 +91,62 @@
         "signers",
         "rules",
         "balances",
-        "lastHeartbeat"
+        "lastHeartbeat",
+        "dailyCap",
+        "spentToday",
+        "credentialId",
+        "issuedAt",
+        "contacts",
+        "history",
+        "agentBudget",
+        "allowlist"
       ],
       "title": "Account",
+      "type": "object"
+    },
+    "Activity": {
+      "additionalProperties": false,
+      "description": "Local wallet activity. An id identifies a row within one mock session.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "sent",
+            "received",
+            "refused",
+            "agent"
+          ],
+          "type": "string"
+        },
+        "party": {
+          "type": "string"
+        },
+        "asset": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "at": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "party",
+        "asset",
+        "amount",
+        "at",
+        "detail"
+      ],
+      "title": "Activity",
       "type": "object"
     },
     "AgentRequest": {
@@ -89,6 +176,53 @@
         "reason"
       ],
       "title": "AgentRequest",
+      "type": "object"
+    },
+    "Alertness": {
+      "additionalProperties": false,
+      "description": "Operator-controlled fixture. The engine never infers this from a wearer.",
+      "properties": {
+        "state": {
+          "enum": [
+            "awake",
+            "drowsy",
+            "asleep"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "title": "Alertness",
+      "type": "object"
+    },
+    "AlertnessStateEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "alertness.state",
+          "type": "string"
+        },
+        "ts": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "const": "mock",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/Alertness"
+        }
+      },
+      "required": [
+        "type",
+        "ts",
+        "mode",
+        "data"
+      ],
+      "title": "AlertnessStateEvent",
       "type": "object"
     },
     "Approval": {
@@ -395,6 +529,23 @@
       "title": "Channels[Bands]",
       "type": "object"
     },
+    "Contact": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "address"
+      ],
+      "title": "Contact",
+      "type": "object"
+    },
     "Cost": {
       "additionalProperties": false,
       "properties": {
@@ -555,6 +706,21 @@
         "params"
       ],
       "title": "Intent",
+      "type": "object"
+    },
+    "Merchant": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Merchant",
       "type": "object"
     },
     "Message_Literal_bands___Channels_Bands__": {
@@ -1447,6 +1613,7 @@
       "discriminator": {
         "mapping": {
           "agent.request": "#/$defs/Message_Literal_request___AgentRequest_",
+          "alertness.state": "#/$defs/AlertnessStateEvent",
           "attack.step": "#/$defs/Message_Literal_step___Attack_",
           "auth.score": "#/$defs/Message_Literal_score___Score_",
           "auth.trial": "#/$defs/AuthTrialEvent",
@@ -1485,6 +1652,9 @@
           "$ref": "#/$defs/Message_Literal_state___Presence_"
         },
         {
+          "$ref": "#/$defs/AlertnessStateEvent"
+        },
+        {
           "$ref": "#/$defs/Message_Literal_challenge___Challenge_"
         },
         {
@@ -1512,6 +1682,12 @@
         },
         {
           "$ref": "#/$defs/Intent"
+        },
+        {
+          "$ref": "#/$defs/Alertness"
+        },
+        {
+          "$ref": "#/$defs/Merchant"
         }
       ]
     },

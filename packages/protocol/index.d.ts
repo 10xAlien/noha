@@ -8,6 +8,7 @@ export type EngineEvent =
   | AuthScoreEvent
   | AuthTrialEvent
   | PresenceStateEvent
+  | AlertnessStateEvent
   | LivenessChallengeEvent
   | LivenessResultEvent
   | ChainTxEvent
@@ -20,7 +21,7 @@ export type EngineEvent =
  */
 export interface Protocol {
   event: EngineEvent;
-  request: Source | Intent;
+  request: Source | Intent | Alertness | Merchant;
   response:
     | Health
     | Sources
@@ -153,6 +154,18 @@ export interface Presence {
   reason?: ("no_signal" | "poor_contact" | "mismatch" | "challenge_failed" | "headset_off") | null;
   since: number;
 }
+export interface AlertnessStateEvent {
+  type: "alertness.state";
+  ts: number;
+  mode: "mock";
+  data: Alertness;
+}
+/**
+ * Operator-controlled fixture. The engine never infers this from a wearer.
+ */
+export interface Alertness {
+  state: "awake" | "drowsy" | "asleep";
+}
 export interface LivenessChallengeEvent {
   type: "liveness.challenge";
   ts: number;
@@ -253,6 +266,9 @@ export interface Intent {
     [k: string]: string;
   };
 }
+export interface Merchant {
+  name: string;
+}
 export interface Health {
   mode: "mock" | "replay" | "live";
   engine: boolean;
@@ -283,6 +299,30 @@ export interface Account {
     [k: string]: string;
   };
   lastHeartbeat: number | null;
+  dailyCap: string;
+  spentToday: string;
+  credentialId: string;
+  issuedAt: number;
+  contacts: Contact[];
+  history: Activity[];
+  agentBudget: string;
+  allowlist: string[];
+}
+export interface Contact {
+  name: string;
+  address: string;
+}
+/**
+ * Local wallet activity. An id identifies a row within one mock session.
+ */
+export interface Activity {
+  id: string;
+  kind: "sent" | "received" | "refused" | "agent";
+  party: string;
+  asset: string;
+  amount: string;
+  at: number;
+  detail: string;
 }
 export interface Built {
   mode: "mock" | "replay" | "live";

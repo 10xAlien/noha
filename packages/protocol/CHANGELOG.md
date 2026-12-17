@@ -1,5 +1,11 @@
 # Protocol v0
 
+## Mock presence and wallet
+
+- `alertness.state` is a mock-only event with `data.state` set to `awake`, `drowsy` or `asleep`. The operator controls this fixture with `POST /mock/alertness`. Drowsy degrades presence and asleep locks it. Both clear pending intents, pause heartbeats and block approvals. Waking returns to acquisition and requires another challenge.
+- `GET /account` includes a simulated daily cap, UTC-day spend, agent budget and allowlist, contacts, credential ID, issue time and recent activity. Activity IDs identify local session rows. They carry no ledger evidence. `POST /agent/merchants` accepts a name and returns the updated account.
+- Submit a transfer to a mock contact or a valid Stellar public address after the simulated challenge. The mock checks the available balance and shared cap at build and submit. A payment consumes one approval. Agent approvals share this allowance. See the [mock commands](../../apps/mock/README.md).
+
 ## Opt-in replay evidence
 
 - `/ws?evidence=1` on the replay server adds a historical label and a single ordered batch of [archived controls](../../docs/CONTROLS.md) in existing `attack.step` events just after `system.mode`. The envelope timestamp is the replay time. Steps starting with `positive_` represent legitimate controls. A missing report has an unavailable label. An invalid report closes this stream with code 1011. The ordinary replay socket is unchanged.

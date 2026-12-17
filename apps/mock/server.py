@@ -2,6 +2,7 @@
 
 import asyncio
 import math
+from decimal import Decimal
 from time import time_ns
 from typing import Literal
 
@@ -15,13 +16,21 @@ from starlette.middleware.base import RequestResponseEndpoint as CallNext
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
+from . import controls
+from .wallet import WINDOW_SECONDS, Transfer, Wallet, fresh
+
 ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 CHANNELS = ("AF7", "AF8", "TP9", "TP10")
 AGENT = p.AgentRequest(
-    id="demo-order", merchant="Orbit Books", amount="14.00", asset="XLM", reason="Over budget"
+    id="demo-order",
+    merchant="Northwind Air",
+    amount="86.00",
+    asset="XLM",
+    reason="Flight change fee",
 )
 OWNER = p.Source(kind="replay", subjectId="mock-owner")
 OTHER = p.Source(kind="replay", subjectId="mock-other")
+INTERVAL_MS = 30_000
 
 
 def now() -> int:
@@ -35,14 +44,34 @@ def event(kind: str, data: object, ts: int) -> p.Event:
 
 class Demo:
     def __init__(self) -> None:
+        self.serial = 0
+        self.listeners: set[asyncio.Queue[p.Event]] = set()
+        self.reset()
+
+    def reset(self, *, empty: bool = False) -> None:
         self.source = OWNER
+        self.wallet = Wallet(now(), empty=empty)
         self.enrollment = p.Enrollment(mode="mock", state="idle", progress=0)
         self.presence = p.Presence(state="ACQUIRING", since=now())
-        self.pending = True
+        self.alertness = p.Alertness(state="awake")
+        self.pending = not empty
         self.last: int | None = None
-        self.serial = 0
-        self.intents: dict[str, str] = {}
-        self.listeners: set[asyncio.Queue[p.Event]] = set()
+        self.intents: dict[str, Transfer] = {}
+        for listener in self.listeners:
+            while not listener.empty():
+                listener.get_nowait()
+            self.greet(listener)
+
+    def greet(self, queue: asyncio.Queue[p.Event]) -> None:
+        ts = now()
+        labels = ["Synthetic EEG", "Simulated liveness", "No transactions"]
+        queue.put_nowait(event("system.mode", {"mode": "mock", "labels": labels}, ts))
+        queue.put_nowait(event("alertness.state", self.alertness, ts))
+        queue.put_nowait(event("presence.state", self.presence, ts))
+        if self.last is not None:
+            queue.put_nowait(event("chain.heartbeat", self.heartbeat(self.last), ts))
+        if self.pending:
+            queue.put_nowait(event("agent.request", AGENT, ts))
 
     def next_id(self, purpose: str) -> str:
         self.serial += 1
@@ -61,29 +90,49 @@ class Demo:
             self.intents.clear()
         self.emit("presence.state", self.presence)
 
+    def require_awake(self) -> None:
+        if self.alertness.state != "awake":
+            raise HTTPException(409, "Set the mock to awake and run a fresh blink challenge")
+
+    def expire(self) -> None:
+        if self.presence.state == "PRESENT" and not fresh(self.last, now()):
+            self.transition("LOCKED", "no_signal")
+
     def require_present(self) -> None:
+        self.require_awake()
+        self.expire()
         if self.presence.state != "PRESENT":
             raise HTTPException(409, "Simulated presence required")
 
+    @staticmethod
+    def heartbeat(ts: int) -> p.Heartbeat:
+        return p.Heartbeat(lastAt=ts, nextAt=ts + INTERVAL_MS, windowSeconds=WINDOW_SECONDS)
+
     def pulse(self) -> None:
         self.last = now()
-        self.emit(
-            "chain.heartbeat",
-            {"lastAt": self.last, "nextAt": self.last + 30000, "windowSeconds": 90},
-        )
+        self.emit("chain.heartbeat", self.heartbeat(self.last))
+
+
+def _sample(index: int, channel: int) -> float:
+    # Independent, continuous oscillators make poor contact visible in the display fixture.
+    t = index / 128
+    carrier = 2 * math.pi * (9.25 + 0.28 * channel) * t
+    envelope = 6.5 + 2.2 * math.sin(t * 4.3 + channel)
+    fast = math.sin(2.38 * carrier + 0.7) + 0.65 * math.cos(3.77 * carrier)
+    return round(
+        envelope * math.sin(carrier + 0.7 * math.sin(12 * t))
+        + 3 * math.sin(17 * t + channel)
+        + (1.5 + channel * 0.32) * fast,
+        3,
+    )
 
 
 def signals(tick: int, ts: int, present: p.Presence) -> list[p.Event]:
     """One deterministic 250 ms block. Values are illustrative fixtures."""
-    off = present.reason == "headset_off"
+    off = present.reason in ("headset_off", "no_signal")
     quality = 0.0 if off else 0.93 + math.sin(tick / 5) * 0.04
     channels = {
-        name: [
-            0.0
-            if off
-            else round(9 * math.sin((tick * 32 + j) * (0.48 + i / 45)) + 2 * math.cos(j), 3)
-            for j in range(32)
-        ]
+        name: [0.0 if off else _sample(tick * 32 + j, i) for j in range(32)]
         for i, name in enumerate(CHANNELS)
     }
     output = [event("eeg.frame", {"fs": 128, "channels": channels}, ts)]
@@ -96,10 +145,13 @@ def signals(tick: int, ts: int, present: p.Presence) -> list[p.Event]:
             "gamma": quality,
         }
         decision = {"PRESENT": "accept", "LOCKED": "reject"}.get(present.state, "pending")
+        contacts = dict.fromkeys(CHANNELS, quality)
+        if present.reason == "poor_contact":
+            contacts["TP10"] = 0.4
         output += [
             event(
                 "eeg.quality",
-                {"perChannel": dict.fromkeys(CHANNELS, quality), "overall": quality},
+                {"perChannel": contacts, "overall": sum(contacts.values()) / len(contacts)},
                 ts,
             ),
             event("eeg.bands", dict.fromkeys(CHANNELS, bands), ts),
@@ -153,6 +205,7 @@ def create_app() -> FastAPI:
     async def choose(source: p.Source) -> p.Sources:
         if source not in (OWNER, OTHER):
             raise HTTPException(404, "Unknown mock source")
+        demo.require_awake()
         demo.source = source
         demo.enrollment = p.Enrollment(mode="mock", state="idle", progress=0)
         demo.transition("ACQUIRING")
@@ -160,6 +213,9 @@ def create_app() -> FastAPI:
 
     @app.post("/enroll/start")
     async def start() -> p.Enrollment:
+        demo.require_awake()
+        if demo.presence.reason in ("headset_off", "poor_contact"):
+            raise HTTPException(409, "Restore contact to enroll")
         demo.transition("ACQUIRING")
         demo.enrollment = p.Enrollment(mode="mock", state="collecting", progress=0.5)
         return demo.enrollment
@@ -170,6 +226,9 @@ def create_app() -> FastAPI:
 
     @app.post("/enroll/finish")
     async def finish() -> p.Enrollment:
+        demo.require_awake()
+        if demo.presence.reason in ("headset_off", "poor_contact", "mismatch"):
+            raise HTTPException(409, "Restore contact to enroll")
         if demo.enrollment.state != "collecting":
             raise HTTPException(409, "Start enrollment first")
         demo.enrollment = p.Enrollment(mode="mock", state="enrolled", progress=1)
@@ -177,6 +236,7 @@ def create_app() -> FastAPI:
 
     @app.post("/liveness/challenge")
     async def challenge() -> p.Prompt:
+        demo.require_awake()
         demo.transition("CHALLENGE")
         prompt = p.Prompt(
             mode="mock",
@@ -199,6 +259,30 @@ def create_app() -> FastAPI:
             demo.transition("LOCKED", "mismatch")
         return prompt
 
+    @app.post("/mock/reset")
+    async def reset(empty: bool = False) -> p.Response:
+        demo.reset(empty=empty)
+        return p.Response(mode="mock")
+
+    @app.post("/mock/alertness")
+    async def alertness(new: p.Alertness) -> p.Response:
+        if demo.alertness != new:
+            demo.alertness = new
+            demo.emit("alertness.state", new)
+            if new.state == "awake":
+                demo.transition("ACQUIRING")
+            elif new.state == "drowsy":
+                demo.transition("DEGRADED")
+            else:
+                demo.transition("LOCKED")
+        return p.Response(mode="mock")
+
+    @app.post("/mock/poor-contact")
+    async def weak() -> p.Response:
+        demo.require_awake()
+        demo.transition("DEGRADED", "poor_contact")
+        return p.Response(mode="mock")
+
     @app.post("/mock/headset-off")
     async def headset_off() -> p.Response:
         demo.transition("DEGRADED", "poor_contact")
@@ -207,53 +291,58 @@ def create_app() -> FastAPI:
 
     @app.get("/account")
     async def account() -> p.Account:
-        return p.Account(
-            mode="mock",
-            address=None,
-            signers=["mock-neural"],
-            rules=["everyday"],
-            balances={"XLM": "100.00"},
-            lastHeartbeat=demo.last,
-        )
+        return demo.wallet.snapshot(now(), demo.last)
 
     @app.post("/intents")
     async def intent(body: p.Intent) -> p.Built:
+        demo.require_present()
         if len(demo.intents) >= 32:
             raise HTTPException(429, "Reset the mock session")
+        transfer = Transfer.parse(body)
+        demo.wallet.check(transfer, now())
         key = demo.next_id("intent")
-        demo.intents[key] = "built"
+        demo.intents[key] = transfer
         demo.emit("chain.tx", {"intentId": key, "status": "built"})
         return p.Built(
             mode="mock",
             intentId=key,
-            summary=f"Simulate {body.kind} {body.params}",
+            summary=f"Simulate {transfer.amount} XLM to {transfer.party}",
             requiredFactors=["neural"],
         )
 
     @app.post("/intents/{key}/approve")
     async def approve(key: str) -> p.Approval:
         demo.require_present()
-        if demo.intents.get(key) != "built":
+        transfer = demo.intents.get(key)
+        if transfer is None or transfer.approved:
             raise HTTPException(409, "Expected a new intent")
-        demo.intents[key] = "signed"
+        transfer.approved = True
         demo.emit("chain.tx", {"intentId": key, "status": "signed"})
         return p.Approval(mode="mock", signatureRef=demo.next_id("approval"))
 
     @app.post("/intents/{key}/submit")
     async def submit(key: str) -> p.Submitted:
         demo.require_present()
-        if demo.intents.get(key) != "signed":
+        transfer = demo.intents.get(key)
+        if transfer is None or not transfer.approved:
             raise HTTPException(409, "Expected an approved intent")
         del demo.intents[key]
-        for step in ("submitted", "success"):
-            demo.emit("chain.tx", {"intentId": key, "status": step})
+        demo.emit("chain.tx", {"intentId": key, "status": "submitted"})
+        try:
+            demo.wallet.pay(key, transfer, now())
+        except HTTPException as exc:
+            demo.emit("chain.tx", {"intentId": key, "status": "failed", "error": exc.detail})
+            raise
+        demo.emit("chain.tx", {"intentId": key, "status": "success"})
         return p.Submitted(mode="mock", txHash=None)
 
     @app.post("/credential/reissue")
     async def reissue() -> p.Reissued:
         demo.require_present()
+        demo.wallet.credential_id = demo.next_id("credential")
+        demo.wallet.issued_at = now()
         demo.transition("LOCKED")
-        return p.Reissued(mode="mock", credentialId=demo.next_id("credential"))
+        return p.Reissued(mode="mock", credentialId=demo.wallet.credential_id)
 
     @app.get("/metrics")
     async def metrics() -> p.Metrics:
@@ -269,39 +358,35 @@ def create_app() -> FastAPI:
                 "scenario": scenario,
                 "step": "start",
                 "status": "running",
-                "detail": "Scripted mock scenario",
+                "detail": "Running a fixed local check",
             },
         )
-        if scenario in ("impostor", "replay", "synthetic", "edited"):
-            demo.transition(
-                "LOCKED", "mismatch" if scenario == "impostor" else "challenge_failed"
-            )
-        else:
-            demo.emit(
-                "chain.tx", {"intentId": key, "status": "failed", "error": "Mock refusal"}
-            )
-        demo.emit(
-            "attack.step",
-            {
-                "runId": key,
-                "scenario": scenario,
-                "step": "finish",
-                "status": "blocked",
-                "detail": "Simulated refusal only",
-            },
-        )
+        result = await asyncio.to_thread(controls.run, scenario, key)
+        demo.emit("attack.step", result)
         return p.Run(mode="mock", runId=key)
 
     @app.get("/agent/requests")
     async def requests() -> p.Requests:
         return p.Requests(mode="mock", requests=[AGENT] if demo.pending else [])
 
+    @app.post("/agent/merchants")
+    async def merchant(body: p.Merchant) -> p.Account:
+        demo.require_present()
+        demo.wallet.add_merchant(body.name)
+        return await account()
+
     @app.post("/agent/requests/{key}/{decision}")
     async def resolve(key: str, decision: Literal["approve", "deny"]) -> p.Resolution:
         if key != AGENT.id or not demo.pending:
             raise HTTPException(404, "Unknown request")
+        payment = Transfer(AGENT.merchant, Decimal(AGENT.amount))
         if decision == "approve":
             demo.require_present()
+            if payment.party not in demo.wallet.allowlist:
+                raise HTTPException(409, "Merchant outside allowlist")
+            demo.wallet.pay(demo.next_id("agent"), payment, now(), agent=True)
+        else:
+            demo.wallet.record(key, "refused", payment, now(), "Agent request denied")
         demo.pending = False
         return p.Resolution(mode="mock", id=key, decision=decision)
 
@@ -312,25 +397,15 @@ def create_app() -> FastAPI:
             return
         await ws.accept()
         queue: asyncio.Queue[p.Event] = asyncio.Queue(maxsize=64)
+        demo.expire()
         demo.listeners.add(queue)
         try:
-            queue.put_nowait(
-                event(
-                    "system.mode",
-                    {
-                        "mode": "mock",
-                        "labels": ["Synthetic EEG", "Simulated liveness", "No transactions"],
-                    },
-                    now(),
-                )
-            )
-            queue.put_nowait(event("presence.state", demo.presence, now()))
-            if demo.pending:
-                queue.put_nowait(event("agent.request", AGENT, now()))
+            demo.greet(queue)
             tick = 0
             while True:
+                demo.expire()
                 if demo.presence.state == "PRESENT" and (
-                    demo.last is None or now() - demo.last >= 30000
+                    demo.last is None or now() - demo.last >= INTERVAL_MS
                 ):
                     demo.pulse()
                 while not queue.empty():
