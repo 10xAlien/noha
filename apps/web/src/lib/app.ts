@@ -25,7 +25,7 @@ export const nav = {
   testnet: [
     "Stellar testnet",
     "global",
-    "Fund a smart account and approve one test XLM with return EEG.",
+    "Fund a smart account and approve up to 1 test XLM with return EEG.",
   ],
   history: ["Activity", "history", "Every payment in this session."],
   onboarding: ["Get started", "user-check-rounded", ""],

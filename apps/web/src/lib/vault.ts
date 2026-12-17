@@ -1,4 +1,5 @@
 import type {
+  Attack,
   EnrollmentQuality,
   TestnetPayment,
   TestnetSetup,
@@ -61,6 +62,16 @@ export const stellarApi = {
   },
 };
 export const vaultApi = {
+  control: (name: Attack["scenario"]): Promise<Attack> => send(`/controls/${name}`, {}),
+  exportKit: (revision: string): Promise<{ archive: string; code: string }> =>
+    send("/export", { revision }),
+  importKit: (revision: string, archive: string, code: string) =>
+    action("/import", { revision, archive, code }),
+  erase: (revision: string, commitment: string) =>
+    action("/erase", { revision, commitment, confirm: "DELETE" }),
+  request: (revision: string, merchant: string, amount: string, reason: string) =>
+    action("/request", { revision, merchant, amount, reason }),
+  revoke: (revision: string) => action("/revoke", { revision }),
   state: (): Promise<VaultSnapshot | undefined> => send(""),
   preview: (revision: string, person: number): Promise<EnrollmentQuality> =>
     send("/preview", { revision, person }),

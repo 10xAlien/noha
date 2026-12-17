@@ -621,7 +621,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             <Point
               icon="global"
               title="Open Stellar testnet"
-              detail="Review a smart account and a one-XLM test payment"
+              detail="Review a smart account and a payment of up to 1 test XLM"
             />
             <Icon name="alt-arrow-right" />
           </button>

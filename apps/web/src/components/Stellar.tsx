@@ -2,22 +2,28 @@
 
 import type { LedgerStep, TestnetState, VaultSnapshot } from "@noha/protocol";
 import { useEffect, useRef, useState } from "react";
+import { validAddress } from "@/lib/address";
+import { decimal, stroops } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
 import { stellarApi, vaultApi } from "@/lib/vault";
-import { readingName } from "./CrossDay";
+import { readingName, signingReading } from "./CrossDay";
 import { Button, Chip, DetailRow, GlassPanel, Heading, Icon, Mindprint, useClock } from "./ui";
 import "@/styles/stellar.css";
 
-const steps = [
-  ["Friendbot", "Create fee payer"],
-  ["deploy", "Deploy smart account"],
-  ["fund", "Fund 1 XLM"],
-  ["heartbeat", "Confirm heartbeat"],
-  ["payment", "Return 1 XLM"],
-] as const;
 const explorer = "https://stellar.expert/explorer/testnet/";
 
+function paymentTitle(amount: string, recipient: string | null) {
+  return `${recipient ? "Send" : "Return"} ${amount === "1.00" ? "1" : amount} XLM`;
+}
+
 function Ledger({ state }: { state: TestnetState }) {
+  const steps = [
+    ["Friendbot", "Create fee payer"],
+    ["deploy", "Deploy smart account"],
+    ["fund", `Fund ${state.amount} XLM`],
+    ["heartbeat", "Confirm heartbeat"],
+    ["payment", paymentTitle(state.amount, state.recipient)],
+  ] as const;
   const active = state.phase === "creating" || state.phase === "signing";
   const count = state.steps.filter((row) => row.status === "SUCCESS").length;
   const pending = steps.findIndex(
@@ -110,6 +116,11 @@ function Accounts({ state }: { state: TestnetState }) {
           <code>{state.payer}</code>
         </DetailRow>
       )}
+      {state.recipient && (
+        <DetailRow label="Recipient">
+          <code>{state.recipient}</code>
+        </DetailRow>
+      )}
       <DetailRow label="Signer">
         <code>{state.commitment}</code>
       </DetailRow>
@@ -128,7 +139,7 @@ export function Stellar() {
           {vault?.testnet
             ? "Set up your EEG vault before creating a testnet account."
             : vault?.muse
-              ? "HEROIC replay signs payments locally with recorded Muse 2 EEG."
+              ? "Start with NOHA_MUSE=1 NOHA_TESTNET=1 make demo to review a public Muse 2 payment."
               : mode === "mock"
                 ? "Run make demo to use the testnet wallet."
                 : "Start the engine with NOHA_TESTNET=1 make demo to enable testnet review."}
@@ -148,6 +159,9 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
   const [live, update] = useState<TestnetState>();
   const [newSession, start] = useState<string>();
   const [chosen, pick] = useState(5);
+  const [entry, enter] = useState("1.00");
+  const [custom, setCustom] = useState(false);
+  const [address, setAddress] = useState("");
   const [error, fail] = useState("");
   const [busy, setBusy] = useState(false);
   const [probe, reload] = useState(0);
@@ -191,6 +205,11 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
     }
   }
   const previousSigner = live?.commitment && live.commitment !== signer;
+  const draft = entry.startsWith(".") ? `0${entry}` : entry;
+  const value = /^[01](?:\.[0-9]{0,2})?$/.test(draft) ? stroops(draft) : 0n;
+  const validAmount = value > 0n && value <= 10_000_000n;
+  const validRecipient = !custom || validAddress(address);
+  const target = custom ? address : null;
   const processing = live?.phase === "creating" || live?.phase === "signing";
   const state: TestnetState | undefined =
     live && (newSession === live.session || (previousSigner && !processing))
@@ -202,6 +221,8 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
           wallet: null,
           commitment: null,
           error: null,
+          amount: "1.00",
+          recipient: null,
         }
       : live;
   if (!state)
@@ -220,7 +241,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
         )}
       </GlassPanel>
     );
-  const { phase, payer, wallet } = state;
+  const { phase, payer, wallet, amount, recipient } = state;
   const waiting = phase === "creating" || phase === "signing";
   const same = state.commitment === signer;
   const done = phase === "complete";
@@ -230,9 +251,12 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
   const current = state.steps.at(-1);
   const signed = state.steps.find((row) => row.action === "payment" && row.status === "SUCCESS");
   const choice = vault.minutes.filter(
-    (n) => n !== vault.unlockMinute && !vault.usedMinutes.includes(n),
+    (n) =>
+      n !== vault.unlockMinute &&
+      !vault.usedMinutes.includes(n) &&
+      (!vault.muse || Math.ceil(n / 2) === Math.ceil((vault.unlockMinute ?? 0) / 2)),
   );
-  const minute = choice.includes(chosen) ? chosen : choice[0];
+  const minute = choice.includes(chosen) ? chosen : signingReading(vault, choice);
   const expired = !present || !minute || left < 30;
   const needsUnlock = !waiting && !report && expired;
   const title =
@@ -251,17 +275,17 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
                 ? "Confirming payment"
                 : "Verifying both readings"
               : funded
-                ? "Return 1 XLM?"
+                ? `${paymentTitle(amount, recipient)}?`
                 : "Create a smart account";
   const description = done
-    ? "The payment returned one test XLM to the fee payer. Your local balance is unchanged."
+    ? `${amount} test XLM ${recipient ? "sent to the reviewed account" : "returned to the fee payer"}. Your local balance is unchanged.`
     : failed
       ? state.error
       : waiting
         ? "You can leave this page and return to check progress. Keep the engine running."
         : funded
           ? "Confirm a heartbeat and a payment with two different return readings. Both transactions are public."
-          : "Friendbot funds a disposable fee payer. It deploys your EEG account and deposits one test XLM. Payment requires a second review.";
+          : "Friendbot funds a disposable fee payer. It deploys your EEG account and deposits the amount below. You’ll review the payment separately.";
   const review = {
     network: "testnet",
     revision: vault.revision,
@@ -313,10 +337,10 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
             <DetailRow label="From">
               <code>{shorten(wallet)}</code>
             </DetailRow>
-            <DetailRow label="Return to fee payer">
-              <code>{payer}</code>
+            <DetailRow label={recipient ? "Send to" : "Return to fee payer"}>
+              <code>{recipient ?? payer}</code>
             </DetailRow>
-            <DetailRow label="Amount">1.00 test XLM</DetailRow>
+            <DetailRow label="Amount">{amount} test XLM</DetailRow>
             {!expired && (
               <div className="day-fields">
                 <div>
@@ -348,11 +372,67 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
             <DetailRow label="Enrolled signer">
               <code>{shorten(signer)}</code>
             </DetailRow>
-            <DetailRow label="Funding">1.00 test XLM</DetailRow>
-            <DetailRow label="Signing window">90 seconds</DetailRow>
+            <div className="day-fields">
+              <label>
+                Deposit (test XLM)
+                <input
+                  className="flex-line"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={entry}
+                  disabled={busy}
+                  aria-invalid={!validAmount}
+                  onChange={(e) => enter(e.target.value)}
+                  onBlur={() => validAmount && enter(decimal(value))}
+                />
+              </label>
+              <label>
+                Payment recipient
+                <select
+                  disabled={busy}
+                  value={custom ? "custom" : "payer"}
+                  onChange={(e) => setCustom(e.target.value === "custom")}
+                >
+                  <option value="payer">Fee payer</option>
+                  <option value="custom">Testnet address</option>
+                </select>
+              </label>
+            </div>
+            {custom && (
+              <div className="day-fields">
+                <label>
+                  Existing Stellar testnet account
+                  <input
+                    className="flex-line"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="G…"
+                    disabled={busy}
+                    value={address}
+                    aria-invalid={!!address && !validRecipient}
+                    onChange={(e) => setAddress(e.target.value.trim())}
+                  />
+                </label>
+              </div>
+            )}
+            {validRecipient && target && (
+              <DetailRow label="Send to">
+                <code>{target}</code>
+              </DetailRow>
+            )}
+            {!validAmount && (
+              <p className="day-error" role="alert">
+                Enter 0.01 to 1.00 test XLM with up to two decimal places.
+              </p>
+            )}
+            {!validRecipient && address && (
+              <p className="day-error" role="alert">
+                Check the 56-character G address and its checksum.
+              </p>
+            )}
             <p className="sub">
-              Public keys and signed transactions appear on testnet. EEG stays on this device. The
-              fee payer key lasts for this run.
+              Deposit 0.01 to 1.00 test XLM. The amount and recipient lock at creation. Public keys
+              and signed transactions appear on testnet. EEG stays on this device.
             </p>
           </div>
         ) : (
@@ -454,7 +534,8 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
                     await stellarApi.pay({
                       ...review,
                       action: "heartbeat-and-pay",
-                      amount: "1.00",
+                      amount,
+                      recipient,
                       wallet,
                       payer,
                       heartbeat: vault.unlockMinute as number,
@@ -470,10 +551,17 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
             <Button
               variant="primary"
               icon="global"
-              disabled={busy}
+              disabled={busy || !validAmount || !validRecipient}
               onClick={() =>
                 run(async () =>
-                  update(await stellarApi.create({ ...review, action: "create-and-fund" })),
+                  update(
+                    await stellarApi.create({
+                      ...review,
+                      action: "create-and-fund",
+                      amount: decimal(value),
+                      recipient: target,
+                    }),
+                  ),
                 )
               }
             >
@@ -488,13 +576,26 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
             disabled={busy}
             onClick={() => {
               start(state.session);
+              enter("1.00");
+              setCustom(false);
+              setAddress("");
             }}
           >
             New account
           </Button>
         )}
       </GlassPanel>
-      <Ledger state={state} />
+      <Ledger
+        state={
+          phase === "idle"
+            ? {
+                ...state,
+                amount: validAmount ? decimal(value) : "—",
+                recipient: target,
+              }
+            : state
+        }
+      />
     </div>
   );
 }
