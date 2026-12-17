@@ -70,12 +70,16 @@ def test_route_by_visit_and_reopen_without_a_template(monkeypatch: pytest.Monkey
     assert source.summaries == [] and not source.local
     device = token_bytes(32)
     enrolled = source.enroll(46, device)
+    assert enrolled.day_profile(device).cutoff == recordings.WEIGHTED_CUTOFF
     assert sorted(seen) == [
-        (46, session, 1, eye) for session in (1, 2) for eye in (False, True)
+        (46, session, minute, eye)
+        for session in (1, 2)
+        for minute in (1, 2)
+        for eye in (False, True)
     ]
-    assert len(source.summaries) == 236
+    assert len(source.summaries) == 476
     assert source.summaries[0] == replay.summarize(waves[0, 0, :, :320])
-    assert source.summaries[59] == replay.summarize(waves[0, 1, :, :320])
+    assert source.summaries[119] == replay.summarize(waves[0, 1, :, :320])
     # No enrollment data or identity score needs to survive the process boundary.
     source = Recordings()
     reopened = Credential(enrolled.commitment, enrolled.sealed)
@@ -166,7 +170,10 @@ def test_import_csv_and_sign_locally(tmp_path: Path, monkeypatch: pytest.MonkeyP
     with pytest.raises(RecordingsError, match="source"):
         source.enroll(46, bytes(32))
     key = token_bytes(32)
+    preview = source.preview(0)
+    assert (preview.required, preview.total) == (10, 15)
     credential = source.enroll(0, key)
+    assert credential.day_profile(key).cutoff == recordings.EXTERNAL_CUTOFF
     with pytest.raises(RecordingsError, match="return"):
         source.sign(credential, key, 0, 1, bytes(32))
     for minute in (4, 5):
@@ -264,6 +271,8 @@ def test_public_visit_recovery_from_cache() -> None:
     for person, session, suffix in [
         (46, 1, ""),
         (46, 2, ""),
+        (46, 1, ".m2"),
+        (46, 2, ".m2"),
         (46, 3, ".m4"),
         (46, 3, ".m5"),
         (45, 3, ".m4"),
@@ -275,7 +284,7 @@ def test_public_visit_recovery_from_cache() -> None:
                 (visits.CACHE / (name + end)).is_file()
                 for end in ("channels.tsv", "eeg.eeg" + suffix)
             ):
-                pytest.skip("Run make auth-crossday to populate the public visit cache.")
+                pytest.skip("Run make eval-weighted to populate the public visit cache.")
     source = Recordings()
     key = token_bytes(32)
     credential = source.enroll(46, key)
@@ -285,3 +294,21 @@ def test_public_visit_recovery_from_cache() -> None:
     with pytest.raises(UnlockError):
         source.sign(credential, key, 45, 4, token_bytes(32))
     assert not source.summaries
+
+
+def test_v2_refuses_short_enrollment_or_epoch_reuse(private: Path) -> None:
+    manifest = private / "manifest.json"
+    meta = json.loads(manifest.read_text())
+    meta["format"] = "noha-visits-f32le-v2"
+    manifest.write_text(json.dumps(meta))
+    with pytest.raises(RecordingsError, match="local visit"):
+        Recordings().preview(0)
+    base = _waves()
+    two = np.concatenate([base[:2], base[2:]], axis=-1)
+    two[1, 1, :, -640:] = two[0, 1, :, :640]
+    payload = two.astype("<f4").tobytes()
+    (private / "enrollment.f32").write_bytes(payload)
+    meta["enrollment"]["sha256"] = sha256(payload).hexdigest()
+    manifest.write_text(json.dumps(meta))
+    with pytest.raises(RecordingsError, match="non-overlapping"):
+        Recordings().preview(0)

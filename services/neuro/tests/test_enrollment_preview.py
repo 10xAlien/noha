@@ -32,7 +32,7 @@ def test_respects_pair_alignment_without_exposing_samples(
     pairs[1, 1, 3, : 6 * WINDOW] = 0
 
     def first_day(person: int, session: int, minute: int = 1, *, closed: bool):
-        assert person == 46 and session in (1, 2) and minute == 1
+        assert person == 46 and session in (1, 2) and minute in (1, 2)
         return pairs[session - 1, int(closed)]
 
     def unexpected(*_: object) -> None:
@@ -56,11 +56,11 @@ def test_respects_pair_alignment_without_exposing_samples(
     assert response.headers["Cache-Control"] == "no-store"
     assert response.json() == {
         "mode": "replay",
-        "perChannel": {"AF7": 14, "AF8": 14, "TP9": 14, "TP10": 9},
-        "first": 12,
-        "second": 9,
-        "required": MIN_CLEAN,
-        "total": EPOCHS,
+        "perChannel": {"AF7": 28, "AF8": 28, "TP9": 28, "TP10": 18},
+        "first": 24,
+        "second": 18,
+        "required": 2 * MIN_CLEAN,
+        "total": 2 * EPOCHS,
     }
     assert client.get("/vault").json() == before
     assert client.post("/vault/preview", json={**body, "person": 0}).status_code == 422

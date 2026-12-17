@@ -6,14 +6,17 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from noha import replay
+from noha.loopback import WEB
 from noha.receipt import Receipt
 
 from data import visits
 from scripts.prepare_recordings import prepare
 
 
+@pytest.mark.parametrize("extended", [False, True], ids=["v1", "v2"])
+@pytest.mark.parametrize("separate_later", [False, True], ids=["two-minutes", "two-sessions"])
 def test_import_enroll_restore_unlock_sign_and_verify(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, extended: bool, separate_later: bool
 ) -> None:
     def unexpected(*_: object, **__: object) -> None:
         pytest.fail("Private mode requested a public recording or trial")
@@ -24,6 +27,7 @@ def test_import_enroll_restore_unlock_sign_and_verify(
     monkeypatch.setattr(replay, "ROOT", tmp_path)
     monkeypatch.delenv("NOHA_VAULT_DIR", raising=False)
     monkeypatch.setenv("NOHA_TRIAL", "1")
+    monkeypatch.setenv("NOHA_TESTNET", "0")
     directory = tmp_path.resolve() / "personal"
     monkeypatch.setenv("NOHA_RECORDINGS", str(directory))
 
@@ -31,17 +35,26 @@ def test_import_enroll_restore_unlock_sign_and_verify(
     rng = np.random.default_rng(401)
     base = rng.normal(scale=8, size=(2, 9600, 4))
 
-    def visit(day: str) -> list[str]:
-        files = [day]
+    def session(label: str, minutes: int) -> list[str]:
+        files = []
         for kind, samples in zip(("open", "closed"), base, strict=True):
-            path = tmp_path / f"{day}-{kind}.csv"
-            data = np.tile(samples, (2, 1)) + rng.normal(scale=0.01, size=(19200, 4))
+            path = tmp_path / f"{label}-{kind}.csv"
+            data = np.tile(samples, (minutes, 1))
+            data += rng.normal(scale=0.01, size=data.shape)
             np.savetxt(path, data, delimiter=",", header="AF7,AF8,TP9,TP10", comments="")
             files.append(str(path))
         return files
 
-    prepare(directory, visit("2026-10-10"), visit("2026-11-12"), 160, "uV")
-    headers = {"Origin": "http://127.0.0.1:3000", "X-Noha-Vault": "1"}
+    prepare(
+        directory,
+        ["2026-10-10", *session("first", 2)],
+        ["2026-11-12", *session("later", 1 if separate_later else 2)],
+        160,
+        "uV",
+        enroll_second=session("first-post", 2) if extended else None,
+        later_second=session("later-post", 1) if separate_later else None,
+    )
+    headers = {"Origin": WEB, "X-Noha-Vault": "1"}
     with TestClient(
         replay.create_app(), base_url="http://127.0.0.1", headers=headers
     ) as client:
@@ -58,7 +71,13 @@ def test_import_enroll_restore_unlock_sign_and_verify(
             initial["local"] and initial["minutes"] == [4, 5] and initial["defaultPerson"] == 0
         )
         quality = change("preview", person=0)
-        assert quality["first"] == quality["second"] == quality["total"] == 15
+        assert (
+            quality["first"]
+            == quality["second"]
+            == quality["total"]
+            == (30 if extended else 15)
+        )
+        assert quality["required"] == (20 if extended else 10)
         assert client.get("/vault").json() == initial
         enrolled = change("enroll", person=0)
         preview = client.post(

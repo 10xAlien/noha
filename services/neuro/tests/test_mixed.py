@@ -60,7 +60,12 @@ def test_original_profile_survives_restore_and_reissue(monkeypatch, prior: bool)
     base = rng.normal(scale=1e-5, size=(2, 4, 9600))
     data = base + rng.normal(scale=1e-8, size=(4, 2, 4, 9600))
     source = Recordings()
-    monkeypatch.setattr(source, "_first", lambda _: data[:2])
+
+    def first(person, *, extended):
+        assert not extended
+        return data[:2]
+
+    monkeypatch.setattr(source, "_first", first)
     monkeypatch.setattr(source, "_later", lambda _, minute: data[minute - 2])
     device = token_bytes(32)
     if prior:
@@ -71,7 +76,11 @@ def test_original_profile_survives_restore_and_reissue(monkeypatch, prior: bool)
         )
         monkeypatch.setattr(recordings, "load_mixed", lambda: pytest.fail("Replaced joint"))
     else:
-        enrolled = source.enroll(46, device)
+        enrolled = Credential.enroll(
+            np.stack([reading(load_mixed(), pair) for pair in data[:2]]),
+            device,
+            profile=DayProfile(CUTOFF),
+        )
         monkeypatch.setattr(recordings, "load_joint", lambda: pytest.fail("Fallback to joint"))
     profile = DayProfile(DEMO_CUTOFF if prior else CUTOFF)
     assert enrolled.day_profile(device) == profile
