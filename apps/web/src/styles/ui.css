@@ -37,6 +37,7 @@ h2 {
   font: var(--text-heading-h2);
   letter-spacing: var(--text-heading-h2-tracking);
 }
+.panel-heading h2,
 h3 {
   font: var(--text-heading-h3);
   letter-spacing: var(--text-heading-h3-tracking);
@@ -65,6 +66,18 @@ a {
 :focus-visible {
   outline: 0;
   box-shadow: var(--shadow-focus-ring) !important;
+}
+/* Native text fields match :focus-visible on pointer input too. Keep the
+   editing cue below the text, particularly for large wallet amounts. */
+:is(input, textarea, select, [contenteditable="true"]):focus-visible {
+  caret-color: var(--color-text-primary);
+  box-shadow: 0 calc(2 * var(--stroke-hairline)) 0 var(--color-text-secondary) !important;
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
 body:has(dialog[open]) {
   overflow: hidden;

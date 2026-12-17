@@ -19,6 +19,14 @@ test("send validates the Stellar checksum, exact allowance and awake state", asy
   await button(page, "Send").click();
   const amount = page.getByLabel("You send");
   const review = button(page, "Review");
+  await amount.click();
+  const underline = "rgb(190, 194, 204) 0px 2px 0px 0px";
+  await expect(amount).toHaveCSS("box-shadow", underline);
+  if (process.env.NOHA_SCREENSHOTS) await page.screenshot({ path: ".cache/ui/amount-focused.png" });
+  await amount.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(amount).toBeFocused();
+  await expect(amount).toHaveCSS("box-shadow", underline);
   await button(page, "Max").click();
   await expect(amount).toHaveValue("154.00");
   await expect(review).toBeEnabled();

@@ -16,10 +16,10 @@ export function Icon({ name, size = "md" }: { name: string; size?: "sm" | "md" |
 }
 export function Logo() {
   return (
-    <a className="logo-mark" href="/site" aria-label="Noha home">
+    <a className="logo-mark" href="/site" title="Noha home">
       <i />
       <span>
-        noha
+        noha{" "}
         <small>
           mind ·{" "}
           <span lang="ar" dir="rtl">
@@ -91,7 +91,7 @@ export function ModeChip({ testnet = false }: { testnet?: boolean }) {
       {show && (
         <span className="mode-info">
           {vault?.muse
-            ? "HEROIC · Public Muse 2 recordings · AF7 / AF8 / TP9 / TP10 · Local signatures"
+            ? `HEROIC · Public Muse 2 recordings · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
             : vault && (testnet || vault.signal !== "preview")
               ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
               : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
@@ -141,11 +141,19 @@ export function Dialog({
     </dialog>
   );
 }
-export function Heading({ eyebrow, title }: { eyebrow: string; title: string }) {
+export function Heading({
+  eyebrow,
+  title,
+  as: Tag = "h3",
+}: {
+  eyebrow: string;
+  title: string;
+  as?: "h2" | "h3";
+}) {
   return (
     <header className="panel-heading">
       <p>{eyebrow}</p>
-      <h3>{title}</h3>
+      <Tag>{title}</Tag>
     </header>
   );
 }
