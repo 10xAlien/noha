@@ -28,3 +28,10 @@
 - Use fixed public R01, R02 and R03 inputs for enrollment, verification and simulated responses. Reuse no verification block for two approved requests. Exercise real BCH recovery and ML-DSA, with a fresh random signing seed and device factor per run. Deriving a key from these data would be unsafe.
 - Separate local hardware proof from public testnet replay. The named inlet requires consent and metadata. No live transaction route or personal persistence is enabled. The browser can observe the fixed local trial result only.
 - Limit the public proof to one heartbeat and a one-test-XLM return payment. Reconstruct both digests independently with the pinned Python SDK. Preserve every ledger outcome, including failed controls and faucet funding. The partial run's signer input was unavailable, so only independently established facts about that run are recorded.
+
+## 2026-12-17 · Returning after a month
+
+- Keep the new [cross-day work](../ml/CROSSDAY.md) in offline replay. A valid signature after a month is evidence of key recovery. A public recording cannot establish the presence of its owner.
+- Use separate day-one sessions and fixed, non-overlapping minutes of open and closed rest. Keep the lab-cap result separate from the four positions. Preserve every failed enrollment, all other-person attempts and the range from all credential draws.
+- Test a calibrated cutoff sealed into the helper. Discard enrollment embeddings before loading later readings. Restore the final signer through the ML-KEM backup path and verify against the original commitment. Keep the legacy profile as the default for the existing signing flows.
+- The joint model recovered more genuine readings and also accepted wrong people. Doubling the probe duration gave no clear gain. Freeze the current results and seek independent validation before selecting a deployment threshold. The helper retains sensitive information, and classifier and decoder share signals.

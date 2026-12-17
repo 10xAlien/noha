@@ -19,3 +19,7 @@ See the [one-month evaluation](VISITS.md) for a separate dataset and chronologic
 Use `make eval-visits` for the original transfer study and the [exploratory longitudinal model](PERMANENCE.md). `make eval-recovery` measures actual signatures from enrolled credentials on both datasets. See the [recorded experiment](RECOVERY.md) for failure counts. A fresh randomized projection may change recovery results.
 
 The [Braindecode EEGNet experiment](deep/README.md) has a separate pinned CPU environment. It exports aggregate measurements only. Its higher equal error rate and high false rejection rate kept it out of the experimental signer.
+
+## Repeated verification after one month
+
+Run `make auth-crossday` for a fresh offline verification with a backup restore. Run `make eval-crossday` to compare repeated signatures, wrong-person controls and longer readings with fresh projections. See the [protocol and recorded results](CROSSDAY.md). The [four-position encoder](LONGITUDINAL.md), [joint encoder](JOINT.md), [lab-cap encoder](CAP.md) and [vault profiles](DRIFT.md) have separate development notes. The [replay API](../docs/CROSSDAY_METRICS.md) shows checked-in historical counts only.

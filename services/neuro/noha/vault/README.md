@@ -39,3 +39,5 @@ memory erasure. The BCH implementation has timing side channels. Keep testing
 local and use disposable keys. Never use real funds.
 
 The EEG [experiment](../authentication.py) uses three blocks from one enrollment recording. Each block lasts 20 seconds. These are correlated within-visit observations. It precompiles BCH with an all-zero public test word before verification to keep compiler startup out of the challenge deadline. The [measured recovery study](../../../../ml/RECOVERY.md) includes different-person recoveries. Never treat these bits as independent secrets.
+
+[Cross-day research](../../../../ml/CROSSDAY.md) adds two opt-in profiles. The uncalibrated `drift-v1` profile is only suitable for controlled comparisons with an external matcher. The [day profile](../../../../ml/DRIFT.md#research-matcher-inside-the-helper) checks an authenticated cutoff before BCH decoding, even after ML-KEM restore. Both use correlated evidence and have accepted wrong people. Neither profile is enabled for live or payment signing.

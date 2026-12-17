@@ -51,6 +51,10 @@ subject to the spending cap. Retire the account after any suspected compromise.
 - Implement protected key storage, rollback resistance, persistent throttling
   and a consent and deletion workflow before storing personal data.
 
+## Experimental cross-day credentials
+
+Only use the [drift and day profiles](../ml/DRIFT.md) in isolated offline experiments. A test with the correct device factor and no matcher produced 52 signatures on 675 different-person probes. Even with a cutoff authenticated inside the helper, the joint model signed for other people in [all three runs](../ml/CROSSDAY.md). Shared projection evidence makes matching and decoding correlated. Treat the encrypted helper as sensitive biometric data. This study neither persists device factors nor proves liveness. Keep these profiles out of payment and live approval flows.
+
 ## Checks and reporting
 
 Run `make setup`, `make check` and `make test`. Follow the
