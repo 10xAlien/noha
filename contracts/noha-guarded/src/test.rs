@@ -582,3 +582,5 @@ fn local_wasm_enforces_two_and_three_factor_escalation_and_recovery() {
     assert!(w.pulse(NEURAL, 11));
     assert!(w.spend(&w.recipient, 1, EVERYDAY, NEURAL, 12));
 }
+
+mod lifecycle;

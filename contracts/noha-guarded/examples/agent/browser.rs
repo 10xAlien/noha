@@ -7,8 +7,8 @@ use stellar_accounts::verifiers::webauthn::{WebAuthnSigData, CLIENT_DATA_MAX_LEN
 
 pub(super) struct Assertion {
     pub key: BytesN<65>,
-    nonce: i64,
-    proof: Bytes,
+    pub(super) nonce: i64,
+    pub(super) proof: Bytes,
 }
 
 fn read_exact<const N: usize>(input: &mut impl Read) -> [u8; N] {

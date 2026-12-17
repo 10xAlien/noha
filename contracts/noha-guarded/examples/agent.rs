@@ -2,6 +2,8 @@
 //! No RPC connection, user signing keys, transaction submission or ledger persistence.
 #[path = "agent/browser.rs"]
 mod browser;
+#[path = "agent/wallet.rs"]
+mod wallet;
 
 use ed25519_dalek::{Signer as _, SigningKey};
 use mldsa_verifier::SignatureData;
@@ -215,6 +217,10 @@ fn main() {
         .to_xdr(&e)
     };
     let options: std::vec::Vec<_> = std::env::args().skip(1).collect();
+    if options == ["--wallet"] {
+        wallet::check(&e, expected, data(heartbeat), data(payment), &mut input);
+        return;
+    }
     let browser = if options == ["--passkey"] {
         Some(browser::Assertion::read(&e, &mut input))
     } else {
