@@ -63,3 +63,9 @@ for native and Wasm checks. See the [threat model](THREAT_MODEL.md) for
 residual risks. Report suspected issues privately to the project owner with
 the affected revision and a redacted description. Exclude keys, recordings
 and identifying details.
+
+## Local containment controls
+
+[Guarded V2](../contracts/noha-guarded/README.md) runs in the local host only. Its agent may spend within a fixed budget without a heartbeat. Larger delegated transfers require a fresh heartbeat and neural signature, plus the owner passkey when the everyday allowance is exceeded. A [virtual authenticator](PASSKEY.md) tests the verifier with simulated presence and verification. It supplies no independent evidence of a human decision. Registration remains trusted. A compromised signer can refresh its own heartbeat. A compromised agent can spend its remaining allowance until expiry. The 24-hour recovery delay assumes the owner and guardian keys remain independent and available.
+
+The [storage experiment](LOCAL_VAULT.md) uses private temporary files and a simulated device store. Separate backups of the file and counter, a compromised host, lost administrative keys or an invalid replacement commitment can cause loss of confidentiality or access. The native Keychain adapter remains untested. The [latest model](../ml/PHASE.md) still verified other people. The [sequential proof](../ml/PACED.md) also contains a wrong-person signature on its restored short probe. Keep every cross-day variant isolated from personal identities and network spending.

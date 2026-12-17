@@ -4,6 +4,10 @@ Noha is an experimental Stellar smart account for people who want spending permi
 
 **Testnet only. Unaudited. Never use real funds.** A disposable wallet has accepted a payment authorized using recorded EEG and a simulated blink response. This experiment cannot establish live identity. The matcher accepts some other people's recordings.
 
+![Recorded local replay. Of 16 participants, 15 enrolled, 11 verified a heartbeat and seven authorized a transfer after restore. On separate ledgers the same payment succeeded at 40 and 90 seconds and failed at 91.](docs/proof.gif)
+
+[30-second walkthrough and transcript](docs/PROOF.md#a-fresh-reading-inside-the-window) · [Recorded local results](docs/LOCAL_TRANSACTIONS.md#sequential-replay-and-regression-controls) · [Public testnet transactions](docs/TRANSACTIONS.md)
+
 ## How to run
 
 Use macOS or Linux with Make, Node from [.node-version](.node-version), Corepack and [uv](https://docs.astral.sh/uv/getting-started/installation/). The workspace pins pnpm, Python and dependencies. Allow downloads on the first run.
@@ -27,10 +31,27 @@ The [local monitor](http://127.0.0.1:3000) displays public EEG summaries. Watch 
 | `make eval-visits` | Reproduce the [one-month study](ml/VISITS.md) and [exploratory follow-up](ml/PERMANENCE.md). About 880 MB for first use. |
 | `make eval-recovery` | Test real signature recovery across participants. Random gate projections can change the [recorded results](ml/RECOVERY.md). |
 | `make transactions` | Regenerate the [complete transaction log](docs/TRANSACTIONS.md) offline from the public receipts. |
+| `make verify-archive` | Rebuild 22 wallet transaction hashes, check payer signatures and verify 14 ML-DSA outcomes offline. Public inclusion and fees need RPC. |
 | `make verify-testnet` | Read back historical testnet transactions and check hashes, outcomes and fees. History can expire. |
 | `make smoke-testnet` | Create a fresh disposable wallet with free test XLM. Exercise actual signatures, transfers, invalid authorization, heartbeat expiry and renewal. The vault receives **synthetic embeddings**. No headset is involved. |
 
 Run `make setup` once before individual commands if you skipped the demo. No owner keys are needed. The web page is a temporary integration monitor. The full onboarding and payment interface remains in progress.
+
+## Local account experiments
+
+For these commands, install rustup and run `make setup`. The [local proof guide](docs/PROOF.md) covers the automatic checksum-verified CLI download, the recording cache and browser options. Use `corepack pnpm exec playwright install chromium` or prefix a browser test with `NOHA_BROWSER=chrome`.
+
+| Command | What runs | What is simulated |
+| --- | --- | --- |
+| `make proof-paced` | A verified heartbeat must precede the next recorded EEG probe, ML-KEM restore and an ML-DSA payment. Fork one local ledger at +40, +90 and +91 seconds. | Acquisition time, ledger timestamps, issuer and balances |
+| `make proof-phase` | The [new encoder](ml/PHASE.md), a real [WebAuthn assertion](docs/PASSKEY.md) and ML-DSA jointly authorize a high-value local transfer. Either alone fails. | Public EEG replay and a virtual CTAP2 authenticator with automatic user verification |
+| `make proof-tour` | [Three local Wasm paths](docs/PROOF.md) covering presence expiry, bounded agent spending and two-factor authorization with the earlier joint encoder. | Replayed recordings, a virtual passkey and isolated ledgers |
+| `make controls` | Recheck local decisions and [archived testnet evidence](docs/CONTROLS.md). | Simulated blink cues and contact events |
+| `make eval-phase`, `make eval-paced`, `make eval-consensus` | Reproduce the [full-length](ml/PHASE.md), [short](ml/PACED.md) and [pooled](ml/CONSENSUS.md) studies. | Replay only. No ledger |
+| `make eval-longterm`, `make eval-holdout` | Test the original model on [another site](ml/LONGTERM.md), then the site-adjusted model on [13 reserved participants](ml/HOLDOUT.md). | Four visits on laboratory hardware, with incomplete dates |
+| `make eval-storage` | Reopen [encrypted files](docs/LOCAL_VAULT.md) at two return visits after caching the external study. | The protected device store is in memory. No Keychain access |
+
+Every local account run produces a Markdown call journal in `.cache/proof/`. [Recorded local cases](docs/LOCAL_TRANSACTIONS.md) have no network effect. [Guarded V2](contracts/noha-guarded/README.md) adds merchant restrictions, escalation, passkeys and delayed guardian recovery. It runs only in the local host.
 
 ## On-chain
 
@@ -55,9 +76,11 @@ The [one-month evaluation](ml/VISITS.md) used a different lab, electrode configu
 
 **Cross-day update.** On the same 20-second eyes-open comparisons the [new four-position encoder](ml/LONGITUDINAL.md) reduced equal error to 12.50%. With two recordings at enrollment and paired eyes-open and eyes-closed readings at the return visit, 15 of 16 people enrolled. After discarding enrollment embeddings, the [joint encoder and sealed vault](ml/CROSSDAY.md) verified 49–52 of 75 genuine readings per run. Ten owners passed the final two readings including an ML-KEM restore. **One to three of 1,125 wrong-person comparisons also verified** in each run. These repeated laboratory recordings come from one return date. The experimental profiles remain separate from live and testnet signing.
 
+**New recovery results.** With [spectral shape and phase](ml/PHASE.md), 15 of 16 people enrolled, 56 of 75 genuine readings verified and eight enrolled people verified on all five readings per run. **Two other-person readings also signed in 1,125 comparisons per run.** This exploratory study reused the earlier evaluation cohort. The [short sequential study](ml/PACED.md) verified both steps for just six of 15 enrolled people. The [separate local account run](docs/PROOF.md) completed seven. The [site-adjusted four-visit test](ml/HOLDOUT.md) verified 16 of 26 genuine attempts and zero of 312 other-person attempts. These results do not establish reliable live authentication.
+
 - On-chain presence means a recent authorized heartbeat. A compromised signing key can refresh it. The clock starts when the ledger executes the call.
-- ML-DSA protects the account authorization. The classic fee payer still uses Ed25519. This version has one immutable signer, one supported asset and no passkey or recovery route. Lost keys can strand the balance.
-- The local gate's BCH decoder has timing limitations. Reissuing a gate preserves the account's public commitment. Old credentials and backups may remain usable. The opt-in local stream has been tested with synthetic input only. No personal recording or production keystore is provided.
+- ML-DSA protects the account authorization. The classic fee payer still uses Ed25519. The deployed V1 account has one immutable signer, one supported asset and no passkey or recovery route. Lost keys can strand the balance.
+- The local gate's BCH decoder has timing limitations. Reissuing a gate preserves the account's public commitment. Old credentials and backups may remain usable. The opt-in local stream has been tested with synthetic input only. The local storage prototype has no native Keychain test. No personal recording or production keystore is provided.
 
 See [security](docs/SECURITY.md), [threat model](docs/THREAT_MODEL.md) and [progress](docs/PROGRESS.md).
 
@@ -79,6 +102,6 @@ make contracts
 
 ## Sources and license
 
-Public replay uses Gerwin Schalk's [PhysioNet EEGMMIDB](https://physionet.org/content/eegmmidb/1.0.0/) under ODC-By. See [data attribution](data/README.md). The repository contains shared linear coefficients, aggregate evaluations and checksums. It excludes recordings, personal templates and neural-network weights. The implementation uses MNE, OpenZeppelin Stellar Contracts and the Stellar SDK. [Related projects](docs/research/R3-prior-art.md) include Starseal. [EEG model research](docs/research/R6-eeg-biometrics.md) informed the evaluation.
+Public replay uses Gerwin Schalk's [PhysioNet EEGMMIDB](https://physionet.org/content/eegmmidb/1.0.0/) under ODC-By. See [data attribution](data/README.md). The repository contains shared linear coefficients, aggregate evaluations and checksums. It excludes recordings, personal templates and neural-network weights. The [longitudinal data](data/README.md) include OpenNeuro ds004148 and [ds007176](ml/LONGTERM.md). The implementation uses MNE, Braindecode, OpenZeppelin Stellar Contracts and the Stellar SDK. [Related projects](docs/research/R3-prior-art.md) include Starseal. [EEG model research](docs/research/R6-eeg-biometrics.md) informed the evaluation.
 
 Noha code is licensed under [Apache-2.0](LICENSE).

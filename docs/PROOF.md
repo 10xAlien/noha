@@ -40,6 +40,8 @@ The second reading uses the first 20 seconds of each eye condition from minute 5
 
 In the [recorded sequential run](LOCAL_TRANSACTIONS.md#sequential-replay-and-regression-controls), 15 of 16 enrolled, 11 heartbeats verified and seven transfers completed. Four verified heartbeats received no payment. A [separate all-pairs evaluation](../ml/PACED.md) verified both steps for six owners, with one other-person signature on the short check and no other-person pair completing both steps. These are independent issuances with small samples. The recordings contain two separate eye-condition blocks. Switching conditions, acquisition duration and ledger time are simulated.
 
+The [README animation](proof.gif) visualizes the recorded results over 30 seconds. Recreate it from the Markdown journal with `.venv/bin/python scripts/proof_preview.py`. The [renderer](../scripts/proof_preview.py) checks the heartbeat, denial and balance counts against the saved rows. It uses installed system fonts on macOS or DejaVu Sans and DejaVu Sans Mono on Linux.
+
 ## Where the evidence ends
 
 - Signal collection and ledger execution use separate clocks. The full-length experiments prepare both proofs before running Wasm. Only the sequential experiment gates the second reading on host confirmation. A 120-second recording cannot be collected from scratch inside the 90-second presence window. This is an authorization experiment, with **no real-time cadence or liveness claim**.
