@@ -25,8 +25,9 @@ export default defineConfig({
             ? { NOHA_MUSE: "1", NOHA_TESTNET: "1" }
             : { NOHA_MUSE: "0" },
         gracefulShutdown: { signal: "SIGTERM", timeout: 10000 },
-        url,
-        timeout: 150000,
+        // The launcher checks both the engine and the UI before announcing readiness.
+        wait: { stdout: /Noha · REPLAY · http:\/\/localhost:/ },
+        timeout: 180000,
       }
     : [
         { command: "make mock", url: `${engineUrl}/health` },
