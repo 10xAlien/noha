@@ -4,11 +4,11 @@ This unaudited prototype runs on a local Soroban host. It has no network deploym
 
 ## Authorization
 
-The constructor takes one `GuardedConfig`. The deployer selects a Stellar Asset Contract, merchant, trusted verifier, SHA-256 commitment to a neural public key, distinct Ed25519 agent, owner and guardian public keys, an exclusive `agent_until` Unix timestamp and three positive integer allowances in ascending order (`agent_limit`, `everyday_limit`, `daily_limit`). Verify the configuration and verifier bytecode before assigning value. A Wasm address alone cannot establish provenance. The device factor in this prototype is a raw Ed25519 key. It provides no authenticator attestation or user verification.
+The constructor takes one `GuardedConfig`. The deployer selects a Stellar Asset Contract, merchant, trusted verifier, SHA-256 commitment to a neural public key, distinct Ed25519 agent and guardian keys, an ES256 owner public key, an exclusive `agent_until` Unix timestamp and three positive integer allowances in ascending order (`agent_limit`, `everyday_limit`, `daily_limit`). Verify the configuration and verifier bytecode before assigning value. A Wasm address alone cannot establish provenance.
 
 The contract accepts one context. The caller supplies `Proof` with a `u32` rule and the fields `agent`, `guardian`, `neural`, `owner`. Include every field, encoding absent factors as `Void`. Extra or missing factors fail. Use [address-bound V2 credentials](https://developers.stellar.org/docs/build/guides/transactions/signing-soroban-invocations) and a fresh nonce. The [Soroban host](https://github.com/stellar/rs-soroban-sdk/blob/v30.0.0/soroban-sdk/src/auth.rs) checks nonce reuse and signature expiration. The account receives the host payload and contexts and cannot inspect which credential variant produced them.
 
-All factors bind the [OpenZeppelin digest](../../docs/research/R2-accounts.md#authorization-and-encoding) over the wallet, host payload and one-element rule vector. `auth_digest` exposes the pinned implementation. Agent, owner and guardian sign the 32 raw digest bytes using Ed25519. The neural field contains the XDR bytes of `SignatureData`. The external verifier checks the commitment and the [Protocol 30](../../docs/research/R1-stellar.md) ML-DSA signature under `noha:auth:v1`. This contract cannot verify how a signer obtained its key or establish human liveness.
+All factors bind the [OpenZeppelin digest](../../docs/research/R2-accounts.md#authorization-and-encoding) over the wallet, host payload and one-element rule vector. `auth_digest` exposes the pinned implementation. Agent and guardian sign the 32 raw digest bytes using Ed25519. The owner uses that digest as a WebAuthn challenge. The neural field contains the XDR bytes of `SignatureData`. The external verifier checks the commitment and the [Protocol 30](../../docs/research/R1-stellar.md) ML-DSA signature under `noha:auth:v1`. This contract cannot verify how a signer obtained its key or establish human liveness.
 
 | Rule | Exact operation | Required factors |
 | --- | --- | --- |
@@ -22,6 +22,14 @@ All factors bind the [OpenZeppelin digest](../../docs/research/R2-accounts.md#au
 | 7 | Account `recover(next, revision)` | Owner and guardian after the delay |
 
 Transfers must be `transfer(account, recipient, positive_i128)` on the configured asset. Use ordinary addresses. Both agent paths require the configured merchant and a ledger close time strictly before `agent_until`. Neural transfers require a heartbeat aged 0–90 ledger seconds inclusive. A signed heartbeat can be submitted until its authorization expires, so use short expiration ledgers.
+
+## Owner passkey
+
+Whenever the table requires the owner, [the local WebAuthn policy](src/passkey.rs) requires an ES256 assertion. There is no Ed25519 fallback. `GuardedConfig.owner` is the 65-byte uncompressed SEC1 P-256 public key. The constructor checks its prefix and rejects all-zero coordinates. Actual point validation occurs at signature verification. Confirm the key before use.
+
+Encode `Proof.owner` as opaque bytes containing the canonical XDR of [OpenZeppelin's WebAuthnSigData](https://github.com/OpenZeppelin/stellar-contracts/blob/a3725b841f2209cb686e7597258b71e852c928f1/packages/accounts/src/verifiers/webauthn.rs). Preserve the original client JSON and authenticator bytes. Convert the browser's DER signature to 64-byte big-endian `r || s`, normalizing to low S.
+
+The local profile pins RP ID `localhost` and origin `http://localhost:3000`. It requires a `webauthn.get` ceremony, the unpadded base64url challenge, `crossOrigin: false` and both user presence and verification. Only 37-byte authenticator data without extensions is supported. The parser is deliberately narrow and may reject other browsers' optional JSON members. See the [WebAuthn verification procedure](https://www.w3.org/TR/webauthn-2/#sctn-verifying-assertion). Registration, attestation and tracking the authenticator counter are outside this contract. The Rust tests use an ephemeral software authenticator, so those checks do not establish possession of a hardware device.
 
 ## Shared state and recovery
 

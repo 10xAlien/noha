@@ -40,6 +40,17 @@ fn ephemeral() -> SigningKey {
     SigningKey::from_bytes(&seed)
 }
 
+fn ephemeral_owner(e: &Env) -> BytesN<65> {
+    loop {
+        let mut seed = [0; 32];
+        getrandom::fill(&mut seed).expect("ephemeral key generation failed");
+        if let Ok(key) = p256::ecdsa::SigningKey::from_slice(&seed) {
+            let public = key.verifying_key().to_encoded_point(false);
+            return BytesN::from_array(e, public.as_bytes().try_into().unwrap());
+        }
+    }
+}
+
 struct Host<'a> {
     e: &'a Env,
     wallet: Address,
@@ -66,7 +77,7 @@ impl<'a> Host<'a> {
             token: token.clone(),
             merchant: merchant.clone(),
             agent: public(&agent),
-            owner: public(&ephemeral()),
+            owner: ephemeral_owner(e),
             guardian: public(&ephemeral()),
             agent_until: START + 3600,
             agent_limit: 10,

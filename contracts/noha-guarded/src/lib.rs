@@ -9,6 +9,8 @@ use soroban_sdk::{
 };
 use stellar_accounts::{smart_account::AuthDigestPreimage, verifiers::VerifierClient};
 
+mod passkey;
+
 const DAY: u64 = 86_400;
 const FRESH: u64 = 90;
 const HEARTBEAT: u32 = 0;
@@ -43,7 +45,7 @@ pub struct GuardedConfig {
     pub token: Address,
     pub merchant: Address,
     pub agent: BytesN<32>,
-    pub owner: BytesN<32>,
+    pub owner: BytesN<65>,
     pub guardian: BytesN<32>,
     pub agent_until: u64,
     pub agent_limit: i128,
@@ -57,7 +59,7 @@ pub struct Proof {
     pub rule: u32,
     pub neural: Option<Bytes>,
     pub agent: Option<BytesN<64>>,
-    pub owner: Option<BytesN<64>>,
+    pub owner: Option<Bytes>,
     pub guardian: Option<BytesN<64>>,
 }
 
@@ -90,14 +92,14 @@ fn save(e: &Env, state: &GuardState) {
 impl NohaGuarded {
     pub fn __constructor(e: &Env, config: GuardedConfig) -> Result<(), Error> {
         let zero = BytesN::from_array(e, &[0; 32]);
+        let owner = config.owner.to_array();
         if !matches!(config.token.executable(), Some(Executable::StellarAsset))
             || !matches!(config.verifier.executable(), Some(Executable::Wasm(_)))
             || config.merchant == e.current_contract_address()
-            || config.agent == config.owner
             || config.agent == config.guardian
-            || config.owner == config.guardian
             || config.agent == zero
-            || config.owner == zero
+            || owner[0] != 4
+            || owner[1..].iter().all(|byte| *byte == 0)
             || config.guardian == zero
             || config.commitment == zero
             || config.agent_until <= e.ledger().timestamp()
@@ -336,11 +338,15 @@ fn verify(
     }
     for (key, signature) in [
         (&config.agent, proof.agent),
-        (&config.owner, proof.owner),
         (&config.guardian, proof.guardian),
     ] {
         if let Some(signature) = signature {
             e.crypto().ed25519_verify(key, &digest, &signature);
+        }
+    }
+    if let Some(assertion) = proof.owner {
+        if !passkey::verify(e, &config.owner, &digest, &assertion) {
+            return Err(Error::Factors);
         }
     }
     if let Some(neural) = proof.neural {

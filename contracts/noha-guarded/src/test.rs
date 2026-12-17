@@ -4,6 +4,7 @@ use super::*;
 use ed25519_dalek::{Signer as _, SigningKey as EdKey};
 use ml_dsa::{Keypair, MlDsa44, SigningKey};
 use mldsa_verifier::{MlDsaVerifier, SignatureData};
+use p256::ecdsa::SigningKey as DeviceKey;
 use soroban_sdk::{
     testutils::{Address as _, Ledger},
     token::StellarAssetClient,
@@ -25,6 +26,14 @@ fn seed() -> [u8; 32] {
     bytes
 }
 
+fn device() -> DeviceKey {
+    loop {
+        if let Ok(key) = DeviceKey::from_slice(&seed()) {
+            return key;
+        }
+    }
+}
+
 fn commitment(e: &Env, key: &SigningKey<MlDsa44>) -> BytesN<32> {
     e.crypto()
         .sha256(&Bytes::from_slice(e, &key.verifying_key().encode()))
@@ -44,7 +53,7 @@ struct Wallet<'a> {
     e: &'a Env,
     key: SigningKey<MlDsa44>,
     agent: EdKey,
-    owner: EdKey,
+    owner: DeviceKey,
     guardian: EdKey,
     account: NohaGuardedClient<'a>,
     merchant: Address,
@@ -61,7 +70,7 @@ impl<'a> Wallet<'a> {
         e.ledger().set_timestamp(START);
         let key = SigningKey::from_seed(&seed().into());
         let agent = EdKey::from_bytes(&seed());
-        let owner = EdKey::from_bytes(&seed());
+        let owner = device();
         let guardian = EdKey::from_bytes(&seed());
         let public = |k: &EdKey| BytesN::from_array(e, k.verifying_key().as_bytes());
         let verifier = if wasm {
@@ -79,7 +88,7 @@ impl<'a> Wallet<'a> {
             token: token.clone(),
             merchant: merchant.clone(),
             agent: public(&agent),
-            owner: public(&owner),
+            owner: passkey::public(e, &owner),
             guardian: public(&guardian),
             agent_until: EXPIRES,
             agent_limit: 30,
@@ -134,7 +143,7 @@ impl<'a> Wallet<'a> {
             rule,
             neural,
             agent: (roles & BOT != 0).then(|| sign(&self.agent)),
-            owner: (roles & DEVICE != 0).then(|| sign(&self.owner)),
+            owner: (roles & DEVICE != 0).then(|| passkey::sign(e, &self.owner, &digest)),
             guardian: (roles & GUARDIAN != 0).then(|| sign(&self.guardian)),
         }
     }
@@ -292,6 +301,47 @@ fn direct_and_agent_transfers_share_high_value_and_daily_limits() {
     assert!(!w.spend(&w.merchant, 1, ESCALATE, BOT | NEURAL | DEVICE, 14));
     assert_eq!(w.account.state().spent, 200);
     assert_eq!(w.asset.balance(&w.account.address), 300);
+}
+
+#[test]
+fn wrong_passkey_and_raw_ed25519_cannot_replace_owner_assertion() {
+    let e = Env::default();
+    let mut w = Wallet::new(&e);
+    assert!(w.pulse(NEURAL, 1));
+    let payload = BytesN::from_array(&e, &[7; 32]);
+    let context = Context::Contract(ContractContext {
+        contract: w.asset.address.clone(),
+        fn_name: symbol_short!("transfer"),
+        args: (&w.account.address, &w.recipient, 150i128).into_val(&e),
+    });
+    let mut proof = w.proof(HIGH, NEURAL | DEVICE, payload.clone());
+    let digest = AuthDigestPreimage {
+        account: w.account.address.clone(),
+        signature_payload: payload.clone(),
+        context_rule_ids: vec![&e, HIGH],
+    }
+    .digest(&e);
+    // Even a valid guardian signature on this digest cannot replace WebAuthn.
+    let ed = w.guardian.sign(&digest.to_array());
+    proof.owner = Some(Bytes::from_array(&e, &ed.to_bytes()));
+    assert_eq!(
+        e.try_invoke_contract_check_auth::<Error>(
+            &w.account.address,
+            &payload,
+            proof.into_val(&e),
+            &vec![&e, context],
+        ),
+        Err(Ok(Error::Factors))
+    );
+    let enrolled = core::mem::replace(&mut w.owner, device());
+    assert!(!w.spend(&w.recipient, 150, HIGH, NEURAL | DEVICE, 2));
+    assert!(!w.spend(&w.merchant, 150, ESCALATE, NEURAL | DEVICE | BOT, 3));
+    let candidate = BytesN::from_array(&e, &[8; 32]);
+    assert!(!w.admin(PROPOSE, &candidate, 0, BOTH, 4));
+    assert_eq!(w.account.state().pending, None);
+    assert_eq!(w.account.state().spent, 0);
+    w.owner = enrolled;
+    assert!(w.spend(&w.recipient, 150, HIGH, NEURAL | DEVICE, 5));
 }
 
 #[test]
