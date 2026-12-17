@@ -74,6 +74,12 @@ def test_additional_recordings_are_disjoint():
     pooled = {
         visits.stem(s, 3, closed=c) + "eeg.eeg.m2" for s in range(33, 45) for c in (True, False)
     }
+    enrollment = {
+        visits._prefix(s, session, closed_flag) + "eeg.eeg.m2"
+        for s in range(33, 61)
+        for session in (1, 2)
+        for closed_flag in (False, True)
+    } | {name for name in repeated if name.endswith("channels.tsv")}
     signals = []
     for manifest, names in (
         (visits.MANIFEST, None),
@@ -81,15 +87,16 @@ def test_additional_recordings_are_disjoint():
         (visits.REPEATS, repeated),
         (visits.RETURN, last),
         (visits.POOLED, pooled),
+        (visits.ENROLLMENT, enrollment),
     ):
         entries = [line.split() for line in manifest.read_text().splitlines()]
         if names:
             assert sorted(name for _, name in entries) == sorted(names)
         assert all(len(bytes.fromhex(d)) == 32 for d, _ in entries)
         signals.extend(d for d, name in entries if "eeg.eeg" in name)
-    assert len(signals) == len(set(signals)) == 448
+    assert len(signals) == len(set(signals)) == 560
     assert [visits.CAP_CHANNELS.index(c) for c in visits.CHANNELS] == [2, 34, 21, 52]
-    for invalid in ((32, 2, 1), (44, 3, 3), (45, 3, 1), (45, 2, 2), (45, 3, 6)):
+    for invalid in ((32, 2, 1), (44, 3, 3), (45, 3, 1), (45, 2, 3), (45, 3, 6)):
         with pytest.raises(ValueError):
             visits.repeat(*invalid)
 

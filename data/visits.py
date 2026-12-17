@@ -17,6 +17,7 @@ MANIFEST = Path(__file__).with_suffix(".sha256")
 CLOSED_MANIFEST = Path(__file__).with_name("visits_closed.sha256")
 REPEATS = Path(__file__).with_name("visits_repeat.sha256")
 POOLED = Path(__file__).with_name("visits_pooled.sha256")
+ENROLLMENT = Path(__file__).with_name("visits_enrollment.sha256")
 RETURN = Path(__file__).with_name("visits_return.sha256")
 CHANNELS = ("AF7", "AF8", "TP9", "TP10")
 CAP_CHANNELS = (
@@ -143,7 +144,11 @@ def load(
 def repeat(
     subject: int, session: int, minute: int, *, full: bool = False, closed: bool = False
 ) -> NDArray[np.float64]:
-    """Expose session 2 only for enrollment and later minutes of session 3 by split."""
+    """Expose day-one enrollment and later minutes of session 3 by split."""
+    if subject in range(33, 61) and session in (1, 2) and minute == 2:
+        return _minute(
+            _prefix(subject, session, closed), minute, full, closed, extra=ENROLLMENT
+        )
     if not 33 <= subject <= 60 or not (
         (session == 2 and minute == 1)
         or (session == 3 and minute == 2)
