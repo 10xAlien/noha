@@ -70,3 +70,54 @@ def test_pinned_extraction_copies_only_the_named_binary(tmp_path):
     assert output.read_bytes() == b"abc"
     assert output.stat().st_mode & 0o777 == 0o700
     assert not (tmp_path / "other").exists()
+
+
+def test_phase_path_uses_frozen_cutoff(monkeypatch):
+    model = object()
+    monkeypatch.setattr(boundary.spectral, "train", lambda: model)
+
+    def enroll(selected, cutoff, runs):
+        assert selected is model and cutoff == 0.8375191198884061 and runs == 1
+        return [[None] * 16]
+
+    seen = []
+
+    def capture(selected, person, visit, minute):
+        assert selected is model and visit == 3 and minute in {4, 5}
+        seen.append((person, minute))
+
+    monkeypatch.setattr(boundary.sealed, "issue", enroll)
+    monkeypatch.setattr(boundary.crossday, "capture", capture)
+    options = {"guarded": True, "passkey": True, "use_phase": True}
+    stats, frames = boundary.frames(synthetic=False, **options)
+    assert seen == [(i, m) for i in range(45, 61) for m in (4, 5)]
+    assert not frames and stats == boundary.Results(16, 0, 0, 0, 0)
+    with pytest.raises(ValueError):
+        boundary.frames(synthetic=True, **options)
+
+
+def test_passkey_account_log_needs_complete_host_receipt(monkeypatch, tmp_path):
+    (tmp_path / "agent").touch()
+    for key in ("BIN", "ROOT", "JOURNAL"):
+        monkeypatch.setattr(boundary, key, tmp_path)
+    monkeypatch.setattr(
+        boundary, "frames", lambda **kw: (boundary.Results(1, 1, 1, 1, 1), [b"test"])
+    )
+    monkeypatch.setattr(boundary.browser_proof, "attach", lambda frames: [frames[0] + b"proof"])
+    receipt = CompletedProcess([], 0, ("\n".join(boundary.PASSKEY) + "\n").encode(), b"")
+    host = Mock(return_value=receipt)
+    monkeypatch.setattr(boundary.subprocess, "run", host)
+    path = boundary.run(synthetic=True, guarded=False, passkey=True)
+    assert host.call_args.args[0] == [tmp_path / "agent", "--passkey"]
+    assert host.call_args.kwargs["input"] == b"testproof"
+    recorded = path.read_text()
+    assert (
+        recorded.count("| 1 | ") == 6
+        and "Duplicate transfer" in recorded
+        and "testproof" not in recorded
+    )
+    receipt.stdout = b"verified\n"
+    with pytest.raises(RuntimeError):
+        boundary.run(synthetic=True, guarded=False, passkey=True)
+    (rejected,) = set(tmp_path.glob("*.md")) - {path}
+    assert "unverified" in rejected.read_text() and "Accepted" not in rejected.read_text()

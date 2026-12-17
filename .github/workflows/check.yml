@@ -30,3 +30,8 @@ jobs:
           make contracts STELLAR="$RUNNER_TEMP/stellar"
       - name: Verify presence at both sides of the ledger time boundary
         run: make proof-control STELLAR="$RUNNER_TEMP/stellar"
+      - name: Verify a browser WebAuthn assertion and ML-DSA in Wasm
+        run: .venv/bin/python -m scripts.boundary --synthetic --passkey
+        env:
+          PYTHONPATH: services/neuro:.
+          NUMBA_NUM_THREADS: 1

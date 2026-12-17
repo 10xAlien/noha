@@ -1,5 +1,8 @@
-//! Local Wasm proof. Standard input carries only a commitment, public key and two signatures.
+//! Local Wasm proof. Input carries public proof bytes including an optional owner assertion.
 //! No RPC connection, user signing keys, transaction submission or ledger persistence.
+#[path = "agent/browser.rs"]
+mod browser;
+
 use ed25519_dalek::{Signer as _, SigningKey};
 use mldsa_verifier::SignatureData;
 use noha_guarded::{GuardedConfig, NohaGuardedClient, Proof};
@@ -60,7 +63,7 @@ struct Host<'a> {
 }
 
 impl<'a> Host<'a> {
-    fn new(e: &'a Env, commitment: BytesN<32>) -> Self {
+    fn new(e: &'a Env, commitment: BytesN<32>, owner: BytesN<65>) -> Self {
         e.ledger().set_sequence_number(1000);
         e.ledger().set_timestamp(START);
         e.ledger()
@@ -77,12 +80,13 @@ impl<'a> Host<'a> {
             token: token.clone(),
             merchant: merchant.clone(),
             agent: public(&agent),
-            owner: ephemeral_owner(e),
+            owner,
             guardian: public(&ephemeral()),
             agent_until: START + 3600,
             agent_limit: 10,
             everyday_limit: 100,
-            daily_limit: 200,
+            // A repeated 150-unit payment must still fit the cap to isolate nonce use.
+            daily_limit: 300,
         };
         let wallet = e.register_at(&id(e, 4), wasm("noha_guarded.wasm").as_slice(), (config,));
         let token = StellarAssetClient::new(e, &token);
@@ -104,6 +108,17 @@ impl<'a> Host<'a> {
         nonce: i64,
         purchase: Option<(&Address, i128)>,
         neural: Option<Bytes>,
+    ) -> xdr::SorobanAuthorizationEntry {
+        self.signed_entry(rule, nonce, purchase, neural, None)
+    }
+
+    fn signed_entry(
+        &self,
+        rule: u32,
+        nonce: i64,
+        purchase: Option<(&Address, i128)>,
+        neural: Option<Bytes>,
+        owner: Option<Bytes>,
     ) -> xdr::SorobanAuthorizationEntry {
         let e = self.e;
         let (target, name, args): (&Address, &str, Vec<Val>) = match purchase {
@@ -127,7 +142,7 @@ impl<'a> Host<'a> {
             }),
             sub_invocations: Default::default(),
         };
-        let agent = purchase.map(|_| {
+        let agent = purchase.filter(|_| matches!(rule, 3 | 4)).map(|_| {
             let preimage = xdr::HashIdPreimage::SorobanAuthorizationWithAddress(
                 xdr::HashIdPreimageSorobanAuthorizationWithAddress {
                     network_id: xdr::Hash(e.ledger().get().network_id),
@@ -150,7 +165,7 @@ impl<'a> Host<'a> {
             rule,
             agent,
             neural,
-            owner: None,
+            owner,
             guardian: None,
         }
         .into_val(e);
@@ -166,10 +181,15 @@ impl<'a> Host<'a> {
     }
 
     fn pay(&self, to: &Address, amount: i128, auth: &xdr::SorobanAuthorizationEntry) -> bool {
-        self.token
+        match self
+            .token
             .set_auths(std::slice::from_ref(auth))
             .try_transfer(&self.wallet, to, &amount)
-            .is_ok()
+        {
+            Ok(Ok(())) => true,
+            Ok(Err(_)) => panic!("unexpected transfer result"),
+            Err(_) => false,
+        }
     }
 }
 
@@ -177,7 +197,7 @@ fn main() {
     let mut raw = [0u8; 32 + PUBLIC + 2 * SIG];
     let mut input = std::io::stdin().lock();
     input.read_exact(&mut raw).expect("incomplete public proof");
-    assert_eq!(input.read(&mut [0]).unwrap(), 0);
+
     let (commitment, rest) = raw.split_at(32);
     let (public, signatures) = rest.split_at(PUBLIC);
     let (heartbeat, payment) = signatures.split_at(SIG);
@@ -194,12 +214,28 @@ fn main() {
         }
         .to_xdr(&e)
     };
-    let host = Host::new(&e, expected);
+    let options: std::vec::Vec<_> = std::env::args().skip(1).collect();
+    let browser = if options == ["--passkey"] {
+        Some(browser::Assertion::read(&e, &mut input))
+    } else {
+        assert!(options.is_empty(), "Unexpected mode");
+        None
+    };
+    assert_eq!(input.read(&mut [0]).unwrap(), 0);
+    let owner = browser
+        .as_ref()
+        .map(|a| a.key.clone())
+        .unwrap_or_else(|| ephemeral_owner(&e));
+    let host = Host::new(&e, expected, owner);
     let account = NohaGuardedClient::new(&e, &host.wallet);
     let merchant = &host.merchant;
     assert_eq!(host.token.balance(&host.wallet), 500);
     assert_eq!(host.token.balance(merchant), 0);
     println!("fund 500");
+    if let Some(assertion) = browser {
+        assertion.check(&host, data(heartbeat), data(payment));
+        return;
+    }
     let ordinary = host.entry(3, 91, Some((merchant, 5)), None);
     assert!(host.pay(merchant, 5, &ordinary));
     assert_eq!(host.token.balance(&host.wallet), 495);
@@ -219,7 +255,7 @@ fn main() {
     println!("over_budget denied");
 
     let pulse = host.entry(0, 101, None, Some(data(heartbeat)));
-    assert!(account.set_auths(&[pulse]).try_heartbeat().is_ok());
+    account.set_auths(&[pulse]).heartbeat();
     assert_eq!(account.state().heartbeat, Some(START));
     println!("heartbeat verified");
 

@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | proof | proof-agent | proof-control | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-control | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -140,7 +140,30 @@ eval-crossday:
 	$(PY)/python -m ml.eval.sealed --compare
 	$(PY)/python -m ml.eval.pooled
 
-.PHONY: proof-build proof proof-control proof-agent
+.PHONY: controls eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof-tour
+controls: auth-data
+	$(PY)/python -m services.attacks
+
+eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-control: export OPENBLAS_NUM_THREADS := 1
+eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-control: export VECLIB_MAXIMUM_THREADS := 1
+eval-longterm:
+	$(PY)/python -m ml.eval.longterm
+
+eval-holdout:
+	$(PY)/python -m ml.eval.holdout
+
+eval-storage:
+	$(PY)/python -m ml.eval.storage
+
+eval-consensus:
+	$(PY)/python -m ml.eval.consensus
+
+eval-phase:
+	$(PY)/python -m ml.eval.phase
+
+proof-tour: controls proof proof-agent proof-passkey
+
+.PHONY: proof-build proof proof-control proof-agent proof-passkey proof-phase
 proof-build:
 	$(PY)/python scripts/proof_build.py
 	cd contracts && cargo build --locked -p noha-account -p noha-guarded --examples
@@ -150,6 +173,12 @@ proof: proof-build
 
 proof-agent: proof-build
 	$(PY)/python -m scripts.boundary --agent
+
+proof-passkey: proof-build
+	$(PY)/python -m scripts.boundary --passkey
+
+proof-phase: proof-build
+	$(PY)/python -m scripts.boundary --passkey --phase
 
 proof-control: proof-build
 	$(PY)/python -m scripts.boundary --synthetic

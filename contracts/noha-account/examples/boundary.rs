@@ -121,11 +121,13 @@ fn branch(e: &Env, age: u64, payment: &xdr::SorobanAuthorizationEntry) {
     assert_eq!(token.balance(&wallet), 500);
     assert_eq!(token.balance(&receiver), 0);
     assert_eq!(budget.spent(&wallet, &1), 0);
-    let send = || {
-        token
-            .set_auths(std::slice::from_ref(payment))
-            .try_transfer(&wallet, &receiver, &10)
-            .is_ok()
+    let send = || match token
+        .set_auths(std::slice::from_ref(payment))
+        .try_transfer(&wallet, &receiver, &10)
+    {
+        Ok(Ok(())) => true,
+        Ok(Err(_)) => panic!("unexpected transfer result"),
+        Err(_) => false,
     };
     let paid = send();
     assert_eq!(paid, age == 90);

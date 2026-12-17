@@ -4,7 +4,7 @@ import argparse
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from secrets import token_bytes
+from secrets import randbelow, token_bytes
 
 import numpy as np
 from noha.boundary import authorize, public_frame
@@ -13,9 +13,11 @@ from noha.vault.drift import DayProfile
 from noha.vault.gate import Credential, UnlockError
 from noha.vault.signing import Signature
 
-from ml.eval import crossday, sealed
+from ml.eval import crossday, phase, sealed
 from ml.eval.visits import HELD_OUT
 from ml.train import joint
+from ml.train import phase as spectral
+from scripts import browser_proof
 
 ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "contracts/target/debug/examples"
@@ -36,13 +38,29 @@ AGENT = [
 ]
 
 
+PASSKEY = [
+    "fund 500",
+    "heartbeat verified",
+    "single_factor denied",
+    "passkey 150 350",
+    "replay denied",
+    "verified",
+]
+
+
 def _sign(
-    local: sealed.Local, probe: Matrix | None, rule: int, guarded: bool
+    local: sealed.Local,
+    probe: Matrix | None,
+    rule: int,
+    guarded: bool,
+    nonce: int | None = None,
 ) -> Signature | None:
     if probe is None:
         return None
     try:
-        return authorize(local.reopen(), local.device, probe, rule, guarded=guarded)
+        return authorize(
+            local.reopen(), local.device, probe, rule, guarded=guarded, owner_nonce=nonce
+        )
     except UnlockError:
         return None
 
@@ -66,14 +84,18 @@ def _control() -> tuple[list[sealed.Local | None], list[tuple[Matrix, Matrix]]]:
     return [local], [(sessions[2], sessions[3])]
 
 
-def frames(*, synthetic: bool, guarded: bool) -> tuple[Results, list[bytes]]:
+def frames(
+    *, synthetic: bool, guarded: bool, passkey: bool = False, use_phase: bool = False
+) -> tuple[Results, list[bytes]]:
     roster: list[sealed.Local | None]
     probes: list[tuple[Matrix | None, Matrix | None]]
     if synthetic:
+        if use_phase:
+            raise ValueError("The phase encoder requires public recordings")
         roster, probes = _control()
     else:
-        model = joint.train()
-        (roster,) = sealed.issue(model, sealed.DEMO_CUTOFF, 1)
+        model = spectral.train() if use_phase else joint.train()
+        (roster,) = sealed.issue(model, phase.CUTOFF if use_phase else sealed.DEMO_CUTOFF, 1)
         probes = [
             (crossday.capture(model, i, 3, 4), crossday.capture(model, i, 3, 5))
             for i in HELD_OUT
@@ -85,24 +107,33 @@ def frames(*, synthetic: bool, guarded: bool) -> tuple[Results, list[bytes]]:
             continue
         enrolled += 1
         pulse = _sign(local, first, 0, guarded)
-        payment = _sign(local.restore(), second, 4 if guarded else 1, guarded)
+        nonce = randbelow(2**63 - 103) + 103 if passkey else None
+        rule = 2 if passkey else (4 if guarded else 1)
+        payment = _sign(local.restore(), second, rule, guarded, nonce)
         beats += int(pulse is not None)
         restored += int(payment is not None)
         if pulse is not None and payment is not None:
-            ready.append(public_frame(local.commitment, pulse, payment))
+            frame = public_frame(local.commitment, pulse, payment)
+            ready.append(frame + nonce.to_bytes(8, "big") if nonce is not None else frame)
     return Results(len(roster), enrolled, beats, restored, len(ready)), ready
 
 
-def run_host(frame: bytes, *, guarded: bool) -> None:
+def run_host(frame: bytes, *, guarded: bool, passkey: bool = False) -> None:
     """Abort on any failed assertion or unrecognized response. Never copy host errors to a journal."""
     host = BIN / ("agent" if guarded else "boundary")
-    expected = AGENT if guarded else BOUNDARY
-    run = subprocess.run([host], input=frame, capture_output=True, timeout=45, check=False)
+    expected = PASSKEY if passkey else (AGENT if guarded else BOUNDARY)
+    run = subprocess.run(
+        [host, "--passkey"] if passkey else [host],
+        input=frame,
+        capture_output=True,
+        timeout=45,
+        check=False,
+    )
     if run.returncode != 0 or run.stdout.decode().splitlines() != expected:
         raise RuntimeError("Local Wasm account proof failed")
 
 
-def log_entry(number: int, *, guarded: bool) -> str:
+def log_entry(number: int, *, guarded: bool, passkey: bool = False) -> str:
     """All entries below are verified locally. No biometric or key identifiers."""
     calls = (
         (
@@ -127,6 +158,15 @@ def log_entry(number: int, *, guarded: bool) -> str:
             ("91 s", "Report expiry", "True", 500, 0),
         )
     )
+    if passkey:
+        calls = (
+            ("Setup", "Mock issuer funds 500", "Funded", 500, 0),
+            ("Neural", "Heartbeat", "Accepted", 500, 0),
+            ("Neural", "Missing passkey, 150", "Rejected", 500, 0),
+            ("WebAuthn", "Missing neural proof, 150", "Rejected", 500, 0),
+            ("Joint", "Neural + virtual passkey, 150", "Accepted", 350, 150),
+            ("Joint", "Duplicate transfer", "Rejected", 350, 150),
+        )
     return (
         "\n".join(
             f"| {number} | {where} | {action} | {outcome} | {wallet} | {merchant} |"
@@ -136,8 +176,12 @@ def log_entry(number: int, *, guarded: bool) -> str:
     )
 
 
-def run(*, synthetic: bool, guarded: bool) -> Path:
+def run(
+    *, synthetic: bool, guarded: bool, passkey: bool = False, use_phase: bool = False
+) -> Path:
     source = "Synthetic control" if synthetic else "Public EEG replay · OpenNeuro ds004148"
+    if not synthetic:
+        source += " · spectral shape and phase" if use_phase else " · joint encoder"
     print(
         f"{source} · local Soroban Wasm · simulated clock · no network transaction", flush=True
     )
@@ -147,16 +191,25 @@ def run(*, synthetic: bool, guarded: bool) -> Path:
         if guarded
         else "Each case forks one post-heartbeat ledger. Only the timestamp changes. "
     )
+    if passkey:
+        guarded = True
+        title = "High-value authorization"
+        detail = "Chromium supplies a disposable virtual CTAP2 authenticator. The 300-unit cap allows two 150-unit payments. "
+        print(detail.strip(), flush=True)
     if not (BIN / ("agent" if guarded else "boundary")).is_file():
         raise RuntimeError("Run make proof-build first")
-    stats, requests = frames(synthetic=synthetic, guarded=guarded)
+    stats, requests = frames(
+        synthetic=synthetic, guarded=guarded, passkey=passkey, use_phase=use_phase
+    )
     print(
         f"Enrolled {stats.enrolled}/{stats.scheduled}. Heartbeat proofs {stats.heartbeat}. Restored payment proofs {stats.restored}."
     )
     print(
-        f"Both proofs verified for {stats.completed}/{stats.enrolled} enrolled credentials.",
+        f"Both neural signatures verified for {stats.completed}/{stats.enrolled} enrolled credentials.",
         flush=True,
     )
+    if passkey and requests:
+        requests = browser_proof.attach(requests)
     JOURNAL.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = JOURNAL / (token_bytes(12).hex() + ".md")
     with path.open("x") as log:
@@ -173,16 +226,20 @@ def run(*, synthetic: bool, guarded: bool) -> Path:
         )
         for i, frame in enumerate(requests, 1):
             try:
-                run_host(frame, guarded=guarded)
+                run_host(frame, guarded=guarded, passkey=passkey)
             except (OSError, RuntimeError, subprocess.SubprocessError):
                 log.write(f"\nLocal case {i} aborted. Its outcomes are unverified.\n")
                 raise
-            log.write(log_entry(i, guarded=guarded))
+            log.write(log_entry(i, guarded=guarded, passkey=passkey))
             log.flush()
     if not requests:
         raise RuntimeError("No credential completed both proofs. No local transfers run.")
-    print(f"Verified {len(requests)} local account cases.")
-    if guarded:
+    print(f"Local account cases verified: {len(requests)}.")
+    if passkey:
+        print(
+            "  Neural alone and passkey alone denied. Together paid 150. Duplicate denied. Balance 350."
+        )
+    elif guarded:
         print(
             "  Agent paid 5. Unlisted merchant, over-budget and missing-factor requests failed."
         )
@@ -192,7 +249,7 @@ def run(*, synthetic: bool, guarded: bool) -> Path:
     else:
         print("  +90 s   Paid 10. Balance 490. Reusing the nonce failed.")
         print(
-            "  +91 s   Identical authorization expired. Balance 500. Recipient and allowance unchanged."
+            "  +91 s   Same signed payment denied after heartbeat expiry. Balance 500. Recipient and allowance unchanged."
         )
     if not synthetic:
         print("Research replay only. No liveness challenge. Wrong-person unlocks are possible.")
@@ -202,11 +259,23 @@ def run(*, synthetic: bool, guarded: bool) -> Path:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--synthetic", action="store_true", help="Run the synthetic CI control")
-    parser.add_argument(
+    signal = parser.add_mutually_exclusive_group()
+    signal.add_argument("--synthetic", action="store_true", help="Run the synthetic CI control")
+    signal.add_argument(
+        "--phase", action="store_true", help="Use the frozen spectral shape and phase encoder"
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--passkey",
+        action="store_true",
+        help="Require both EEG and a virtual WebAuthn authenticator",
+    )
+    mode.add_argument(
         "--agent",
         action="store_true",
         help="Exercise delegated merchant purchases and escalation",
     )
     args = parser.parse_args()
-    run(synthetic=args.synthetic, guarded=args.agent)
+    run(
+        synthetic=args.synthetic, guarded=args.agent, passkey=args.passkey, use_phase=args.phase
+    )
