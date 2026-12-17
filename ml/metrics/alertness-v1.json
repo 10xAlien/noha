@@ -1,0 +1,183 @@
+{
+  "manifest_sha256": "a5b912b1c964bff2afd25fcf224372d38cef23db9af623102f8cd7e5e7a93ad3",
+  "model_sha256": "3591be7b27b13a31e26b8e4c36144867e234d2d678e407619543f5c60be23d5f",
+  "true_rows": [
+    "awake",
+    "drowsy",
+    "asleep"
+  ],
+  "predicted_columns": [
+    "awake",
+    "drowsy",
+    "asleep",
+    "unknown"
+  ],
+  "train": {
+    "gate_wake_accepted": 16973,
+    "gate_nonwake_accepted": 0,
+    "gate_subjects_with_wake_accepted": 16,
+    "subjects": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "confusion": [
+      [
+        20351,
+        494,
+        173,
+        9290
+      ],
+      [
+        0,
+        1308,
+        16,
+        81
+      ],
+      [
+        0,
+        821,
+        10613,
+        743
+      ]
+    ],
+    "wake_accepted": 20351,
+    "wake_total": 30308,
+    "nonwake_accepted": 0,
+    "nonwake_total": 13582,
+    "subjects_with_wake_accepted": 16
+  },
+  "calibration": {
+    "gate_wake_accepted": 6804,
+    "gate_nonwake_accepted": 0,
+    "gate_subjects_with_wake_accepted": 8,
+    "subjects": [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "confusion": [
+      [
+        8644,
+        479,
+        249,
+        5486
+      ],
+      [
+        0,
+        158,
+        114,
+        68
+      ],
+      [
+        0,
+        523,
+        5664,
+        363
+      ]
+    ],
+    "wake_accepted": 8644,
+    "wake_total": 14858,
+    "nonwake_accepted": 0,
+    "nonwake_total": 6890,
+    "subjects_with_wake_accepted": 8
+  },
+  "evaluation": {
+    "gate_wake_accepted": 8047,
+    "gate_nonwake_accepted": 0,
+    "gate_subjects_with_wake_accepted": 8,
+    "subjects": [
+      24,
+      25,
+      30,
+      31,
+      32,
+      40,
+      41,
+      42
+    ],
+    "confusion": [
+      [
+        9909,
+        318,
+        227,
+        4948
+      ],
+      [
+        0,
+        396,
+        367,
+        158
+      ],
+      [
+        1,
+        849,
+        3909,
+        503
+      ]
+    ],
+    "wake_accepted": 9909,
+    "wake_total": 15402,
+    "nonwake_accepted": 1,
+    "nonwake_total": 6183,
+    "subjects_with_wake_accepted": 8
+  },
+  "confirmation": {
+    "gate_wake_accepted": 6973,
+    "gate_nonwake_accepted": 0,
+    "gate_subjects_with_wake_accepted": 8,
+    "subjects": [
+      43,
+      44,
+      50,
+      51,
+      53,
+      60,
+      61,
+      62
+    ],
+    "confusion": [
+      [
+        8519,
+        663,
+        242,
+        5258
+      ],
+      [
+        2,
+        556,
+        528,
+        320
+      ],
+      [
+        0,
+        1176,
+        3559,
+        570
+      ]
+    ],
+    "wake_accepted": 8519,
+    "wake_total": 14682,
+    "nonwake_accepted": 2,
+    "nonwake_total": 6711,
+    "subjects_with_wake_accepted": 8
+  }
+}

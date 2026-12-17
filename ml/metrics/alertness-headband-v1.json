@@ -1,0 +1,156 @@
+{
+  "manifest_sha256": "3cd38250f7181768b4481a6ff3a3510f5cdd91db68183e49b267d9c5f2b17091",
+  "model_sha256": "cc9357d5c7aa4baaff46c5eeac94b0be280ce81dde6c75651a81f5e9173e2d65",
+  "true_rows": [
+    "awake",
+    "drowsy",
+    "asleep"
+  ],
+  "predicted_columns": [
+    "awake",
+    "drowsy",
+    "asleep",
+    "unknown"
+  ],
+  "train": {
+    "gate_wake_accepted": 193,
+    "gate_nonwake_accepted": 0,
+    "gate_subjects_with_wake_accepted": 8,
+    "subjects": [
+      1,
+      5,
+      7,
+      9,
+      10,
+      12,
+      15,
+      16,
+      19
+    ],
+    "confusion": [
+      [
+        409,
+        1,
+        1,
+        991
+      ],
+      [
+        0,
+        318,
+        0,
+        76
+      ],
+      [
+        1,
+        69,
+        5662,
+        1508
+      ]
+    ],
+    "wake_accepted": 409,
+    "wake_total": 1402,
+    "nonwake_accepted": 1,
+    "nonwake_total": 7634,
+    "subjects_with_wake_accepted": 9,
+    "quality_refused": 1646
+  },
+  "calibration": {
+    "gate_wake_accepted": 62,
+    "gate_nonwake_accepted": 0,
+    "gate_subjects_with_wake_accepted": 9,
+    "subjects": [
+      3,
+      4,
+      6,
+      8,
+      27,
+      28,
+      29,
+      109,
+      115,
+      120,
+      127,
+      128
+    ],
+    "confusion": [
+      [
+        147,
+        72,
+        398,
+        783
+      ],
+      [
+        6,
+        38,
+        282,
+        184
+      ],
+      [
+        6,
+        110,
+        6597,
+        1906
+      ]
+    ],
+    "wake_accepted": 147,
+    "wake_total": 1400,
+    "nonwake_accepted": 12,
+    "nonwake_total": 9129,
+    "subjects_with_wake_accepted": 11,
+    "quality_refused": 2100
+  },
+  "evaluation": {
+    "gate_wake_accepted": 129,
+    "gate_nonwake_accepted": 3,
+    "gate_subjects_with_wake_accepted": 8,
+    "subjects": [
+      30,
+      31,
+      32,
+      33,
+      34,
+      37,
+      38,
+      39
+    ],
+    "confusion": [
+      [
+        297,
+        115,
+        97,
+        952
+      ],
+      [
+        3,
+        39,
+        98,
+        122
+      ],
+      [
+        9,
+        155,
+        3889,
+        1142
+      ]
+    ],
+    "wake_accepted": 297,
+    "wake_total": 1461,
+    "nonwake_accepted": 12,
+    "nonwake_total": 5457,
+    "subjects_with_wake_accepted": 8,
+    "quality_refused": 937
+  },
+  "sustained": {
+    "accepted_start_by_end": [
+      [
+        36,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "wake_to_wake_people": 5
+  }
+}
