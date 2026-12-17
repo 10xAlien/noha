@@ -1,0 +1,670 @@
+{
+  "mode": "replay",
+  "scope": "Exploratory paired comparison on reused participants. No live signing or ledger.",
+  "dataset": "OpenNeuro ds004148",
+  "training_subjects": 32,
+  "calibration_subjects": 12,
+  "evaluation_subjects": 16,
+  "model": "JointEncoder",
+  "channels": [
+    "AF7",
+    "AF8",
+    "TP9",
+    "TP10"
+  ],
+  "conditions": [
+    "eyes open",
+    "eyes closed"
+  ],
+  "seconds_per_block_per_condition": 20,
+  "minimum_clean_epochs_per_block": 4,
+  "minimum_clean_epochs_per_consensus": 10,
+  "single_block": 1,
+  "consensus_blocks": [
+    1,
+    2,
+    3
+  ],
+  "minimum_usable_blocks": 2,
+  "enrollment_sessions": [
+    1,
+    2
+  ],
+  "return_session": 3,
+  "calibration_minutes": [
+    1,
+    2
+  ],
+  "evaluation_minutes": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "restore_before_minute": 5,
+  "target_calibration_far": 0.01,
+  "calibration": {
+    "cutoff": 1.154985430450035,
+    "draws": 5,
+    "eligible_owners": 12,
+    "single": {
+      "candidate": 0.9677355848395007,
+      "comparisons": 1045,
+      "accepted_at_common_cutoff": 0
+    },
+    "consensus": {
+      "candidate": 1.154985430450035,
+      "comparisons": 1155,
+      "accepted_at_common_cutoff": 11
+    }
+  },
+  "runs": [
+    {
+      "enrolled": 14,
+      "enrollment_unusable": 2,
+      "enrollment_gate_failures": 0,
+      "genuine": {
+        "attempts": 70,
+        "single_unusable": 8,
+        "consensus_unusable": 2,
+        "single_only": 1,
+        "consensus_only": 17,
+        "both": 32,
+        "neither": 20,
+        "consensus_only_with_unusable_single": 3,
+        "single_only_with_unusable_consensus": 0,
+        "single_verified": 33,
+        "consensus_verified": 49,
+        "single_failed": 37,
+        "consensus_failed": 21
+      },
+      "different": {
+        "attempts": 1050,
+        "single_unusable": 104,
+        "consensus_unusable": 26,
+        "single_only": 1,
+        "consensus_only": 0,
+        "both": 0,
+        "neither": 1049,
+        "consensus_only_with_unusable_single": 0,
+        "single_only_with_unusable_consensus": 0,
+        "single_verified": 1,
+        "consensus_verified": 0,
+        "single_failed": 1049,
+        "consensus_failed": 1050
+      },
+      "genuine_opportunities_including_failed_enrollments": 80,
+      "single_failed_including_enrollment": 47,
+      "consensus_failed_including_enrollment": 31,
+      "single_every_minute": 3,
+      "consensus_every_minute": 7,
+      "by_minute": {
+        "1": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 4,
+            "consensus_unusable": 1,
+            "single_only": 1,
+            "consensus_only": 5,
+            "both": 4,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 2,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 5,
+            "consensus_verified": 9,
+            "single_failed": 9,
+            "consensus_failed": 5
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 52,
+            "consensus_unusable": 13,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "2": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 1,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 2,
+            "both": 8,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 8,
+            "consensus_verified": 10,
+            "single_failed": 6,
+            "consensus_failed": 4
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 13,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "3": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 0,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 1,
+            "both": 10,
+            "neither": 3,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 10,
+            "consensus_verified": 11,
+            "single_failed": 4,
+            "consensus_failed": 3
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 0,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "4": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 2,
+            "consensus_unusable": 1,
+            "single_only": 0,
+            "consensus_only": 5,
+            "both": 4,
+            "neither": 5,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 4,
+            "consensus_verified": 9,
+            "single_failed": 10,
+            "consensus_failed": 5
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 26,
+            "consensus_unusable": 13,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "5": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 1,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 4,
+            "both": 6,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 1,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 6,
+            "consensus_verified": 10,
+            "single_failed": 8,
+            "consensus_failed": 4
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 13,
+            "consensus_unusable": 0,
+            "single_only": 1,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 209,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 1,
+            "consensus_verified": 0,
+            "single_failed": 209,
+            "consensus_failed": 210
+          }
+        }
+      }
+    },
+    {
+      "enrolled": 14,
+      "enrollment_unusable": 2,
+      "enrollment_gate_failures": 0,
+      "genuine": {
+        "attempts": 70,
+        "single_unusable": 8,
+        "consensus_unusable": 2,
+        "single_only": 1,
+        "consensus_only": 15,
+        "both": 33,
+        "neither": 21,
+        "consensus_only_with_unusable_single": 3,
+        "single_only_with_unusable_consensus": 0,
+        "single_verified": 34,
+        "consensus_verified": 48,
+        "single_failed": 36,
+        "consensus_failed": 22
+      },
+      "different": {
+        "attempts": 1050,
+        "single_unusable": 104,
+        "consensus_unusable": 26,
+        "single_only": 1,
+        "consensus_only": 0,
+        "both": 0,
+        "neither": 1049,
+        "consensus_only_with_unusable_single": 0,
+        "single_only_with_unusable_consensus": 0,
+        "single_verified": 1,
+        "consensus_verified": 0,
+        "single_failed": 1049,
+        "consensus_failed": 1050
+      },
+      "genuine_opportunities_including_failed_enrollments": 80,
+      "single_failed_including_enrollment": 46,
+      "consensus_failed_including_enrollment": 32,
+      "single_every_minute": 3,
+      "consensus_every_minute": 6,
+      "by_minute": {
+        "1": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 4,
+            "consensus_unusable": 1,
+            "single_only": 1,
+            "consensus_only": 3,
+            "both": 5,
+            "neither": 5,
+            "consensus_only_with_unusable_single": 2,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 6,
+            "consensus_verified": 8,
+            "single_failed": 8,
+            "consensus_failed": 6
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 52,
+            "consensus_unusable": 13,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "2": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 1,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 2,
+            "both": 8,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 8,
+            "consensus_verified": 10,
+            "single_failed": 6,
+            "consensus_failed": 4
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 13,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "3": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 0,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 1,
+            "both": 10,
+            "neither": 3,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 10,
+            "consensus_verified": 11,
+            "single_failed": 4,
+            "consensus_failed": 3
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 0,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "4": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 2,
+            "consensus_unusable": 1,
+            "single_only": 0,
+            "consensus_only": 4,
+            "both": 5,
+            "neither": 5,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 5,
+            "consensus_verified": 9,
+            "single_failed": 9,
+            "consensus_failed": 5
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 26,
+            "consensus_unusable": 13,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "5": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 1,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 5,
+            "both": 5,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 1,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 5,
+            "consensus_verified": 10,
+            "single_failed": 9,
+            "consensus_failed": 4
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 13,
+            "consensus_unusable": 0,
+            "single_only": 1,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 209,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 1,
+            "consensus_verified": 0,
+            "single_failed": 209,
+            "consensus_failed": 210
+          }
+        }
+      }
+    },
+    {
+      "enrolled": 14,
+      "enrollment_unusable": 2,
+      "enrollment_gate_failures": 0,
+      "genuine": {
+        "attempts": 70,
+        "single_unusable": 8,
+        "consensus_unusable": 2,
+        "single_only": 2,
+        "consensus_only": 14,
+        "both": 34,
+        "neither": 20,
+        "consensus_only_with_unusable_single": 3,
+        "single_only_with_unusable_consensus": 0,
+        "single_verified": 36,
+        "consensus_verified": 48,
+        "single_failed": 34,
+        "consensus_failed": 22
+      },
+      "different": {
+        "attempts": 1050,
+        "single_unusable": 104,
+        "consensus_unusable": 26,
+        "single_only": 1,
+        "consensus_only": 0,
+        "both": 0,
+        "neither": 1049,
+        "consensus_only_with_unusable_single": 0,
+        "single_only_with_unusable_consensus": 0,
+        "single_verified": 1,
+        "consensus_verified": 0,
+        "single_failed": 1049,
+        "consensus_failed": 1050
+      },
+      "genuine_opportunities_including_failed_enrollments": 80,
+      "single_failed_including_enrollment": 44,
+      "consensus_failed_including_enrollment": 32,
+      "single_every_minute": 3,
+      "consensus_every_minute": 6,
+      "by_minute": {
+        "1": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 4,
+            "consensus_unusable": 1,
+            "single_only": 2,
+            "consensus_only": 4,
+            "both": 4,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 2,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 6,
+            "consensus_verified": 8,
+            "single_failed": 8,
+            "consensus_failed": 6
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 52,
+            "consensus_unusable": 13,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "2": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 1,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 2,
+            "both": 8,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 8,
+            "consensus_verified": 10,
+            "single_failed": 6,
+            "consensus_failed": 4
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 13,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "3": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 0,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 1,
+            "both": 10,
+            "neither": 3,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 10,
+            "consensus_verified": 11,
+            "single_failed": 4,
+            "consensus_failed": 3
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 0,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "4": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 2,
+            "consensus_unusable": 1,
+            "single_only": 0,
+            "consensus_only": 3,
+            "both": 6,
+            "neither": 5,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 6,
+            "consensus_verified": 9,
+            "single_failed": 8,
+            "consensus_failed": 5
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 26,
+            "consensus_unusable": 13,
+            "single_only": 0,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 210,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 0,
+            "consensus_verified": 0,
+            "single_failed": 210,
+            "consensus_failed": 210
+          }
+        },
+        "5": {
+          "genuine": {
+            "attempts": 14,
+            "single_unusable": 1,
+            "consensus_unusable": 0,
+            "single_only": 0,
+            "consensus_only": 4,
+            "both": 6,
+            "neither": 4,
+            "consensus_only_with_unusable_single": 1,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 6,
+            "consensus_verified": 10,
+            "single_failed": 8,
+            "consensus_failed": 4
+          },
+          "different": {
+            "attempts": 210,
+            "single_unusable": 13,
+            "consensus_unusable": 0,
+            "single_only": 1,
+            "consensus_only": 0,
+            "both": 0,
+            "neither": 209,
+            "consensus_only_with_unusable_single": 0,
+            "single_only_with_unusable_consensus": 0,
+            "single_verified": 1,
+            "consensus_verified": 0,
+            "single_failed": 209,
+            "consensus_failed": 210
+          }
+        }
+      }
+    }
+  ]
+}
