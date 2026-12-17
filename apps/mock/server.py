@@ -11,13 +11,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from noha import protocol as p
+from noha.allowance import WINDOW_SECONDS, Transfer, fresh
 from starlette.exceptions import HTTPException as HTTPError
 from starlette.middleware.base import RequestResponseEndpoint as CallNext
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
 from . import controls
-from .wallet import WINDOW_SECONDS, Transfer, Wallet, fresh
+from .wallet import Wallet
 
 ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 CHANNELS = ("AF7", "AF8", "TP9", "TP10")

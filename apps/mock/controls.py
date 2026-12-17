@@ -10,11 +10,10 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from noha import liveness, matching
 from noha import protocol as p
+from noha.allowance import WINDOW_SECONDS, fresh
 from noha.encoder import SAMPLE_RATE, Encoder, Matrix
 from noha.presence import Challenge, PresenceMachine
 from noha.vault.signing import CONTEXT, Signature
-
-from .wallet import WINDOW_SECONDS, fresh
 
 PUBLIC_VECTOR = Path(__file__).resolve().parents[2] / "services/neuro/tests/mldsa44.bin"
 
