@@ -17,7 +17,7 @@ Run `make verify-archive` offline to check the wallet signatures and this docume
 Four Wasm uploads and three shared instances. Each test wallet uses the account Wasm separately.
 
 - Test payer `GAS77URQZU6NQ32BJMC4C5XRL7MQ6Y6JZUJOMEGUCZ32UVNQE2LHMQ4I`
-- [Archived receipts](../deployments/testnet.json)
+- [Archived receipts](../deployments/testnet-archive.json)
 
 | # | Lagos time (WAT) | Ledger | Operation | Result | Fee (stroops) | Transaction hash |
 | ---: | --- | ---: | --- | --- | ---: | --- |

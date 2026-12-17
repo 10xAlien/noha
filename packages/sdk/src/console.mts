@@ -1,4 +1,4 @@
-/** Private IPC with the replay engine. The disposable payer lives only in this process. */
+/** Private IPC with the replay engine. Only public transaction data goes into the receipt. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { checkedTransfer } from "./transfer.ts";
@@ -31,7 +31,8 @@ export class ConsoleSession {
   async review(wallet: string) {
     this.send({ kind: "ready", wallet });
     const line = await this.lines.next();
-    if (line.done || line.value !== "approve") throw Error("No review");
+    if (line.done || !["renew", "approve", "pay"].includes(line.value)) throw Error("No review");
+    return line.value;
   }
 
   async signature(request: object) {
@@ -40,15 +41,16 @@ export class ConsoleSession {
   }
 
   capture(hash: string, envelope: string) {
+    // A renewal consumes a payer sequence number. Preserve every signed envelope.
     this.envelopes[hash] = envelope;
   }
 
-  finish(report: { payer: string }) {
+  finish(report: { payer: string; wallet: string }) {
     const dir = ".cache/testnet";
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     // Only public, signed transaction envelopes. No raw sensor data, seeds or device material.
     writeFileSync(
-      `${dir}/${report.payer}.json`,
+      `${dir}/${report.wallet}.json`,
       `${JSON.stringify({ ...report, envelopes: this.envelopes }, null, 2)}\n`,
       { flag: "wx", mode: 0o600 },
     );

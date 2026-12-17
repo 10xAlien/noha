@@ -1,5 +1,9 @@
 extern crate std;
 
+#[path = "../../release_test.rs"]
+mod release;
+use release::load;
+
 use super::*;
 use ml_dsa::{Keypair, MlDsa44, SigningKey};
 use mldsa_verifier::{MlDsaVerifier, SignatureData};
@@ -29,12 +33,6 @@ impl<'a> Wallet<'a> {
     }
 
     fn register(e: &'a Env, wasm: bool) -> Self {
-        fn load(name: &str) -> std::vec::Vec<u8> {
-            let release = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../target/wasm32v1-none/release");
-            std::fs::read(release.join(name))
-                .expect("build the workspace with stellar contract build first")
-        }
         e.ledger().set_timestamp(100);
         let mut seed = [0u8; 32];
         getrandom::fill(&mut seed).unwrap();

@@ -13,7 +13,7 @@ PAYER = "GABAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEJXA"
 
 
 def test_pins_match_reviewed_deployment_and_javascript_native_asset() -> None:
-    manifest = Path(__file__).resolve().parents[3] / "deployments" / "testnet.json"
+    manifest = Path(__file__).resolve().parents[3] / "deployments" / "testnet-archive.json"
     data = json.loads(manifest.read_text())
     assert data["network"] == "testnet"
     assert PRESENCE == data["contracts"]["presence"]["contractId"]
@@ -49,7 +49,10 @@ def test_pins_match_reviewed_deployment_and_javascript_native_asset() -> None:
         ),
     ],
 )
-def test_matches_js_sdk(rule: int, nonce: int, expires: int, expected: str) -> None:
+def test_matches_js_sdk(
+    rule: int, nonce: int, expires: int, expected: str, monkeypatch
+) -> None:
+    monkeypatch.setenv("NOHA_ARCHIVE", "1")
     assert digest(WALLET, PAYER, rule, nonce, expires) == bytes.fromhex(expected)
 
 

@@ -1,5 +1,9 @@
 extern crate std;
 
+#[path = "../../release_test.rs"]
+mod release;
+use release::load;
+
 use super::*;
 use ed25519_dalek::{Signer as _, SigningKey as EdKey};
 use ml_dsa::{Keypair, MlDsa44, SigningKey};
@@ -38,15 +42,6 @@ fn commitment(e: &Env, key: &SigningKey<MlDsa44>) -> BytesN<32> {
     e.crypto()
         .sha256(&Bytes::from_slice(e, &key.verifying_key().encode()))
         .to_bytes()
-}
-
-fn load(name: &str) -> std::vec::Vec<u8> {
-    std::fs::read(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../target/wasm32v1-none/release")
-            .join(name),
-    )
-    .expect("build noha-guarded and mldsa-verifier first")
 }
 
 struct Wallet<'a> {

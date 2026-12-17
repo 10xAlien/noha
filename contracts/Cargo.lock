@@ -22,6 +22,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
+name = "allowlist-policy"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
 name = "android_system_properties"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1216,6 +1224,15 @@ dependencies = [
  "presence-policy",
  "soroban-sdk",
  "spend-limit-policy",
+ "stellar-accounts",
+]
+
+[[package]]
+name = "noha-factory"
+version = "0.1.0"
+dependencies = [
+ "noha-account",
+ "soroban-sdk",
  "stellar-accounts",
 ]
 

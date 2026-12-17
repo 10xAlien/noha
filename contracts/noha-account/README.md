@@ -25,4 +25,4 @@ stellar contract build --locked
 cargo test --locked -p noha-account -- --ignored
 ```
 
-The last command loads all four optimized Wasm binaries into a local Soroban host. It expects the default workspace target directory. Neither suite uses an EEG device, submits a transaction, pays a fee or generates testnet evidence.
+The last command loads all four optimized Wasm binaries into a local Soroban host. It prefers the default workspace target directory, then uses the [shipped release](../release/SHA256SUMS). Neither suite uses an EEG device, submits a transaction, pays a fee or generates testnet evidence.

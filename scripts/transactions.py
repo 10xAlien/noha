@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "TRANSACTIONS.md"
 EXPLORER = "https://stellar.expert/explorer/testnet/tx/"
 RUNS = {
-    "testnet": (
+    "testnet-archive": (
         "Shared deployment",
         "Four Wasm uploads and three shared instances. Each test wallet uses the account Wasm separately.",
     ),
@@ -121,7 +121,7 @@ def render(rpc: SorobanServer | None = None) -> str:
     sections = []
     for name, (title, description) in RUNS.items():
         report = read(name)
-        if name == "testnet":
+        if name == "testnet-archive":
             payers = {v["deployer"] for v in report["contracts"].values()}
             (payer,) = payers
             details = infrastructure["shared"]
@@ -191,6 +191,8 @@ def render(rpc: SorobanServer | None = None) -> str:
     return "\n".join(
         [
             "# Noha test transactions",
+            "",
+            "The [local wallet journal](UNIFIED_TRANSACTIONS.md) records offline Muse v7 and Guarded V2 approvals. The testnet counts below cover earlier public ledger runs.",
             "",
             f"**{len(seen)} Stellar testnet transactions** across {len(RUNS)} disposable accounts. {len(seen) - failed} succeeded and {failed} failed as expected. All amounts are test assets. Failed transfers moved no XLM to the recipient and still incurred fees.",
             "",

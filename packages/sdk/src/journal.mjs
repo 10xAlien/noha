@@ -30,6 +30,11 @@ const actions = new Set([
   "Upload presence",
   "Upload spending",
   "Upload account",
+  "Upload allowlist",
+  "Deploy allowlist",
+  "Upload factory",
+  "Deploy factory",
+  "Deploy account",
   "Upload guarded",
   "Deploy guarded",
   "agent",
@@ -43,6 +48,16 @@ const actions = new Set([
   "fund",
   "heartbeat",
   "payment",
+  "impostor",
+  "replay",
+  "synthetic",
+  "edited",
+  "stolen_device",
+  "helper_leak",
+  "forged_signature",
+  "signature_replay",
+  "stale_heartbeat",
+  "fee_payer",
   "invalidSignature",
   "expired",
   "renewal",
@@ -95,7 +110,7 @@ function fundingFee(body) {
 
 export function testnetJournal(mode, payer, file = journal, observe = undefined) {
   if (
-    !["deploy", "synthetic", "replay", "console", "guarded"].includes(mode) ||
+    !["deploy", "lab", "synthetic", "replay", "console", "guarded"].includes(mode) ||
     !StrKey.isValidEd25519PublicKey(payer)
   )
     throw Error("Invalid journal mode or payer");

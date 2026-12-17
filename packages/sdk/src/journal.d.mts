@@ -1,7 +1,7 @@
 import type { rpc } from "@stellar/stellar-sdk";
 
 export function testnetJournal(
-  mode: "deploy" | "synthetic" | "replay" | "console" | "guarded",
+  mode: "deploy" | "lab" | "synthetic" | "replay" | "console" | "guarded",
   payer: string,
   file?: string,
   observe?: (row: {

@@ -1,7 +1,10 @@
 """Reconstruct the two allowed testnet authorizations offline, independently of the client."""
 
+import json
+import os
 import re
 from hashlib import sha256
+from pathlib import Path
 
 from stellar_sdk import Address, Asset, Network, StrKey, scval, xdr
 
@@ -11,6 +14,26 @@ from .protocol import TESTNET_AMOUNT
 PRESENCE = "CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4"
 TEST_XLM = Asset.native().contract_id(Network.TESTNET_NETWORK_PASSPHRASE)
 _NETWORK_ID = Network.testnet_network().network_id()
+
+
+def presence_contract() -> str:
+    """Use the active release, with a fixed historical pin for archived proofs."""
+    if os.getenv("NOHA_ARCHIVE") == "1":
+        return PRESENCE
+    root = Path(__file__).resolve().parents[3]
+    source = ".noha" if os.getenv("NOHA_DEMO") == "1" else "deployments"
+    data = json.loads((root / source / "testnet.json").read_bytes())
+    entry = data["contracts"]["presence"]
+    code = (root / "contracts/release/presence_policy.wasm").read_bytes()
+    address = entry["contractId"]
+    if (
+        data["network"] != "testnet"
+        or entry["wasmHash"] != sha256(code).hexdigest()
+        or not isinstance(address, str)
+        or not StrKey.is_valid_contract(address)
+    ):
+        raise ValueError("Expected the verified testnet presence contract")
+    return address
 
 
 def testnet_digest(
@@ -49,7 +72,7 @@ def testnet_digest(
     source = scval.to_address(account)
     if rule == 0:
         call = xdr.InvokeContractArgs(
-            Address(PRESENCE).to_xdr_sc_address(),
+            Address(presence_contract()).to_xdr_sc_address(),
             xdr.SCSymbol(b"heartbeat"),
             [source, scval.to_uint32(1)],  # refresh the everyday spending rule
         )

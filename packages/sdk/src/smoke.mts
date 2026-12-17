@@ -19,24 +19,43 @@ import {
 import { ConsoleSession } from "./console.mts";
 import { authorizeTestnet, type NeuralSigner } from "./index.ts";
 import { testnetJournal } from "./journal.mjs";
+import { experiments, labCase, withoutSigner } from "./lab.ts";
+import { loadPayer, readTestnet } from "./testnet-payer.mjs";
 import { toStroops } from "./transfer.ts";
 
 const network = Networks.TESTNET;
 const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 30000 });
-const payer = Keypair.random();
+const pipe = process.argv.includes("--console") ? new ConsoleSession() : undefined;
+const demo = process.env.NOHA_DEMO === "1";
+const lab = (() => {
+  try {
+    return labCase(process.argv.slice(2));
+  } catch {
+    console.error("Choose exactly one testnet lab scenario.");
+    process.exit(1);
+  }
+})();
+const savedPayer = lab || (pipe && demo);
+const payer = savedPayer
+  ? await loadPayer(server, lab ? "lab" : "wallet").catch(() => {
+      pipe?.send({ kind: "failure", stage: "Friendbot funding" });
+      console.error("Testnet funding unavailable. Check Friendbot and retry.");
+      process.exit(1);
+    })
+  : Keypair.random();
 const sender = payer.publicKey();
 const token = Asset.native().contractId(network);
 const address = (id: string) => Address.fromString(id).toScVal();
 const amount = (n: bigint) => nativeToScVal(n, { type: "i128" });
 const unit = 10_000_000n;
 const receipts: Record<string, object> = {};
+const priorHeartbeats: object[] = [];
 let stage = "startup";
 let heartbeatTime = 0;
 const includeExpiry = process.argv.includes("--expiry");
-const pipe = process.argv.includes("--console") ? new ConsoleSession() : undefined;
 const eeg = pipe !== undefined || process.argv.includes("--eeg");
 const journal = testnetJournal(
-  pipe ? "console" : eeg ? "replay" : "synthetic",
+  pipe ? "console" : lab ? "lab" : eeg ? "replay" : "synthetic",
   sender,
   undefined,
   pipe ? (row) => pipe.send({ kind: "journal", ...row }) : undefined,
@@ -48,7 +67,7 @@ function ensure(pass: unknown, reason: string): asserts pass {
 class SmokeError extends Error {}
 
 async function draft(op: xdr.Operation) {
-  return new TransactionBuilder(await server.getAccount(sender), {
+  return new TransactionBuilder(await readTestnet(() => server.getAccount(sender)), {
     fee: "1000",
     networkPassphrase: network,
   })
@@ -59,7 +78,7 @@ async function draft(op: xdr.Operation) {
 
 async function simulate(op: xdr.Operation, mode: "record" | "enforce") {
   const tx = await draft(op);
-  const sim = await server.simulateTransaction(tx, undefined, mode, true);
+  const sim = await readTestnet(() => server.simulateTransaction(tx, undefined, mode, true));
   if (rpc.Api.isSimulationError(sim)) throw new SmokeError("Simulation rejected");
   ensure(sim.result, "Missing simulation result");
   return { tx, sim, invocation: sim.result };
@@ -72,25 +91,35 @@ async function submit(label: string, op: xdr.Operation, control?: xdr.Operation)
     control ?? op,
     label === "deploy" || label === "fund" ? "record" : "enforce",
   );
-  const prepared = rpc.assembleTransaction(control ? await draft(op) : tx, sim).build();
-  if (label === "expired") {
+  if (label === "signature_replay") {
+    // Consume the nonce with an ordinary transfer. Reuse its resource footprint and
+    // authorization verbatim, with only a fresh fee-payer sequence number.
+    await submit("payment", op);
+  }
+  const prepared = rpc
+    .assembleTransaction(control || label === "signature_replay" ? await draft(op) : tx, sim)
+    .build();
+  if (label === "expired" || label === "stale_heartbeat") {
     stage = "waiting for presence expiry";
-    console.log("Waiting for the 90-second ledger window to expire");
+    if (!lab) console.log("Waiting for the 90-second ledger window to expire");
     const deadline = Date.now() + 130_000;
     while (true) {
-      const latest = await server.getLatestLedger();
+      const latest = await readTestnet(() => server.getLatestLedger());
       if (Number(latest.closeTime) > heartbeatTime + 90) break;
       ensure(Date.now() < deadline, "Ledger timestamp did not advance");
       await sleep(3000);
     }
-    const post = await server.simulateTransaction(tx, undefined, "enforce", true);
+    const post = await readTestnet(() =>
+      server.simulateTransaction(tx, undefined, "enforce", true),
+    );
     ensure(rpc.Api.isSimulationError(post), "Expired heartbeat still passed simulation");
-    console.log("Expired simulation rejected");
+    if (!lab) console.log("Expired simulation rejected");
   }
   prepared.sign(payer);
   const hash = Buffer.from(prepared.hash()).toString("hex");
   stage = `${label} submission`;
   journal.prepared(label, hash);
+  if (label === lab) console.log(JSON.stringify({ scenario: lab, hash, status: "SUBMITTING" }));
   const sent = await server.sendTransaction(prepared);
   journal.submitted(label, hash, sent);
   ensure(
@@ -98,22 +127,27 @@ async function submit(label: string, op: xdr.Operation, control?: xdr.Operation)
     "Submission not accepted by RPC",
   );
   stage = `${label} confirmation`;
-  const result = await server.pollTransaction(hash, { attempts: 25, sleepStrategy: () => 2000 });
+  const result = await readTestnet(() =>
+    server.pollTransaction(hash, { attempts: 25, sleepStrategy: () => 2000 }),
+  );
   journal.confirmed(label, hash, result);
   ensure(result.status !== "NOT_FOUND", "No inclusion confirmed");
-  if (!pipe) console.log(label, result.status, hash);
-  if (pipe) {
+  if (!pipe && !lab) console.log(label, result.status, hash);
+  if (pipe || lab) {
     ensure(
       result.envelopeXdr.toXdr("base64") === prepared.toEnvelope().toXdr("base64"),
       "Unexpected signed envelope",
     );
-    pipe.capture(hash, result.envelopeXdr.toXdr("base64"));
+    pipe?.capture(hash, result.envelopeXdr.toXdr("base64"));
   }
   ensure(
-    result.status === (control || label === "expired" ? "FAILED" : "SUCCESS"),
+    label === lab || result.status === (control || label === "expired" ? "FAILED" : "SUCCESS"),
     "Unexpected ledger result",
   );
-  if (label === "heartbeat") heartbeatTime = Number(result.createdAt);
+  if (label === "heartbeat") {
+    if (pipe && receipts.heartbeat) priorHeartbeats.push(receipts.heartbeat);
+    heartbeatTime = Number(result.createdAt);
+  }
   receipts[label] = {
     createdAt: Number(result.createdAt),
     hash,
@@ -134,13 +168,15 @@ async function main() {
     : eeg
       ? "REPLAYED PhysioNet EEGMMIDB, separate enrollment and verification runs, simulated blink responses, disposable vault"
       : "Disposable vault with synthetic embeddings, no EEG";
-  if (!pipe) console.log(simulation);
+  if (!pipe && !lab) console.log(simulation);
   const recipient = bound?.transfer.recipient ?? sender;
-  const payment = bound ? toStroops(bound.transfer) : unit;
-  const initialBalance = eeg ? payment : 2n * unit;
-  const manifest = JSON.parse(readFileSync("deployments/testnet.json", "utf8"));
+  const payment = bound ? toStroops(bound.transfer) : lab ? unit / 100n : unit;
+  const initialBalance = eeg || (lab && lab !== "signature_replay") ? payment : 2n * payment;
+  const manifest = JSON.parse(
+    readFileSync(demo ? ".noha/testnet.json" : "deployments/testnet.json", "utf8"),
+  );
   const { presence, spending, verifier, account } = manifest.contracts;
-  const info = await server.getNetwork();
+  const info = await readTestnet(() => server.getNetwork());
   ensure(
     info.passphrase === network &&
       Number(info.protocolVersion) >= 30 &&
@@ -148,7 +184,7 @@ async function main() {
     "Expected Stellar testnet",
   );
   for (const record of [presence, spending, verifier]) {
-    const { executable } = await server.getContractInstance(record.contractId);
+    const { executable } = await readTestnet(() => server.getContractInstance(record.contractId));
     ensure(
       executable.type === "contractExecutableWasm" &&
         Buffer.from(executable.value.value).toString("hex") === record.wasmHash,
@@ -157,18 +193,20 @@ async function main() {
   }
   if (recipient !== sender) {
     stage = "recipient lookup";
-    await server.getAccount(recipient);
+    await readTestnet(() => server.getAccount(recipient));
   }
-  stage = "Friendbot";
-  const funding = await journal.friendbot(
-    () =>
-      fetch(`https://friendbot.stellar.org/?addr=${sender}`, {
-        signal: AbortSignal.timeout(45000),
-        redirect: "error",
-      }),
-    (hash) => server.pollTransaction(hash, { attempts: 8, sleepStrategy: () => 1500 }),
-  );
-  ensure(funding.ok, `Friendbot returned ${funding.status}`);
+  if (!savedPayer) {
+    stage = "Friendbot";
+    const funding = await journal.friendbot(
+      () =>
+        fetch(`https://friendbot.stellar.org/?addr=${sender}`, {
+          signal: AbortSignal.timeout(45000),
+          redirect: "error",
+        }),
+      (hash) => server.pollTransaction(hash, { attempts: 8, sleepStrategy: () => 1500 }),
+    );
+    ensure(funding.ok, `Friendbot returned ${funding.status}`);
+  }
   stage = "ephemeral signing key";
   const args = eeg ? ["scripts/eeg_signer.py", sender] : ["scripts/testnet_signer.py"];
   const child = pipe
@@ -214,7 +252,7 @@ async function main() {
     );
     ensure(created, "Missing contract address");
     const wallet = Address.fromScVal(created).toString();
-    if (!pipe) console.log("Wallet", wallet);
+    if (!pipe && !lab) console.log("Wallet", wallet);
     const invoke = Operation.invokeContractFunction;
     const balance = async () =>
       BigInt(
@@ -236,7 +274,6 @@ async function main() {
       }),
     );
     ensure((await balance()) === initialBalance, "Funding balance mismatch");
-    await pipe?.review(wallet);
     async function authorized(rule: number, label: string, negative = false) {
       stage = `${label} authorization`;
       const call =
@@ -265,11 +302,12 @@ async function main() {
           fn.contractFn.toXdr("hex") === expected.toXdr("hex"),
         "Simulation changed the approved call",
       );
-      const until = sim.latestLedger + (label === "expired" ? 100 : 12);
+      const until =
+        sim.latestLedger + (label === "expired" || label === "stale_heartbeat" ? 100 : 12);
       ensure(entry.credentials.type === "sorobanCredentialsAddressV2", "Expected V2 credentials");
       const nonce = entry.credentials.addressV2.nonce.toString();
       if (eeg) {
-        const latest = await server.getLatestLedger();
+        const latest = await readTestnet(() => server.getLatestLedger());
         ensure(latest.sequence >= sim.latestLedger && latest.sequence < until, "Stale simulation");
       }
       const signer: NeuralSigner = {
@@ -289,7 +327,7 @@ async function main() {
           let raw: Buffer;
           if (pipe) {
             raw = await pipe.signature(request);
-            const latest = await server.getLatestLedger();
+            const latest = await readTestnet(() => server.getLatestLedger());
             ensure(latest.sequence < until - 1, "Authorization expired");
           } else {
             ensure(child, "Missing signer");
@@ -301,6 +339,8 @@ async function main() {
       };
       const signed = await authorizeTestnet(entry, wallet, rule, until, signer);
       const good = invoke({ ...call, auth: [signed] });
+      if (lab && label === lab && experiments[lab] === "unsigned")
+        return submit(label, invoke({ ...call, auth: [withoutSigner(signed)] }), good);
       if (!negative) return submit(label, good);
       // Corrupt a byte of this disposable wallet's signature. Leave every other field intact.
       const broken = await authorizeTestnet(entry, wallet, rule, until, {
@@ -313,7 +353,28 @@ async function main() {
       });
       await submit(label, invoke({ ...call, auth: [broken] }), good);
     }
-    await authorized(0, "heartbeat");
+    if (pipe) {
+      while (true) {
+        const command = await pipe.review(wallet);
+        if (command === "pay") {
+          ensure(demo && heartbeatTime > 0, "Missing reviewed heartbeat");
+          break;
+        }
+        ensure(command === "approve" || demo, "Unexpected renewal");
+        await authorized(0, "heartbeat");
+        if (command === "approve") break;
+      }
+    } else {
+      await authorized(0, "heartbeat");
+    }
+    if (lab) {
+      await authorized(1, lab, experiments[lab] === "altered");
+      const result = receipts[lab] as { hash: string; status: "FAILED" | "SUCCESS" };
+      const expected = result.status === "FAILED" ? payment : 0n;
+      ensure((await balance()) === expected, "Unexpected test wallet balance");
+      console.log(JSON.stringify({ scenario: lab, hash: result.hash, status: result.status }));
+      return;
+    }
     await authorized(1, "payment");
     ensure(
       (await balance()) === initialBalance - payment,
@@ -339,6 +400,7 @@ async function main() {
       commitment: commitment.toString("hex"),
       simulation,
       receipts,
+      ...(pipe && demo ? { deployment: "local", priorHeartbeats } : {}),
     };
     if (pipe) pipe.finish(report);
     else

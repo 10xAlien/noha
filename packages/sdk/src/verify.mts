@@ -1,6 +1,7 @@
 /** Read-only receipt checks. No secrets, transaction submission or private EEG inputs. */
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   Address,
   Asset,
@@ -15,6 +16,18 @@ import {
 } from "@stellar/stellar-sdk";
 import { authDigest, authPayload } from "./index.ts";
 import { checkedTransfer, toStroops } from "./transfer.ts";
+
+class VerificationFailure extends Error {}
+
+// This file is a command-line entry point. Never print untrusted JSON, XDR or HTTP bodies.
+process.once("uncaughtException", (error) => {
+  const reason =
+    error instanceof VerificationFailure
+      ? error.message
+      : "Check the receipt file, deployment manifest and Stellar RPC access.";
+  console.error(`Receipt verification failed. ${reason}`);
+  process.exit(1);
+});
 
 type Receipt = {
   hash: string;
@@ -32,6 +45,8 @@ type Report = {
   commitment: string;
   transfer: ReturnType<typeof checkedTransfer>;
   receipts: Record<string, Receipt>;
+  priorHeartbeats?: Receipt[];
+  deployment?: string;
 };
 
 const standard = ["deploy", "fund", "heartbeat", "payment"];
@@ -62,8 +77,13 @@ const capturePath = "deployments/wallet-envelopes.local.json";
 const archivePin = "21d74d413ffebdc4e6e1070bb2fc726aebfaf05c2550a5b1fab10d9cc98d1937";
 const reportsPin = "101e2eb90e6c1871628ed0070b7571f1f86a9ece273e9223845d93b9f044fc88";
 const maxArchive = 128 * 1024;
-const expectedTransactions = browserReceipt ? 4 : 22;
-const expectedAuthorizations = browserReceipt ? 2 : 14;
+// Each 30-minute review can generate a heartbeat every 30 seconds.
+const supplied = browserReceipt ? readBounded(browserReceipt, 640 * 1024) : undefined;
+const downloaded = supplied ? (JSON.parse(supplied.toString("utf8")) as Report) : undefined;
+const priorHeartbeats = downloaded?.priorHeartbeats ?? [];
+check(Array.isArray(priorHeartbeats) && priorHeartbeats.length <= 60, "Invalid heartbeat history");
+const expectedTransactions = browserReceipt ? 4 + priorHeartbeats.length : 22;
+const expectedAuthorizations = browserReceipt ? 2 + priorHeartbeats.length : 14;
 
 function readBounded(path: string, max: number) {
   const stat = lstatSync(path);
@@ -71,8 +91,21 @@ function readBounded(path: string, max: number) {
   return readFileSync(path);
 }
 
-const manifest = readBounded("deployments/testnet.json", 16384);
-const supplied = browserReceipt ? readBounded(browserReceipt, 64 * 1024) : undefined;
+// A reset changes active IDs. Verify published browser reports using their original rules.
+const archived =
+  !browserReceipt ||
+  ["console", "muse-console", "muse-v4-console"].some(
+    (name) => resolve(browserReceipt) === resolve(`deployments/${name}.json`),
+  );
+const local =
+  !archived &&
+  (process.env.NOHA_DEMO === "1" ||
+    (downloaded?.deployment === "local" && existsSync(".noha/testnet.json")));
+const currentManifest = local ? ".noha/testnet.json" : "deployments/testnet.json";
+const manifest = readBounded(
+  archived ? "deployments/testnet-archive.json" : currentManifest,
+  16384,
+);
 const snapshots = supplied
   ? [{ file: "console", funding: 1n, steps: standard, raw: supplied }]
   : Object.entries(reports).map(([file, options]) => ({
@@ -89,7 +122,7 @@ const amount = (xlm: bigint) => stroops(xlm * 10_000_000n);
 const hex = (value: Uint8Array) => Buffer.from(value).toString("hex");
 
 function check(value: unknown, reason: string): asserts value {
-  if (!value) throw Error(reason);
+  if (!value) throw new VerificationFailure(reason);
 }
 
 function loadArchive(): Record<string, string> {
@@ -274,7 +307,7 @@ const saved: Record<string, string> | undefined = supplied
 if (supplied)
   check(
     saved && Object.keys(saved).length === expectedTransactions,
-    "Expected four signed wallet envelopes",
+    "Expected every signed wallet envelope, including renewals",
   );
 const envelopes: Record<string, string> = {};
 const proofs = [];
@@ -300,15 +333,19 @@ for (const { file, steps, funding, raw } of snapshots) {
   let sequence: bigint | undefined;
   let previousTime = 0;
   let lastHeartbeat = 0;
-  for (const step of steps) {
-    const receipt = report.receipts[step];
+  const nonces = new Set<string>();
+  const sequenceSteps = steps.flatMap((step) => [
+    ...(step === "heartbeat" ? priorHeartbeats.map((receipt) => ({ step, receipt })) : []),
+    { step, receipt: report.receipts[step] },
+  ]);
+  for (const { step, receipt } of sequenceSteps) {
     check(
       receipt && /^[0-9a-f]{64}$/.test(receipt.hash) && !Object.hasOwn(envelopes, receipt.hash),
       `Missing or repeated ${file} ${step} receipt`,
     );
     const result = await server?.getTransaction(receipt.hash);
     if (result?.status === "NOT_FOUND")
-      throw Error(
+      throw new VerificationFailure(
         `RPC history unavailable for ${receipt.hash}. Check the testnet explorer or run a new integration test.`,
       );
     const encoded = result?.envelopeXdr.toXdr("base64") ?? saved?.[receipt.hash];
@@ -353,6 +390,10 @@ for (const { file, steps, funding, raw } of snapshots) {
     if (step === "heartbeat" || step === "renewal") lastHeartbeat = timestamp;
     const proof = verifyOperation(report, step, tx, receipt.ledger, funding);
     if (proof) {
+      if (supplied) {
+        check(!nonces.has(proof.nonce), "Repeated authorization nonce");
+        nonces.add(proof.nonce);
+      }
       if (proof.rule === 1) {
         const stale = timestamp - lastHeartbeat > 90;
         check(stale === (step === "expired"), "Wrong presence window");
@@ -370,9 +411,14 @@ check(
   "Incomplete wallet evidence",
 );
 const verification = spawnSync(".venv/bin/python", ["scripts/verify_receipts.py"], {
-  env: { ...process.env, PYTHONPATH: "services/neuro" },
+  env: {
+    ...process.env,
+    PYTHONPATH: "services/neuro",
+    NOHA_ARCHIVE: archived ? "1" : "0",
+    NOHA_DEMO: local ? "1" : "0",
+  },
   input: JSON.stringify(proofs),
-  stdio: ["pipe", "inherit", "inherit"],
+  stdio: ["pipe", "inherit", "pipe"],
 });
 if (verification.error) throw verification.error;
 check(verification.status === 0, "Independent receipt verification failed");

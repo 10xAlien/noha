@@ -8,6 +8,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
 import { authDigest, authorizeTestnet, authPayload, signatureData } from "./index";
+import { labCase, withoutSigner } from "./lab";
 
 const account = "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4";
 const payload = Uint8Array.from({ length: 32 }, (_, i) => i);
@@ -68,6 +69,11 @@ test("binds expiration, nonce and account before invoking the signer", async () 
   const result = await authorizeTestnet(entry, account, 0, 100, signer);
   if (result.credentials.type !== "sorobanCredentialsAddressV2")
     throw Error("V2 credentials required");
+  expect(labCase(["--lab", "impostor"])).toBe("impostor");
+  expect(() => labCase(["--lab", "unknown"])).toThrow();
+  const unsigned = withoutSigner(result);
+  expect(unsigned.toXdr().length).toBeLessThan(result.toXdr().length);
+  expect(unsigned.rootInvocation.toXdr()).toEqual(result.rootInvocation.toXdr());
   expect(result.credentials.addressV2.signatureExpirationLedger).toBe(100);
   expect(result.credentials.addressV2.signature.toXdr()).toEqual(
     authPayload(account, fixture, [0]).toXdr(),
