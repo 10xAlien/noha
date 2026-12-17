@@ -274,7 +274,7 @@ test("research separates the current replay measurements from earlier trials", a
   const payments = page
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: "Unlock and sign", exact: true }) });
-  await expect(payments.locator("dd")).toHaveText(["12/12", "14/40", "0/440", "7/20"]);
+  await expect(payments.locator("dd")).toHaveText(["12/12", "22/40", "0/440", "11/20"]);
   await expect(page.getByRole("row").filter({ hasText: "Earlier joint model" })).toContainText(
     "1–3/1,125",
   );

@@ -4,7 +4,7 @@ from unittest.mock import Mock, call
 
 import numpy as np
 import pytest
-from noha import muse, muse_v4, muse_v4_1
+from noha import muse, muse_v4, muse_v4_1, muse_v4_2
 
 
 def signal(seed: int):
@@ -18,7 +18,7 @@ def pairs():
     return [(signal(i), signal(i) + 0.05 * signal(i + 8)) for i in range(4)]
 
 
-@pytest.mark.parametrize("profile", [muse_v4, muse_v4_1])
+@pytest.mark.parametrize("profile", [muse_v4, muse_v4_1, muse_v4_2])
 def test_public_fit_never_reads_the_second_calibration_date(monkeypatch, profile):
     load = Mock(side_effect=lambda person, day: (person, day))
     fit = Mock(return_value=object())
@@ -45,7 +45,7 @@ def test_one_day_response_is_order_independent(pairs, profile):
     np.testing.assert_allclose(np.linalg.norm(sessions, axis=1), 1)
 
 
-@pytest.mark.parametrize("profile", [muse_v4, muse_v4_1])
+@pytest.mark.parametrize("profile", [muse_v4, muse_v4_1, muse_v4_2])
 def test_short_invalid_and_unsupported_signals_fail_closed(pairs, profile):
     model = profile.OneDayMuse.fit(pairs)
     a, b = pairs[0]
@@ -78,18 +78,18 @@ def test_opt_in_only_changes_new_enrollments(monkeypatch):
     monkeypatch.setattr(replay.muse_single, "load", load)
     monkeypatch.setattr(replay, "guarded_model", Mock(side_effect=AssertionError))
     monkeypatch.setattr(replay, "public_model", Mock(side_effect=AssertionError))
-    monkeypatch.setattr(muse_v4_1, "public_model", lambda: model)
+    monkeypatch.setattr(muse_v4_2, "public_model", lambda: model)
     device = bytes(range(32))
     profile = replay.MuseRecordings()
     credential = profile.enroll(1, device)
-    assert credential.day_profile(device).cutoff == muse_v4_1.CUTOFF
+    assert credential.day_profile(device).cutoff == muse_v4_2.CUTOFF
     load.assert_called_once_with(1, 2)
     monkeypatch.delenv("NOHA_MUSE_V4")
     resumed = replay.MuseRecordings()
     assert resumed.sign(credential, device, 1, 1, bytes(32)).commitment == credential.commitment
     rotated = device[::-1]
     rebound = resumed.reissue(credential, device, 1, 2, rotated)
-    assert rebound.day_profile(rotated).cutoff == muse_v4_1.CUTOFF
+    assert rebound.day_profile(rotated).cutoff == muse_v4_2.CUTOFF
     assert rebound.commitment == credential.commitment
     model.probe.side_effect = ValueError("Unsupported")
     with pytest.raises(UnlockError):
@@ -115,12 +115,36 @@ def test_background_preparation_shares_one_fit_and_never_issues_a_key(monkeypatc
         return fit()
 
     monkeypatch.delenv("NOHA_RECORDINGS", raising=False)
-    monkeypatch.setattr(muse_v4_1, "public_model", prepare)
+    monkeypatch.setattr(muse_v4_2, "public_model", prepare)
     monkeypatch.setattr(replay.Credential, "enroll", Mock(side_effect=AssertionError))
     monkeypatch.setenv("NOHA_MUSE_V4", "1")
     source = replay.MuseRecordings()
     source.prepare_calibration()
     assert started.wait(5)
     release.set()
-    assert replay._profile(muse_v4_1.CUTOFF).model() is fit.return_value
+    assert replay._profile(muse_v4_2.CUTOFF).model() is fit.return_value
     fit.assert_called_once_with()
+
+
+def test_joint_profile_is_invariant_to_wearer_order_including_refusals(pairs):
+    normal = muse_v4_2.OneDayMuse.fit(pairs)
+    reversed_model = muse_v4_2.OneDayMuse.fit(pairs[::-1])
+    accepted = 0
+    for a, b in pairs:
+        sessions = normal.enroll((a, b))
+        assert sessions.shape == (2, muse.WIDTH)
+        assert not np.allclose(*sessions)
+        np.testing.assert_allclose(np.linalg.norm(sessions, axis=1), 1)
+        np.testing.assert_allclose(reversed_model.enroll((a, b)), sessions, atol=1e-10)
+        for sample, expected in zip((a, b), sessions, strict=True):
+            try:
+                result = normal.probe(sample)
+            except ValueError as error:
+                assert str(error) == "Outside Muse signal support"
+                with pytest.raises(ValueError, match="Outside Muse signal support"):
+                    reversed_model.probe(sample)
+            else:
+                accepted += 1
+                np.testing.assert_allclose(result, expected)
+                np.testing.assert_allclose(reversed_model.probe(sample), expected, atol=1e-10)
+    assert 0 < accepted < 2 * len(pairs)

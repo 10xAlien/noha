@@ -254,13 +254,15 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         {...shared}
         title="Choose a signal source"
         body={
-          vault.museProfile === "v4.1"
-            ? "Try participant 2, 5 or 11 to unlock and sign on two later visits. Muse 2 v4.1 uses only Visit 2 for calibration and enrollment."
-            : muse
-              ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
-              : local
-                ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
-                : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
+          vault.museProfile === "v4.2"
+            ? "Muse 2 v4.2 uses Visit 2 for calibration and enrollment. Try participant 2, 5 or 11 to unlock and sign on both later dates."
+            : vault.museProfile === "v4.1"
+              ? "Try participant 2, 5 or 11 to unlock and sign on two later visits. Muse 2 v4.1 uses only Visit 2 for calibration and enrollment."
+              : muse
+                ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
+                : local
+                  ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
+                  : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
         }
         stage={{
           label: "Recording layout",
@@ -543,7 +545,9 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           {other
             ? `This recording belongs to a different person. Noha will check it against Participant ${person}’s vault.`
             : muse
-              ? "Recordings A and B use separate intervals. Keep the other recording for approval."
+              ? vault.museProfile === "v4.2"
+                ? "Use A to unlock and B to sign. In testing, participants 2, 5 and 11 passed both visits, 3, 6 and 7 passed Visit 4, and 4 and 12 passed Visit 5."
+                : "Recordings A and B use separate intervals. Keep the other recording for approval."
               : local
                 ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
                 : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}

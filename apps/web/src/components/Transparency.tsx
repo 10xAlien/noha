@@ -7,7 +7,12 @@ import v2 from "../../../../ml/metrics/muse.json";
 import v31 from "../../../../ml/metrics/muse-v3.1.json";
 import v3 from "../../../../ml/metrics/muse-v3.json";
 import v41 from "../../../../ml/metrics/muse-v4.1.json";
-import independent from "../../../../ml/metrics/muse-v4.1-independent.json";
+import independent41 from "../../../../ml/metrics/muse-v4.1-independent.json";
+import v42 from "../../../../ml/metrics/muse-v4.2.json";
+import independent42 from "../../../../ml/metrics/muse-v4.2-independent.json";
+import universe from "../../../../ml/metrics/muse-v4.2-universe.json";
+import extended from "../../../../ml/metrics/muse-v4.2-universe-extended.json";
+import interleaved from "../../../../ml/metrics/muse-v4.2-universe-interleaved.json";
 import v4 from "../../../../ml/metrics/muse-v4.json";
 import { readingName } from "./CrossDay";
 import { ScoreCurves } from "./ScoreCurves";
@@ -204,7 +209,7 @@ const costs = [
   ["ML-DSA-44", 1574740],
   ["Ed25519", 752576],
 ] as const;
-const museStudies = { v2, v3, "v3.1": v31, v4, "v4.1": v41 };
+const museStudies = { v2, v3, "v3.1": v31, v4, "v4.1": v41, "v4.2": v42 };
 type MuseTrials = typeof v4.controls.external_confirmation.full;
 
 function runRange(values: number[]) {
@@ -224,6 +229,9 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
       </GlassPanel>
     );
   const report = museStudies[profile as keyof typeof museStudies];
+  const independent = profile === "v4.2" ? independent42 : independent41;
+  const cohort = profile === "v4.2" ? v42 : v41;
+  const oneDate = profile === "v4.1" || profile === "v4.2";
   const controls = "controls" in report ? report.controls : null;
   const external = controls?.external_confirmation.full;
   const clips = Object.values<Record<string, MuseTrials>>(controls ?? {}).flatMap((group) =>
@@ -241,7 +249,7 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
     <GlassPanel className="measures">
       <Heading eyebrow={`HEROIC · Muse 2 · ${profile}`} title="Public EEG replay" />
       <p>
-        {profile === "v4" || profile === "v4.1"
+        {profile === "v4" || oneDate
           ? "Training and enrollment used only Visit 2 from these 12 wearers."
           : "The model learned from visits 2 and 3 of these 12 wearers."}{" "}
         Separate sets of four-second EEG intervals supply the unlock and payment checks.
@@ -298,11 +306,11 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
             </span>
           </div>
         )}
-        {profile === "v4.1" && (
+        {oneDate && (
           <>
             <div className="fact">
               <span>Two return dates</span>
-              <span>{v41.same_returns_every_run.people_both_days} of 8 wearers</span>
+              <span>{cohort.same_returns_every_run.people_both_days} of 8 wearers</span>
               <span className="sub">Unlocked and signed on both dates in all five runs.</span>
             </div>
             <div className="fact">
@@ -316,6 +324,43 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
                 {independent.sites.ahn_same_day.people} on the same day.
               </span>
             </div>
+          </>
+        )}
+        {profile === "v4.2" && (
+          <>
+            <div className="fact">
+              <span>Independent Muse S</span>
+              <span>UNIVERSE · 3–16 days apart</span>
+              <span className="sub">
+                Each test used Lab 1 to fit and enroll. Lab 2 supplied separate unlock and signing
+                readings. The exploratory alternating test takes A and B from the same time period.
+              </span>
+            </div>
+            {[
+              { trial: universe, label: "Fixed eight minutes" },
+              { trial: extended, label: "Longer recording" },
+              { trial: interleaved, label: "Alternating intervals" },
+            ].map(({ trial, label }) => {
+              const attempts = trial.runs.map(
+                ({ readings }) => readings.A.other_attempts + readings.B.other_attempts,
+              );
+              const verified = trial.runs.map(
+                ({ readings }) => readings.A.other_verified + readings.B.other_verified,
+              );
+              return (
+                <div className="fact" key={trial.acquisition.split}>
+                  <span>{label}</span>
+                  <span>
+                    {trial.same_returns_every_run.people_at_least_once} of {trial.people} passed
+                    both checks
+                  </span>
+                  <span className="sub">
+                    {trial.enrolled} enrolled. {runRange(verified)} of {runRange(attempts)}{" "}
+                    other-person attempts verified per run.
+                  </span>
+                </div>
+              );
+            })}
           </>
         )}
         {profile === "v3" && (
@@ -347,10 +392,23 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
       <a className="mono-note" href={`/evidence/muse-${profile}.json`} download>
         Download {profile} measurements
       </a>
-      {profile === "v4.1" && (
-        <a className="mono-note" href="/evidence/muse-v4.1-independent.json" download>
+      {oneDate && (
+        <a className="mono-note" href={`/evidence/muse-${profile}-independent.json`} download>
           Download independent results
         </a>
+      )}
+      {profile === "v4.2" && (
+        <>
+          <a className="mono-note" href="/evidence/muse-v4.2-universe.json" download>
+            Download Muse S fixed-window results
+          </a>
+          <a className="mono-note" href="/evidence/muse-v4.2-universe-extended.json" download>
+            Download Muse S longer-window results
+          </a>
+          <a className="mono-note" href="/evidence/muse-v4.2-universe-interleaved.json" download>
+            Download Muse S alternating results
+          </a>
+        </>
       )}
     </GlassPanel>
   );

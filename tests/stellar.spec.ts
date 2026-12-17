@@ -35,7 +35,7 @@ test("landing page, enrollment, recovery and Stellar testnet review", async ({ p
     testnet: true,
     owner: null,
     muse,
-    ...(muse ? { museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4.1" : "v3.1" } : {}),
+    ...(muse ? { museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4.2" : "v3.1" } : {}),
   });
   if (!submit) await page.route(`${vault}/testnet/*`, (route) => route.abort());
   const errors: string[] = [];

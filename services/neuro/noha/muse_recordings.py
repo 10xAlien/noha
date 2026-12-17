@@ -11,7 +11,7 @@ from scipy.signal import resample_poly  # pyright: ignore[reportMissingTypeStubs
 
 from data import heroic, muse, muse_capture, muse_single
 
-from . import muse_v4, muse_v4_1
+from . import muse_v4, muse_v4_1, muse_v4_2
 from . import protocol as p
 from .encoder import Matrix
 from .muse import CUTOFF as V2_CUTOFF
@@ -36,24 +36,32 @@ V3_1_CUTOFF = CUTOFF
 _fit_lock = Lock()
 
 
-def _single_date_model() -> muse_v4_1.OneDayMuse:
+def _single_date_model() -> muse_v4_2.OneDayMuse:
     # The shared cache can otherwise start two fits on concurrent cold requests.
     with _fit_lock:
-        return muse_v4_1.public_model()
+        return muse_v4_2.public_model()
 
 
 class _Profile(NamedTuple):
     load: Callable[[int, int], tuple[Matrix, Matrix]]
     model: Callable[
-        [], ConsensusMuse | GuardedMuse | QuorumMuse | muse_v4.OneDayMuse | muse_v4_1.OneDayMuse
+        [],
+        ConsensusMuse
+        | GuardedMuse
+        | QuorumMuse
+        | muse_v4.OneDayMuse
+        | muse_v4_1.OneDayMuse
+        | muse_v4_2.OneDayMuse,
     ]
     name: str
 
 
 def _profile(cutoff: float) -> _Profile:
     """Select one acquisition and encoder pair from the exact sealed cutoff."""
+    if cutoff == muse_v4_2.CUTOFF:
+        return _Profile(muse_single.load, _single_date_model, "v4.2")
     if cutoff == muse_v4_1.CUTOFF:
-        return _Profile(muse_single.load, _single_date_model, "v4.1")
+        return _Profile(muse_single.load, muse_v4_1.public_model, "v4.1")
     if cutoff == muse_v4.CUTOFF:
         return _Profile(muse_capture.load, muse_v4.public_model, "v4")
     if cutoff == V3_1_CUTOFF:
@@ -87,12 +95,12 @@ class MuseRecordings(Recordings):
         single = os.getenv("NOHA_MUSE_V4", "0")
         if single not in ("0", "1"):
             raise ValueError("Set NOHA_MUSE_V4 to 0 or 1.")
-        self._new_cutoff = muse_v4_1.CUTOFF if single == "1" else CUTOFF
+        self._new_cutoff = muse_v4_2.CUTOFF if single == "1" else CUTOFF
         self._counts: dict[int, int] = {}
 
     def prepare_calibration(self) -> None:
         """Use the setup screens to prepare public Visit 2 features in memory."""
-        if self._new_cutoff != muse_v4_1.CUTOFF:
+        if self._new_cutoff != muse_v4_2.CUTOFF:
             return
 
         def prepare() -> None:
@@ -144,7 +152,7 @@ class MuseRecordings(Recordings):
             ),
             first=int(a.all(axis=1).sum()),
             second=int(b.all(axis=1).sum()),
-            required=muse_v4_1.MIN_CLEAN if self._new_cutoff == muse_v4_1.CUTOFF else MIN_CLEAN,
+            required=muse_v4_2.MIN_CLEAN if self._new_cutoff == muse_v4_2.CUTOFF else MIN_CLEAN,
             total=len(a),
         )
 

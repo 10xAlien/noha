@@ -47,20 +47,25 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     local: false,
     owner: null,
     persistent: false,
-    museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4.1" : "v3.1",
+    museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4.2" : "v3.1",
     testnet: false,
     passkey: false,
   });
   expect((await request.get(`${vault}/testnet`, { headers })).status()).toBe(404);
   const owner = Number(process.env.NOHA_TEST_WEARER ?? fresh.defaultPerson);
   const other = (owner % 12) + 1;
+  const oneReturn = process.env.NOHA_TEST_VISIT;
+  if (oneReturn && !["4", "5"].includes(oneReturn)) throw Error("Select Visit 4 or Visit 5");
+  const visit = oneReturn ?? "4";
+  const unlockSlot = visit === "4" ? 1 : 3;
+  const signSlot = unlockSlot + 1;
   await page.setViewportSize({ width: 1440, height: 900 });
   const capture = async (step: string) => {
     if (process.env.NOHA_SCREENSHOTS === "1")
       await page.screenshot({ path: `.cache/ui/muse-${step}.png`, fullPage: step !== "landing" });
   };
   await page.goto(`${localUrl}/?view=transparency`);
-  const singleDay = fresh.museProfile === "v4.1";
+  const singleDay = fresh.museProfile === "v4.2";
   const results = page.locator(".measures");
   await expect(results).toContainText(`HEROIC · Muse 2 · ${fresh.museProfile}`);
   await expect(results).toContainText(singleDay ? "only Visit 2" : "visits 2 and 3");
@@ -89,12 +94,20 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(await report.json()).toEqual(archived);
   if (singleDay) {
     await expect(results).toContainText("3 of 8 wearers");
-    const independent = "/evidence/muse-v4.1-independent.json";
+    for (const suffix of ["universe", "universe-extended", "universe-interleaved"]) {
+      const path = `muse-v4.2-${suffix}.json`;
+      const url = `/evidence/${path}`;
+      await expect(results.locator(`a[href="${url}"]`)).toHaveCount(1);
+      expect(await (await request.get(localUrl + url)).json()).toEqual(
+        JSON.parse(readFileSync(`ml/metrics/${path}`, "utf8")),
+      );
+    }
+    const independent = "/evidence/muse-v4.2-independent.json";
     await expect(
       results.getByRole("link", { name: "Download independent results" }),
     ).toHaveAttribute("href", independent);
     expect(await (await request.get(localUrl + independent)).json()).toEqual(
-      JSON.parse(readFileSync("ml/metrics/muse-v4.1-independent.json", "utf8")),
+      JSON.parse(readFileSync("ml/metrics/muse-v4.2-independent.json", "utf8")),
     );
   }
   await capture(`transparency-${fresh.museProfile}`);
@@ -122,7 +135,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await button("Get started").click();
   await screen("Choose a signal source");
   await expect(field("Enrollment recording")).toHaveValue(String(fresh.defaultPerson));
-  if (singleDay) await expect(auth).toContainText("Muse 2 v4.1");
+  if (singleDay) await expect(auth).toContainText("Muse 2 v4.2");
   if (owner !== fresh.defaultPerson)
     await field("Enrollment recording").selectOption(String(owner));
   await expect(field("Enrollment recording").locator("option")).toHaveCount(12);
@@ -171,14 +184,20 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   );
   expect(await state()).toMatchObject({ owner, unlockedUntil: null, lastProof: null });
   await field("Return recording").selectOption(String(owner));
+  await reading.selectOption(String(unlockSlot));
   await button("Unlock vault").click();
   await screen("Your vault is unlocked");
   await expect(button("Add passkey")).toHaveCount(0);
   const unlocked = await state();
-  expect(unlocked.unlockMinute).toBe(1);
+  expect(unlocked.unlockMinute).toBe(unlockSlot);
   const unlock = unlocked.lastProof;
   if (!unlock) throw Error("Missing unlock signature");
-  expect(unlock).toMatchObject({ commitment: signer, kind: "unlock", minute: 1, passkey: false });
+  expect(unlock).toMatchObject({
+    commitment: signer,
+    kind: "unlock",
+    minute: unlockSlot,
+    passkey: false,
+  });
 
   async function verify(label: RegExp, proof: LocalProof) {
     const [file] = await Promise.all([
@@ -211,10 +230,10 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await page.getByLabel("You send").fill("25");
   await button("Review").click();
   const approval = page.getByRole("dialog", { name: "Approve with your mind" });
-  await expect(approval).toContainText("Visit 4 · A used for unlock");
+  await expect(approval).toContainText(`Visit ${visit} · A used for unlock`);
   await expect(field("Signing recording")).toHaveValue(String(owner));
-  await expect(reading).toHaveValue("2");
-  await expect(reading.locator('option[value="1"]')).toHaveCount(0);
+  await expect(reading).toHaveValue(String(signSlot));
+  await expect(reading.locator(`option[value="${unlockSlot}"]`)).toHaveCount(0);
   const rings = approval.locator(".mindprint polygon");
   await expect(rings).toHaveCount(4);
   const positions = () =>
@@ -226,7 +245,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await capture("approve");
   await button("Approve with your mind").click();
   await screen("Signature verified");
-  await expect(approval).toContainText("Visit 4 · B");
+  await expect(approval).toContainText(`Visit ${visit} · B`);
   await expect(approval).toContainText("No XLM moved on Stellar");
   await capture("receipt");
   const paid = await state();
@@ -235,7 +254,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(transfer).toMatchObject({
     commitment: signer,
     kind: "transfer",
-    minute: 2,
+    minute: signSlot,
     passkey: false,
   });
   expect(transfer.digest).not.toBe(unlock.digest);
@@ -248,6 +267,23 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(paid.account?.balances.XLM).toBe("475.00");
   expect(await verify(/^Download receipt$/, transfer)).toContain(unlock.id);
 
+  const run = readdirSync(journal).find(
+    (name) =>
+      !before.has(name) &&
+      name.endsWith(".md") &&
+      readFileSync(`${journal}/${name}`, "utf8").includes(transfer.digest),
+  );
+  if (!run) throw Error("No new replay journal contains the payment digest");
+  const markdown = readFileSync(`${journal}/${run}`, "utf8");
+  expect(markdown).toContain("| unlock | — | Refused (403) |");
+  expect(markdown).toContain(`| unlock | — | Verified | ${unlock.digest} |`);
+  expect(markdown).toContain(`| sign | 25.00 | Verified | ${transfer.digest} |`);
+  console.log(`Local authorization journal: ${journal}/${run}`);
+  if (oneReturn) {
+    await button("Done").click();
+    expect(errors).toEqual([]);
+    return;
+  }
   await button("Done").click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${localUrl}/?view=security`);
@@ -288,19 +324,9 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(second.account?.balances.XLM).toBe("473.00");
   expect(await verify(/^Download receipt$/, receipt)).toContain(later.lastProof.id);
 
-  const run = readdirSync(journal).find(
-    (name) =>
-      !before.has(name) &&
-      name.endsWith(".md") &&
-      readFileSync(`${journal}/${name}`, "utf8").includes(transfer.digest),
+  expect(readFileSync(`${journal}/${run}`, "utf8")).toContain(
+    `| sign | 2.00 | Verified | ${receipt.digest} |`,
   );
-  if (!run) throw Error("No new replay journal contains the payment digest");
-  const markdown = readFileSync(`${journal}/${run}`, "utf8");
-  expect(markdown).toContain("| unlock | — | Refused (403) |");
-  expect(markdown).toContain(`| unlock | — | Verified | ${unlock.digest} |`);
-  expect(markdown).toContain(`| sign | 25.00 | Verified | ${transfer.digest} |`);
-  expect(markdown).toContain(`| sign | 2.00 | Verified | ${receipt.digest} |`);
-  console.log(`Local authorization journal: ${journal}/${run}`);
   expect(writes).toEqual(
     ["preview", "enroll", "unlock", "unlock", "sign", "restore", "unlock", "sign"].map(
       (op) => `${vault}/${op}`,
