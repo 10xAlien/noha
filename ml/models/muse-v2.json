@@ -1,0 +1,7 @@
+{
+  "base": "0fd4a1a0639881614df155a37169c48b36a472be23359447515e52f21a03c0d7",
+  "guard": "4741f82ff5560634cb67ae9c2897dde980deb0e8337cdf011e206343d2349bf5",
+  "max_residual": 1.05,
+  "min_support": 0.4,
+  "control_split": "First 9 by sha256(noha/muse-v2/{person:02}) for development, remaining 18 for confirmation"
+}

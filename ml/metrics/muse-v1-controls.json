@@ -1,0 +1,82 @@
+{
+  "BT": {
+    "records": 26,
+    "min_clean": 27,
+    "median_clean": 28.0,
+    "max_clean": 28,
+    "embedded": 23,
+    "Inconsistent Muse signal": 3
+  },
+  "EB": {
+    "records": 26,
+    "min_clean": 0,
+    "median_clean": 28.0,
+    "max_clean": 28,
+    "embedded": 22,
+    "Inconsistent Muse signal": 3,
+    "Insufficient clean Muse EEG": 1
+  },
+  "MVC": {
+    "records": 25,
+    "min_clean": 0,
+    "median_clean": 28.0,
+    "max_clean": 28,
+    "embedded": 20,
+    "Insufficient clean Muse EEG": 1,
+    "Inconsistent Muse signal": 4
+  },
+  "MVO": {
+    "records": 25,
+    "min_clean": 0,
+    "median_clean": 28.0,
+    "max_clean": 28,
+    "embedded": 20,
+    "Insufficient clean Muse EEG": 1,
+    "Inconsistent Muse signal": 4
+  },
+  "unique_people_embedded": 26,
+  "people": 27,
+  "records": 102,
+  "embedded": 85,
+  "helper_sets": 5,
+  "model_sha256": {
+    "data/heroic.py": "837ceca5f9e44acb3ff74515b2df8528aba3ef103be4a3e9eb3d082f0bc3a62a",
+    "data/muse.py": "9026743935b9614866120d45f2a737c78e3f714b513ecab44269f3f40ab7e99a",
+    "services/neuro/noha/muse.py": "23bc6f17261437e319ba86c7282b664e720dcb336c1e691edba4dbc245e6b813",
+    "services/neuro/noha/vault/drift.py": "7895699a5ed7e87a22b1955f54d285894ea5504f346a22fe2ed5d3adf70d5fcf"
+  },
+  "paired_records": 1224,
+  "recoveries_by_run": [
+    {
+      "BT": 11,
+      "EB": 8,
+      "MVC": 9,
+      "MVO": 3
+    },
+    {
+      "BT": 11,
+      "EB": 8,
+      "MVC": 9,
+      "MVO": 2
+    },
+    {
+      "BT": 11,
+      "EB": 8,
+      "MVC": 9,
+      "MVO": 2
+    },
+    {
+      "BT": 11,
+      "EB": 8,
+      "MVC": 9,
+      "MVO": 2
+    },
+    {
+      "BT": 11,
+      "EB": 8,
+      "MVC": 10,
+      "MVO": 3
+    }
+  ],
+  "projections_checked": 5100
+}

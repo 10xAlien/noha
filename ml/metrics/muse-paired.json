@@ -1,0 +1,303 @@
+{
+  "dataset": "HEROIC Muse 2",
+  "scope": "Exploratory two-day enrollment on the same future dates with the frozen encoder and unchanged cutoff",
+  "protocol": {
+    "dataset_sha256": "f2a54d6ee413aaf5b9ad8027c83f28a1c04384d5e3581c19cc9e4e1c3849be22",
+    "development": [
+      1,
+      2,
+      3
+    ],
+    "fit": [
+      2,
+      3
+    ],
+    "enroll": [
+      2,
+      3
+    ],
+    "evaluate": [
+      4,
+      5
+    ],
+    "restore_before": 5,
+    "runs": 5,
+    "width": 576,
+    "minimum_clean_epochs": 12,
+    "minimum_agreement": 0.4,
+    "sealed_cutoff": 1.55,
+    "sha256": {
+      "data/heroic.py": "837ceca5f9e44acb3ff74515b2df8528aba3ef103be4a3e9eb3d082f0bc3a62a",
+      "data/muse.py": "9026743935b9614866120d45f2a737c78e3f714b513ecab44269f3f40ab7e99a",
+      "services/neuro/noha/muse.py": "23bc6f17261437e319ba86c7282b664e720dcb336c1e691edba4dbc245e6b813",
+      "services/neuro/noha/vault/drift.py": "7895699a5ed7e87a22b1955f54d285894ea5504f346a22fe2ed5d3adf70d5fcf"
+    },
+    "guard": {
+      "base": "0fd4a1a0639881614df155a37169c48b36a472be23359447515e52f21a03c0d7",
+      "guard": "4741f82ff5560634cb67ae9c2897dde980deb0e8337cdf011e206343d2349bf5",
+      "max_residual": 1.05,
+      "min_support": 0.4,
+      "control_split": "First 9 by sha256(noha/muse-v2/{person:02}) for development, remaining 18 for confirmation"
+    }
+  },
+  "enrolled": 12,
+  "return_days": 20,
+  "runs": [
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 6,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 66
+            },
+            "B": {
+              "owner_verified": 6,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 5,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 55
+            }
+          },
+          "both": 5
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 4
+        }
+      },
+      "both_on_return_days": 9,
+      "people_at_least_once": 6,
+      "people_every_available_day": 4,
+      "people_both_days": 3
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 6,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 66
+            },
+            "B": {
+              "owner_verified": 6,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 5,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 55
+            }
+          },
+          "both": 5
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 4
+        }
+      },
+      "both_on_return_days": 9,
+      "people_at_least_once": 6,
+      "people_every_available_day": 4,
+      "people_both_days": 3
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 6,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 66
+            },
+            "B": {
+              "owner_verified": 6,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 5,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 55
+            }
+          },
+          "both": 5
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 4
+        }
+      },
+      "both_on_return_days": 9,
+      "people_at_least_once": 6,
+      "people_every_available_day": 4,
+      "people_both_days": 3
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 6,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 66
+            },
+            "B": {
+              "owner_verified": 6,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 5,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 55
+            }
+          },
+          "both": 5
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 4
+        }
+      },
+      "both_on_return_days": 9,
+      "people_at_least_once": 6,
+      "people_every_available_day": 4,
+      "people_both_days": 3
+    },
+    {
+      "visits": {
+        "4": {
+          "readings": {
+            "A": {
+              "owner_verified": 5,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 6,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 66
+            },
+            "B": {
+              "owner_verified": 6,
+              "owner_attempts": 12,
+              "owner_rejected_before_gate": 5,
+              "other_verified": 0,
+              "other_attempts": 132,
+              "other_rejected_before_gate": 55
+            }
+          },
+          "both": 5
+        },
+        "5": {
+          "readings": {
+            "A": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            },
+            "B": {
+              "owner_verified": 4,
+              "owner_attempts": 8,
+              "owner_rejected_before_gate": 4,
+              "other_verified": 0,
+              "other_attempts": 88,
+              "other_rejected_before_gate": 44
+            }
+          },
+          "both": 4
+        }
+      },
+      "both_on_return_days": 9,
+      "people_at_least_once": 6,
+      "people_every_available_day": 4,
+      "people_both_days": 3
+    }
+  ],
+  "same_returns_every_run": {
+    "both_on_return_days": 9,
+    "people_at_least_once": 6,
+    "people_every_available_day": 4,
+    "people_both_days": 3
+  }
+}

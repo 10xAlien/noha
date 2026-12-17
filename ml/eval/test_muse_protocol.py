@@ -73,3 +73,66 @@ def test_every_probe_checks_all_vaults_even_after_rejection(monkeypatch):
     assert len(attempts) == 10
     assert passed == {(4, 2), (5, 2)}
     assert all(row.restored == 1 for row in gallery.values())
+
+
+def test_guard_pins_and_rejection():
+    from noha.muse_guard import GuardedMuse
+
+    assert json.loads(muse.LOCK.with_name("muse-v2.json").read_text()) == muse.guard_protocol()
+    guard = GuardedMuse.fit([(eeg(i), eeg(i + 4)) for i in range(4)])
+    # The guard is upstream of the fixed projection and cannot override its refusals.
+    readings = (eeg(1), eeg(2))
+    np.testing.assert_allclose(guard.enroll(readings), guard.encoder.enroll(readings))
+    empty = replace(guard.encoder, projection=np.zeros((WIDTH, WIDTH)))
+    with pytest.raises(ValueError, match="Outside Muse signal support"):
+        replace(guard, encoder=empty).probe(readings[0])
+    with pytest.raises(ValueError, match="Outside Muse signal support"):
+        guard.probe(eeg(999) * 1.5)
+
+
+def test_recorded_controls_cover_the_full_population():
+    from data import ahn
+    from ml.eval import muse_controls
+
+    def read(stem):
+        return json.loads(muse.OUTPUT.with_name(stem + ".json").read_text())
+
+    controls = read("muse-controls")
+    assert controls["source_manifest_sha256"] == ahn.MANIFEST_SHA256
+    assert controls["guard"] == muse.guard_protocol()
+    groups = controls["sets"]
+    eligible = set(range(1, 31)) - {5, 6, 7}
+    assert len(muse_controls.split(eligible)) == groups["development"]["people"] == 9
+    assert groups["confirmation"]["people"] == 18
+    assert sum(group["recordings"] for group in groups.values()) == 102
+    for group in groups.values():
+        assert sum(group["early_rejections"].values()) == group["recordings"]
+        assert group["reaching_helper_per_run"] == 0
+        assert group["recoveries"] == [0] * 5
+    earlier = read("muse-v1-controls")
+    assert [sum(t.values()) for t in earlier["recoveries_by_run"]] == [31, 30, 30, 30, 32]
+    unseen = read("muse-unseen")
+    assert unseen["guard"] == muse.guard_protocol()
+    assert unseen["folds"] == 12 and unseen["readings"] == 40
+    assert unseen["reaching_gate_per_run"] == 33
+    assert unseen["other_verified"] == [0] * 5
+
+
+@pytest.mark.parametrize(
+    ("study", "both", "passed"), [("muse", 8, (16, 17)), ("muse-paired", 9, (19,))]
+)
+def test_guarded_results(study, both, passed):
+    result = json.loads(muse.OUTPUT.with_name(study + ".json").read_text())
+    assert result["protocol"]["guard"] == muse.guard_protocol()
+    assert result["enrolled"] == 12 and result["return_days"] == 20
+    assert result["same_returns_every_run"]["both_on_return_days"] == both
+    assert result["same_returns_every_run"]["people_at_least_once"] == 6
+    assert len(result["runs"]) == 5
+    for run in result["runs"]:
+        slots = [slot for day in run["visits"].values() for slot in day["readings"].values()]
+        assert sum(slot["owner_attempts"] for slot in slots) == 40
+        assert sum(slot["owner_verified"] for slot in slots) in passed
+        assert sum(slot["other_attempts"] for slot in slots) == 440
+        assert sum(slot["other_rejected_before_gate"] for slot in slots) == 209
+        assert sum(slot["other_verified"] for slot in slots) == 0
+        assert sum(day["both"] for day in run["visits"].values()) == both

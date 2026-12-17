@@ -1,10 +1,12 @@
 """Sign offline challenges from future HEROIC visits against every enrolled vault."""
 
+import argparse
 import json
 from hashlib import sha256
 from pathlib import Path
 from secrets import token_bytes
 
+from noha import muse_guard
 from noha.muse import AGREEMENT, CUTOFF, MIN_CLEAN, WIDTH, MuseEncoder, public_model
 from noha.vault.drift import DayProfile
 from noha.vault.gate import Credential
@@ -46,11 +48,14 @@ def protocol() -> dict:
     }
 
 
-def enroll(model: MuseEncoder, people: tuple[int, ...]) -> list[dict[int, Local]]:
+def enroll(
+    model: MuseEncoder | muse_guard.GuardedMuse, people: tuple[int, ...], *, paired: bool
+) -> list[dict[int, Local]]:
     galleries: list[dict[int, Local]] = [{} for _ in range(RUNS)]
+    captures = dict(zip(PEOPLE, muse.development(), strict=True)) if paired else {}
     for person in people:
         # The protocol requires complete enrollment. A failure stops the study.
-        sessions = model.enroll(muse.load(person, 2))
+        sessions = model.enroll(captures[person] if paired else muse.load(person, 2))
         for gallery in galleries:
             device = token_bytes(32)
             credential = Credential.enroll(sessions, device, profile=DayProfile(CUTOFF))
@@ -104,12 +109,32 @@ def totals(passed: set, roster: set) -> dict:
     }
 
 
-def report() -> dict:
-    spec = protocol()
-    if json.loads(LOCK.read_text()) != spec or heroic.participants() != PEOPLE:
+def guard_protocol() -> dict:
+    return {
+        "base": sha256(LOCK.read_bytes()).hexdigest(),
+        "guard": sha256((ROOT / "services/neuro/noha/muse_guard.py").read_bytes()).hexdigest(),
+        "max_residual": muse_guard.MAX_RESIDUAL,
+        "min_support": muse_guard.MIN_SUPPORT,
+        "control_split": "First 9 by sha256(noha/muse-v2/{person:02}) for development, remaining 18 for confirmation",
+    }
+
+
+def checked_model(guarded: bool) -> MuseEncoder | muse_guard.GuardedMuse:
+    if json.loads(LOCK.read_text()) != protocol() or heroic.participants() != PEOPLE:
         raise ValueError("Restore the pinned Muse protocol and complete roster")
-    model = public_model()
-    galleries = enroll(model, PEOPLE)
+    if not guarded:
+        return public_model()
+    if json.loads(LOCK.with_name("muse-v2.json").read_text()) != guard_protocol():
+        raise ValueError("Restore the pinned Muse signal guard")
+    return muse_guard.public_model()
+
+
+def report(*, paired: bool = False, guarded: bool = True) -> dict:
+    spec = protocol()
+    model = checked_model(guarded)
+    if guarded:
+        spec["guard"] = guard_protocol()
+    galleries = enroll(model, PEOPLE, paired=paired)
     roster = {(d, i) for i in PEOPLE for d in RETURNS if len(heroic.days(i)) >= d}
     if [sum(day == d for day, _ in roster) for d in RETURNS] != [12, 8]:
         raise ValueError("Unexpected return roster")
@@ -120,7 +145,11 @@ def report() -> dict:
             try:
                 pair.append(model.probe(x))
             except ValueError as exc:
-                if str(exc) not in ("Insufficient clean Muse EEG", "Inconsistent Muse signal"):
+                if str(exc) not in (
+                    "Insufficient clean Muse EEG",
+                    "Inconsistent Muse signal",
+                    "Outside Muse signal support",
+                ):
                     raise
                 pair.append(None)
         probes[day][i] = pair
@@ -130,9 +159,16 @@ def report() -> dict:
         visits, passed = verify(gallery, probes)
         runs.append({"visits": visits, **totals(passed, roster)})
         stable &= passed
+    scope = "Same cohort, later dates. Offline signature challenges only."
+    if paired:
+        spec["enroll"] = [2, 3]
+        scope = (
+            "Exploratory two-day enrollment on the same future dates "
+            "with the frozen encoder and unchanged cutoff"
+        )
     return {
         "dataset": "HEROIC Muse 2",
-        "scope": "Same cohort, later dates. Offline signature challenges only.",
+        "scope": scope,
         "protocol": spec,
         "enrolled": len(PEOPLE),
         "return_days": len(roster),
@@ -142,9 +178,21 @@ def report() -> dict:
 
 
 if __name__ == "__main__":
-    result = report()
-    OUTPUT.write_text(json.dumps(result, indent=2) + "\n")
-    print(OUTPUT)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--paired", action="store_true", help="Use two home visits for enrollment"
+    )
+    parser.add_argument(
+        "--original",
+        action="store_true",
+        help="Reproduce the original study without the signal guard",
+    )
+    args = parser.parse_args()
+    result = report(paired=args.paired, guarded=not args.original)
+    stem = "muse-v1" if args.original else "muse"
+    output = OUTPUT.with_name(stem + ("-paired" if args.paired else "") + ".local.json")
+    output.write_text(json.dumps(result, indent=2) + "\n")
+    print(output)
     print(result["same_returns_every_run"])
     if any(
         reading["other_verified"]

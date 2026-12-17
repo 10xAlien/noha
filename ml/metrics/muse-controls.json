@@ -1,0 +1,47 @@
+{
+  "dataset": "10.6084/m9.figshare.30162868.v1",
+  "source_manifest_sha256": "c82ae37c8e7025f62afb983fdd1d6ab72a6aacb160e106399241091659347250",
+  "guard": {
+    "base": "0fd4a1a0639881614df155a37169c48b36a472be23359447515e52f21a03c0d7",
+    "guard": "4741f82ff5560634cb67ae9c2897dde980deb0e8337cdf011e206343d2349bf5",
+    "max_residual": 1.05,
+    "min_support": 0.4,
+    "control_split": "First 9 by sha256(noha/muse-v2/{person:02}) for development, remaining 18 for confirmation"
+  },
+  "scope": "Wrong-person controls only. Successful recovery requires the exact disposable random word.",
+  "sets": {
+    "development": {
+      "people": 9,
+      "recordings": 36,
+      "early_rejections": {
+        "Outside Muse signal support": 33,
+        "Insufficient clean Muse EEG": 3
+      },
+      "comparisons_per_run": 432,
+      "reaching_helper_per_run": 0,
+      "recoveries": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "confirmation": {
+      "people": 18,
+      "recordings": 66,
+      "early_rejections": {
+        "Outside Muse signal support": 66
+      },
+      "comparisons_per_run": 792,
+      "reaching_helper_per_run": 0,
+      "recoveries": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}
