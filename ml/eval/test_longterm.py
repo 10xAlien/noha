@@ -36,7 +36,7 @@ def test_source_population_is_separate(monkeypatch: pytest.MonkeyPatch):
 def test_external_roster_preserves_unusable_readings(monkeypatch: pytest.MonkeyPatch):
     owners = [Mock(), Mock(), None]
     recover = Mock(side_effect=lambda c, d, p: bool(p))
-    monkeypatch.setattr(longterm, "_recover", recover)
+    monkeypatch.setattr(longterm, "recover_probe", recover)
     row = longterm.verify(owners, 1, {3: [1, 0, None], 4: [1, None, 0]})
     assert row["by_visit_ordinal"]["4"]["genuine"] == {
         "attempts": 2,

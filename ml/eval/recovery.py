@@ -57,7 +57,7 @@ class Counts:
         return row
 
 
-def _recover(credential: Credential, key: bytes, embedding: Matrix) -> bool:
+def recover_probe(credential: Credential, key: bytes, embedding: Matrix) -> bool:
     # A throwaway message has no transaction, intent or authorization attached.
     digest = sha256(b"noha/offline-recovery/v1" + token_bytes(32)).digest()
     try:
@@ -111,7 +111,7 @@ def evaluate(
                 except (ValueError, np.linalg.LinAlgError):
                     outcomes.add(matched, None)
                     continue
-                outcomes.add(matched, _recover(credential, device_key, embedding))
+                outcomes.add(matched, recover_probe(credential, device_key, embedding))
         del credential, device_key
 
     row: dict[str, float] = {

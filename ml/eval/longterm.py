@@ -15,7 +15,7 @@ from noha.vault.gate import Credential
 from data import longterm, visits
 from ml.eval import crossday, sealed
 from ml.eval.baseline import FAR_TARGET
-from ml.eval.recovery import _recover
+from ml.eval.recovery import recover_probe
 from ml.eval.visits import CALIBRATION, TRAIN
 from ml.train import joint, longitudinal
 
@@ -128,7 +128,7 @@ def verify(
                 counts.attempts += 1
                 if probe is None:
                     counts.unusable += 1
-                elif _recover(current.reopen(), current.device, probe):
+                elif recover_probe(current.reopen(), current.device, probe):
                     counts.verified += 1
                     hits[i] += int(i == j)
         results[str(ordinal)] = {"genuine": asdict(same), "different": asdict(different)}

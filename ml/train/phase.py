@@ -1,12 +1,13 @@
 """Fit additional spectral shape and phase features on development participants only."""
 
 from dataclasses import dataclass
+from typing import cast
 
 import numpy as np
 from noha.encoder import WINDOW, Matrix, normalize
 from noha.joint import JointEncoder
 from noha.longitudinal import Projection, features
-from scipy.fft import dct
+from scipy.fft import dct  # pyright: ignore[reportMissingTypeStubs, reportUnknownVariableType]
 
 from ml.eval.visits import TRAIN
 from ml.train import joint, longitudinal
@@ -40,7 +41,7 @@ def spectra(pair: Matrix) -> Pair:
     power = (np.abs(extended) ** 2).mean(axis=-2)
     if not np.isfinite(power).all() or np.any(power <= 0):
         raise ValueError("Missing spectral variation")
-    shape = dct(np.log(power), type=2, norm="ortho", axis=-1)[..., 2:26]
+    shape = cast(Matrix, dct(np.log(power), type=2, norm="ortho", axis=-1))[..., 2:26]
     cross = (coeff[:, :, a] * coeff[:, :, b].conj()).mean(axis=-2)
     imaginary = cross.imag / np.sqrt(power[:, :, a] * power[:, :, b])
     phase = imaginary.reshape(*imaginary.shape[:-1], 24, 3).mean(axis=-1)
@@ -105,7 +106,9 @@ class Development:
 def extract(data: Matrix) -> Development:
     if data.shape[1:] != (2, 2, 4, 15 * WINDOW):
         raise ValueError("Unexpected development dimensions")
-    raw, shape, phase = [], [], []
+    raw: list[Matrix] = []
+    shape: list[Matrix] = []
+    phase: list[Matrix] = []
     for person in data:
         for pair in person:
             raw.append(np.stack([features(pair[0], "open"), features(pair[1], "closed")]))
@@ -113,7 +116,7 @@ def extract(data: Matrix) -> Development:
             shape.append(s)
             phase.append(p)
 
-    def stack(rows):
+    def stack(rows: list[Matrix]) -> Matrix:
         return np.stack(rows).reshape(len(data), 2, 2, 15, -1)
 
     return Development(stack(raw), stack(shape), stack(phase))

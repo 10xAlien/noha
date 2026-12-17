@@ -98,7 +98,7 @@ def test_both_arms_are_evaluated_and_unusable_readings_count(monkeypatch):
         for minute in study.MINUTES
     }
     recover = Mock(side_effect=lambda cred, dev, v: bool(v))
-    monkeypatch.setattr(study, "_recover", recover)
+    monkeypatch.setattr(study, "recover_probe", recover)
     result = study.verify(gallery, 1, probes)
     assert result["genuine"]["both"] == result["genuine"]["single_only"] == 5
     assert result["different"]["attempts"] == 20

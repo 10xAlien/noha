@@ -17,7 +17,7 @@ from noha.vault.projection import WORD
 
 from data import visits
 from ml.eval.baseline import FAR_TARGET, Trials
-from ml.eval.recovery import _recover
+from ml.eval.recovery import recover_probe
 from ml.eval.sealed import CALIBRATION_DRAWS, Local
 from ml.eval.visits import CALIBRATION, HELD_OUT, TRAIN
 from ml.train import joint
@@ -227,10 +227,10 @@ def verify(
                 continue
             active = initial.restore() if minute == 5 else initial
             for j, pair in enumerate(probes[minute]):
-                single = pair.single is not None and _recover(
+                single = pair.single is not None and recover_probe(
                     active.reopen(), active.device, pair.single
                 )
-                consensus = pair.consensus is not None and _recover(
+                consensus = pair.consensus is not None and recover_probe(
                     active.reopen(), active.device, pair.consensus
                 )
                 kind = "genuine" if i == j else "different"

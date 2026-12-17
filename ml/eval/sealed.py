@@ -16,7 +16,7 @@ from noha.vault.projection import WORD
 
 from ml.eval import crossday
 from ml.eval.baseline import FAR_TARGET, Trials
-from ml.eval.recovery import _recover
+from ml.eval.recovery import recover_probe
 from ml.eval.visits import CALIBRATION, HELD_OUT, TRAIN
 from ml.train import joint, longitudinal
 
@@ -126,7 +126,7 @@ def verify(
                 if reading is None:
                     rejected += int(i == j)
                     continue
-                proof = _recover(current.reopen(), current.device, reading)
+                proof = recover_probe(current.reopen(), current.device, reading)
                 if i == j:
                     genuine += int(proof)
                     hits[i] += int(proof)

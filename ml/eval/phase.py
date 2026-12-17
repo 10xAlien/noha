@@ -19,9 +19,9 @@ def development() -> dict[str, object]:
     if TRAIN != range(1, 33):
         raise ValueError("Unexpected development group")
     cohort = phase.extract(longitudinal.recordings(TRAIN, "both"))
-    runs = []
+    runs: list[dict[str, dict[str, float]]] = []
     for folds in joint.partitions():
-        scores = {"joint": [], "phase": []}
+        scores: dict[str, list[baseline.Trials]] = {"joint": [], "phase": []}
         for test in folds:
             model = cohort.fit(np.delete(np.arange(32), test))
             pooled = np.stack(
@@ -36,7 +36,7 @@ def development() -> dict[str, object]:
                 sims = x[:, 1] @ x[:, 0].T
                 same = np.eye(len(test), dtype=bool)
                 scores[name].append(baseline.Trials(sims[same], sims[~same]))
-        runs.append({name: joint._rates(trials) for name, trials in scores.items()})
+        runs.append({name: joint.rates(trials) for name, trials in scores.items()})
     return {
         "mode": "replay",
         "scope": "Development only. Descriptive ROC points.",

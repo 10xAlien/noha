@@ -24,7 +24,7 @@ def partitions() -> Iterator[Indices]:
         yield rng.permutation(ids).reshape(4, 8)
 
 
-def _rates(scores: list[baseline.Trials]) -> dict[str, float]:
+def rates(scores: list[baseline.Trials]) -> dict[str, float]:
     pooled = baseline.Trials(
         np.concatenate([s.genuine.ravel() for s in scores]),
         np.concatenate([s.impostor.ravel() for s in scores]),
@@ -60,7 +60,7 @@ def compare(opened: Matrix, closed: Matrix, folds: Indices) -> dict[str, dict[st
         scores = vectors[:, 1] @ vectors[:, 0].T
         same = np.eye(len(test), dtype=bool)
         combined.append(baseline.Trials(scores[same], scores[~same]))
-    return {"paired": _rates(reference), "joint": _rates(combined)}
+    return {"paired": rates(reference), "joint": rates(combined)}
 
 
 def report() -> dict[str, object]:

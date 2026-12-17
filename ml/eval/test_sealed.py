@@ -36,15 +36,15 @@ def test_only_day_one_and_sealed_material_survive(monkeypatch):
     assert rebound.commitment == local.commitment
     with pytest.raises(UnlockError):
         rebound.reopen().sign(fresh, local.device, bytes(32))
-    assert sealed._recover(rebound.reopen(), rebound.device, fresh)
-    assert not sealed._recover(rebound.reopen(), rebound.device, -fresh)
+    assert sealed.recover_probe(rebound.reopen(), rebound.device, fresh)
+    assert not sealed.recover_probe(rebound.reopen(), rebound.device, -fresh)
 
 
 def test_return_roles_and_denominators(monkeypatch):
     owners = [Mock(), Mock(), None]
     probes = {1: [None, None, None], 4: [1, 1, None], 5: [1, 0, 0]}
     check = Mock(side_effect=lambda cred, dev, x: bool(x))
-    monkeypatch.setattr(sealed, "_recover", check)
+    monkeypatch.setattr(sealed, "recover_probe", check)
     result = sealed.verify(owners, probes)
     assert result["enrolled"] == 2 and result["enrollment_failures"] == 1
     assert result["verified_both_final_readings"] == 1
