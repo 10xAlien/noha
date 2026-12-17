@@ -41,12 +41,15 @@ The cache at `data/cache/ds004148/` needs about 880 MB. Each BrainVision binary 
 
 ### Additional minutes for cross-day authentication
 
-The [cross-day study](../ml/CROSSDAY.md) adds eyes-closed rest, using the same channel order, units and [binary format](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesclosed_eeg.vhdr). The [acquisition protocol](https://www.nature.com/articles/s41597-022-01607-9) puts both initial sessions on the same day. The repeated probes come from a single return visit. The full cache needs about 3.28 GB for 448 one-minute segments and their small channel tables. The cap arm reuses these bytes with all 61 positions in a fixed name order.
+The [cross-day study](../ml/CROSSDAY.md) adds eyes-closed rest, using the same channel order, units and [binary format](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesclosed_eeg.vhdr). The [acquisition protocol](https://www.nature.com/articles/s41597-022-01607-9) puts both initial sessions on the same day. The repeated probes come from a single return visit. The full cache needs about 4.10 GB for 560 unique one-minute segments and 296 channel tables. The cap arm reuses these bytes with all 61 positions in a fixed name order.
+
+The [default public replay](../ml/README.md#replay-enrollment-profiles) uses Weighted with a cutoff of 0.86. It pairs the first **120 seconds of each eye condition** in each of two first-day sessions, then uses one minute per condition for each return decision. The [enrollment manifest](visits_enrollment.sha256) adds 112 second-minute ranges for participants 33–60 and repeats 56 session 2 channel table pins. For a browser enrollment the local engine fetches only the selected recordings, about 59 MB for enrollment and 15 MB per new return reading.
 
 | Recording | Participants | Purpose | SHA-256 pins |
 | --- | --- | --- | --- |
 | Sessions 1 and 3, minute 1 | 01–60 | Fit, calibrate or test by identity split | [open](visits.sha256), [closed](visits_closed.sha256) |
 | Session 2, minute 1 | 33–60 | Second enrollment on the first day | [repeats](visits_repeat.sha256) |
+| Sessions 1 and 2, minute 2 | 33–60 | Extend each first-day session to two minutes per condition | [enrollment](visits_enrollment.sha256) |
 | Session 3, minutes 2 and 3 | 45–60 | Additional disjoint return readings | [repeats](visits_repeat.sha256) |
 | Session 3, minute 2 | 33–44 | Separate calibration for four-minute pooled return readings | [pooled](visits_pooled.sha256) |
 | Session 3, minutes 4 and 5 | 45–60 | Return after discarding enrollment embeddings | [final readings](visits_return.sha256) |
@@ -58,3 +61,10 @@ A suffix such as `.m2` is a cache label. The loader requests bytes 7,320,000 thr
 [OpenNeuro ds007176 v1.0.2](https://doi.org/10.18112/openneuro.ds007176.v1.0.2) provides the [initial external cohort](../ml/LONGTERM.md) and [13 reserved participants](../ml/HOLDOUT.md). Separate manifests pin headers, source byte ranges and compact four-position signals. The two cohorts use 232 one-minute excerpts, about 3.34 GB of transfer and 223 MB of retained cache in addition to the original training data. These experiments use AF3, AF4, TP7 and TP8, referenced to FCz. Published visit labels determine enrollment order. A separate `.venv/bin/python -m data.chronology` audit checks available scan dates only. Most intervals lack complete dates.
 
 For the [sequential experiment](../docs/PROOF.md), `prepare_return` populates checksum-verified cache entries before the timing test. It never decodes the probe. The short reader checks the cached bytes again, crops the leading 20 seconds at the native 500 Hz and then resamples that prefix. No resampling filter can read the remainder of the minute.
+
+### Independent lab-cap and Muse 2 studies
+
+The [independent evaluation](../ml/INDEPENDENT.md) tests Margin, Extended and Weighted with the cutoff fixed at 1.35 on the Dortmund development group. The readers select AF7, AF8, TP9 and TP10, preserve the recorded reference and produce paired eyes-open and eyes-closed intervals at 160 Hz.
+
+- [Dortmund Vital Study](DORTMUND.md) provides two recordings per visit for 16 development and 24 validation participants. Their recording years differ by four to six. Run `make eval-dortmund` for this group. A further 24 people supplied [longer enrollment sessions](DORTMUND.md#reserved-cohort-for-longer-enrollment) for `make eval-reserved` and the local wallet import trial.
+- [HEROIC](HEROIC.md) provides Muse 2 recordings for 12 participants after duplicate exclusions. Run `make eval-heroic` to enroll from the first visit and test three subsequent dates at home. The [recorded results](../ml/INDEPENDENT.md#heroic-muse-2) include enrollment failures, unusable readings and verified signatures by other people.

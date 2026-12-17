@@ -4,7 +4,7 @@ The local replay service includes optional historical counts in the existing `GE
 
 ## How to interpret the counts
 
-Each experiment used 16 participants from OpenNeuro ds004148. Fifteen enrolled. Sessions 1 and 2 were recorded on the first visit. Session 3 supplied repeated readings about one month later. Each reading combined 60 seconds of eyes-open rest and 60 seconds of eyes-closed rest. The four-position channels and the full 61-channel montage both came from laboratory recordings.
+Each experiment used 16 participants from OpenNeuro ds004148. Fifteen enrolled. Sessions 1 and 2 were recorded on the first visit. Session 3 supplied repeated readings about one month later. Extended and Weighted used 120 seconds per condition in each first-day session. Each return reading combined 60 seconds of eyes-open rest and 60 seconds of eyes-closed rest. The four-position channels and the full 61-channel montage both came from laboratory recordings.
 
 Each enrolled owner has one same-person comparison and 15 other-person comparisons per reading, including unusable attempts. Verification means the offline signature check succeeded. A verified other-person comparison is a false acceptance. The three randomized runs reused the same people and recordings. The table gives per-run counts or the observed range, never the sum across runs.
 
@@ -14,6 +14,11 @@ Each enrolled owner has one same-person comparison and 15 other-person compariso
 | `crossday_memory_cap61_paired` | 3 | 33/45 | 1/675 | 9/15 |
 | `crossday_sealed_four_joint` | 5 | 49–52/75 | 1–3/1,125 | 6–7/15 |
 | `crossday_sealed_four_paired` | 5 | 46–47/75 | 0/1,125 | 4–5/15 |
+| `crossday_sealed_four_phase` | 5 | 56/75 | 2/1,125 | 8/15 |
+| `crossday_sealed_four_mixed` | 5 | 51–52/75 | 0/1,125 | 8/15 |
+| `crossday_sealed_four_margin` | 5 | 57–58/75 | 0/1,125 | 9/15 |
+| `crossday_sealed_four_extended` | 5 | 62–63/75 | 0/1,125 | 9–10/15 |
+| `crossday_sealed_four_weighted` | 5 | 65–67/75 | 0/1,125 | 10/15 |
 
 The sealed experiment restored the credential before reading 5. Readings 4 and 5 are a subset of the five-reading results. The number of owners verified on both comes from the recorded intersection of owners, which cannot be inferred by comparing the two per-reading totals.
 
@@ -21,6 +26,11 @@ The sealed experiment restored the credential before reading 5. Readings 4 and 5
 | --- | ---: | ---: | ---: |
 | Joint | 20–21/30 | 0/450 | 10/15 |
 | Paired | 16/30 | 0/450 | 5–6/15 |
+| Phase | 21/30 | 0/450 | 10/15 |
+| Mixed | 20/30 | 0/450 | 10/15 |
+| Margin | 22–23/30 | 0/450 | 11/15 |
+| Extended | 24–25/30 | 0/450 | 11–12/15 |
+| Weighted | 27–29/30 | 0/450 | 13–14/15 |
 
 The in-memory profiles each had 11 owners verify on at least two of three readings. Small, repeated samples cannot establish a live false acceptance rate. Zero observed other-person verifications do not establish zero risk. These experiments included no liveness challenge or ledger transaction.
 
@@ -35,6 +45,7 @@ Append an underscore and a field below to the exact prefix in the first table. A
 | `other_attempts`, `other_verified` | All scheduled different-person attempts and successful signature checks |
 | `owners_all` | Enrolled owners who verified on every reading in the run |
 | `owners_at_least_two` | In-memory profiles only, owners verified two or three times |
+| `same_unusable`, `other_unusable` | Sealed profiles only, attempts with insufficient signal, included in totals |
 | `owners_both_final` | Sealed profiles only, owners who verified on both readings 4 and 5 |
 | `final_same_attempts`, `final_same_verified`, `final_other_attempts`, `final_other_verified` | Sealed profiles only, totals restricted to readings 4 and 5 |
 

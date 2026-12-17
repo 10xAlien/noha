@@ -143,3 +143,29 @@ These 17 December 2026 sessions exercised public recordings in Chrome. Repeated 
 | 08:28:20.098 | Setup · relock | unlock | — | Verified | `32c77c7493891788318d321956f589a86c06e3beae4e26633c5b9a5c0be3c440` | 500.00 |
 
 The [offline review tests](../services/neuro/tests/test_replay_vault.py) reconstruct the heartbeat and a one-XLM return locally. A changed digest, wrong account, stale revision, reused reading, duplicate review, expired unlock or changed amount stops the corresponding check. These tests issue no RPC requests or ledger submissions.
+
+## Weighted replay and cap imports
+
+These browser runs used the updated public profile on 17 December 2026. The wrong-person unlock and the missing passkey left balances unchanged. All amounts are local simulations. The [import journal](IMPORTED_TRIAL.md) records 24 additional public lab-cap sessions including every refusal.
+
+| Time (UTC) | Run | Operation | XLM | Outcome | Authorization digest | Balance |
+| --- | --- | --- | --- | --- | --- | ---: |
+| 09:24:18.950 | Weighted · wallet | enroll | — | Completed | — | 500.00 |
+| 09:24:19.441 | Weighted · wallet | unlock | — | Refused (403) | — | 500.00 |
+| 09:24:30.675 | Weighted · wallet | unlock | — | Verified | `2dfa91f853e24a4ee22415299882699a92f1d0e609ddb2cd9eeac9a1b9ae288e` | 500.00 |
+| 09:24:32.025 | Weighted · wallet | sign | 25.00 | Verified | `5b0f626de07dcb624a19edc847467eefc4710a1becb7631de9f616564ce7a1f9` | 475.00 |
+| 09:24:33.528 | Weighted · wallet | restore | — | Completed | — | 475.00 |
+| 09:24:33.870 | Weighted · wallet | unlock | — | Verified | `6b52258bbb3ea90018a9481f5deec42c3c3db3a1377159a4664f61db2b649862` | 475.00 |
+| 09:24:34.711 | Weighted · wallet | register | — | Completed | — | 475.00 |
+| 09:24:34.776 | Weighted · wallet | sign | 120.00 | Refused (403) | — | 475.00 |
+| 09:24:35.742 | Weighted · wallet | sign | 120.00 | Verified | `aa5972e926fcffccde6371efbcdf69c8e775e0ed5d1249a3b5dd758e334e163d` | 355.00 |
+| 09:24:39.635 | Weighted · wallet | reissue | — | Verified | `898d28c135cf48b174ced42e7c8d23c6fa28f6669a67d5b8e2f522e0ea74646d` | 355.00 |
+| 09:24:43.213 | Weighted · wallet | enroll | — | Completed | — | 500.00 |
+| 09:24:43.748 | Weighted · wallet | unlock | — | Verified | `074ed0a5a069367d4d3fa295ed1cac388a3c7bfdc948d7520cc20c95a3df7040` | 500.00 |
+| 09:24:44.267 | Weighted · wallet | agent | 86.00 | Verified | `c64a0256eae4d2e031ca9274094834170ec02e2604a9bcbbe1c3a18ba551c935` | 414.00 |
+| 09:24:45.256 | Weighted · wallet | lock | — | Completed | — | 414.00 |
+| 09:25:20.093 | Weighted · setup | enroll | — | Completed | — | 500.00 |
+| 09:25:20.701 | Weighted · setup | restore | — | Completed | — | 500.00 |
+| 09:25:23.664 | Weighted · setup | unlock | — | Verified | `98d254e36a9f1000482c1ed1e4913f71a77a3f4e1449bec9a55ab057852f0c4f` | 500.00 |
+| 09:25:25.826 | Weighted · setup | lock | — | Completed | — | 500.00 |
+| 09:25:27.299 | Weighted · setup | unlock | — | Verified | `91a438d2927e95688d7a5b32cad6ace1bcb445ecfa70c9ce78dd9d5a47fb2d2b` | 500.00 |

@@ -1,6 +1,6 @@
 # Cross-day EEG with two spectral resolutions
 
-The [MixedEncoder](../services/neuro/noha/mixed.py) now handles new replay enrollments. In three runs on public EEG it recovered the owner’s signer **52, 51 and 51 times in 75 attempts**. Each run observed **0 other-person signatures in 1,125 attempts**. Eight of 15 enrolled owners signed on all five return readings, up from six or seven with the previous joint model. Ten of 15 signed on both final readings with either model.
+The [MixedEncoder](../services/neuro/noha/mixed.py) remains available for credentials enrolled with mixed-v1. New public credentials use [weighted pooling](WEIGHTED.md). In three runs on public EEG it recovered the owner’s signer **52, 51 and 51 times in 75 attempts**. Each run observed **0 other-person signatures in 1,125 attempts**. Eight of 15 enrolled owners signed on all five return readings, up from six or seven with the previous joint model. Ten of 15 signed on both final readings with either model.
 
 The earlier [shape and phase model](PHASE.md) recovered more owner signatures, 56/75, and also accepted two other-person attempts per run. We selected the mixed model for the observed reduction in wrong-person signatures and consistent recovery on the last two readings. The evaluation participants have appeared in earlier experiments and the aggregate results informed this selection. These are exploratory replay results on a small cohort. They do not establish an error rate for new users, headset performance or physical liveness.
 

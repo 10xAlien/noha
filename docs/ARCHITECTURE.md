@@ -7,7 +7,7 @@ flowchart LR
   EDF[Public PhysioNet EDF] -->|SHA-256| FIF[Local MNE cache]
   FIF --> Summaries[Band power and variation]
   Summaries -->|replay| View[Neural Console and Attack Lab]
-  Visits[OpenNeuro or private paired EEG] --> Joint[Joint encoder]
+  Visits[OpenNeuro or private paired EEG] --> Joint[Cross-day encoder]
   Joint --> DayVault[Sealed cross-day signer]
   View -->|reviewed instruction fields| Wallet[Local replay wallet]
   Wallet -->|local digest| DayVault
@@ -34,7 +34,7 @@ The browser connects to one loopback engine. `make dev` serves [mock wallet oper
 
 ## Cross-day browser approval
 
-1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer using the [mixed encoder](../ml/COHERENCE.md) for new enrollments or the original joint encoder for existing credentials, a BCH helper and a device key. Raw EEG stays local. The browser receives variation and band power.
+1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer with a BCH helper and device key. New public enrollments use [Weighted](../ml/WEIGHTED.md). Imported cap recordings use [Margin with short or extended enrollment](../ml/INDEPENDENT.md). Existing credentials retain their original encoder. Raw EEG stays local. The browser receives variation and band power.
 2. A return reading must recover the key and sign a fresh unlock challenge. The [wallet](../services/neuro/noha/replay_vault.py) verifies the enrolled commitment and opens a 90-second window. Each payment needs a separate unused reading in that window.
 3. The engine checks the balance, daily cap and any agent order. It constructs the [instruction](../services/neuro/noha/receipt.py) with the signer, nonce, reading, amount, recipient, unlock digest and expiry. An enrolled [passkey](../services/neuro/noha/passkey.py) adds an assertion over the same digest for payments above 100 XLM.
 4. After verification, the engine updates the simulated balance and records the authorization in a local Markdown journal. The browser can download and independently verify the JSON receipt. Restore uses ML-KEM to bind the same signer to a new device key. Restore and reissue require a fresh unlock before spending.

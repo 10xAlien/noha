@@ -8,7 +8,7 @@ Use `NOHA_INSTANCE=1 make demo` for [port 3001](http://localhost:3001) and engin
 
 On the [home page](http://localhost:3000/site), **Play video** opens a two-minute film with captions and five chapters. Choose **Get started** there or [open setup](http://localhost:3000/?view=onboarding). Keep participant **46** for the public example or use [two of your own visits](#use-two-of-your-own-visits).
 
-1. **Check signal** reads day one only. Each reading needs at least 10 of 15 usable four-second intervals. All four channels must pass in both eye conditions at the same time. The sensor rows show the lower count across the two readings for each channel.
+1. **Check signal** reads day one only. Public enrollment and two-session cap imports need 20 of 30 usable four-second intervals per reading. Short imports and each return check need 10 of 15. All four channels must pass in both eye conditions at the same time. The sensor rows show the lower count across the two readings for each channel.
 2. **Enroll vault** seals the signer and creates an encrypted backup. Copy the signer commitment for independent receipt checks. **Test restore** rebinds the backup to a fresh device key and confirms the signer stayed the same.
 3. **Unlock vault** checks a return recording. Choose **Minute 4** for the public example or **Reading 1** for local files. The engine recovers the key, signs a fresh challenge and verifies it against the saved commitment. A successful check opens a 90-second signing window.
 4. Review your account, optionally add a passkey and choose **Continue**. Download the unlock receipt, open the console or choose a payment flow below.
@@ -17,11 +17,11 @@ Opening setup with an existing account takes you to the current vault. Expand **
 
 ## Try the public recordings
 
-For a shortcut from an empty console, choose **Enroll with EEG → Enroll vault** with participant **46**. The engine uses the first minute of eyes-open and eyes-closed rest from sessions 1 and 2. Choose **Unlock vault** with the same participant and **Minute 4** of session 3, recorded about a month later. To exercise a refusal, lock the vault and try participant **45** against that enrollment.
+For a shortcut from an empty console, choose **Enroll with EEG → Enroll vault** with participant **46**. The engine uses the first two minutes of eyes-open and eyes-closed rest from sessions 1 and 2. Choose **Unlock vault** with the same participant and **Minute 4** of session 3, recorded about a month later. To exercise a refusal, lock the vault and try participant **45** against that enrollment.
 
-We selected this example after running the public data. In [eight fresh enrollments](../ml/COHERENCE.md#measurements) of 46, all five return readings verified. Participant 45’s readings 4 and 5 failed on the same credentials. See [cohort results](metrics.md) for the wider evaluation.
+We selected this example after running the public data. In [eight prior mixed-model enrollments](../ml/COHERENCE.md#measurements) of 46, all five return readings verified. Participant 45’s readings 4 and 5 failed on the same credentials. See [cohort results](metrics.md) for the wider evaluation.
 
-The [loader](../data/visits.py) checks each downloaded byte range against the [pinned manifests](../data/README.md#additional-minutes-for-cross-day-authentication). It requests about 29 MB for the first-day sessions and 15 MB per uncached later reading. OpenNeuro supplies laboratory cap channels AF7, AF8, TP9 and TP10 at 500 Hz. Processing converts microvolts to volts and resamples each minute independently at 160 Hz.
+The [loader](../data/visits.py) checks each downloaded byte range against the [pinned manifests](../data/README.md#additional-minutes-for-cross-day-authentication). It requests about 59 MB for the first-day sessions and 15 MB per uncached later reading. OpenNeuro supplies laboratory cap channels AF7, AF8, TP9 and TP10 at 500 Hz. Processing converts microvolts to volts and resamples each minute independently at 160 Hz.
 
 ## Sign a local payment
 
@@ -64,7 +64,9 @@ To enable the second factor, open [Security](http://localhost:3000/?view=securit
 
 ## Use two of your own visits
 
-Use consented, trusted recordings on one computer. Gather one eyes-open and one eyes-closed resting recording per day. Each file needs at least **120 seconds**. The importer uses the first two minutes, splits them into two disjoint readings and pairs the corresponding minutes of both conditions. The second visit must have a later calendar date. Use the same electrode montage, reference and recording protocol on both days.
+Use consented, trusted recordings on one computer. Use FCz-referenced laboratory EEG. The file format cannot verify which reference the operator used. The [Muse 2 transfer test](../ml/INDEPENDENT.md#heroic-muse-2) recorded false acceptances. Keep wearable experiments separate.
+
+For the short protocol, gather one eyes-open and one eyes-closed resting recording per day. Each file needs at least **120 seconds**. The importer uses the first two minutes, splits them into two disjoint readings and pairs the corresponding minutes of both conditions. The second visit must have a later calendar date. Use the same electrode montage, reference and recording protocol on both days.
 
 Run `make setup` once, then prepare your files from the repository root. Replace the example dates and paths with yours. Choose a new private output directory outside the checkout.
 
@@ -77,9 +79,23 @@ PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.prepare_recordings \
 NOHA_RECORDINGS="$HOME/noha-visits" make demo
 ```
 
+For longer enrollment, add `--enroll-second OPEN CLOSED` with two more **120-second** files from a separate session on the first day. Noha uses a full two minutes per condition from each session. Add `--later-second OPEN CLOSED` to use separate recordings from the return date. This option takes the first **60 seconds** from each of the four return files. Either option works independently.
+
+```sh
+PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.prepare_recordings \
+  --enroll 2026-10-10 open-1.edf closed-1.edf \
+  --enroll-second open-2.edf closed-2.edf \
+  --later 2026-11-12 open-3.edf closed-3.edf \
+  --later-second open-4.edf closed-4.edf \
+  --output "$HOME/noha-long-visits"
+
+NOHA_RECORDINGS="$HOME/noha-long-visits" make demo
+```
+
 - **EDF, BDF or FIF** files must label four EEG channels AF7, AF8, TP9 and TP10. MNE supplies calibrated volts. Confirm channel calibration in the original files.
 - **CSV** needs the header `AF7,AF8,TP9,TP10` and one row per sample. Specify the actual sample rate and unit, for example `--csv-rate 256 --csv-units uV`. The importer accepts V, mV and uV.
-- Use a whole-number sample rate between 128 and 1024 Hz. The importer rejects nonfinite values, missing channels, recordings shorter than two minutes and samples at or above 1 mV in absolute value.
+- Use a whole-number sample rate between 128 and 1024 Hz. The importer rejects nonfinite values, missing channels, short inputs and, by default, samples at or above 1 mV in absolute value.
+- Use `--cap-offsets` only with calibrated FCz cap files that retain a DC offset. It preserves raw samples below 50 mV in absolute value. The engine subtracts the mean of each four-second interval, then enforces the same 1 mV limit, variation, step and dropout checks. Intervals with large transients fail. The flag does not change the credential cutoff.
 - The engine accepts only the configured local source. Choose **Reading 1** to unlock and **Reading 2** to sign. Receipts use slots 4 and 5 for these two readings. These slots correspond to minutes 4 and 5 only in the public dataset.
 - For [Mac persistence](#keep-the-vault-or-add-a-passkey), give each recording source its own private vault directory.
 
@@ -87,27 +103,29 @@ NOHA_RECORDINGS="$HOME/noha-visits" make demo
 
 The output directory contains sensitive EEG in **unencrypted** files. Keep it outside cloud sync, source control and shared folders. The importer writes a private directory with mode `0700` and three files with mode `0600`. The engine requires an absolute physical path, refuses symlinks and requires owner-only access. It reads filenames from the fixed format. The browser receives derived variation and band power after a successful operation. It cannot select a filesystem path or retrieve raw samples through the vault.
 
-The manifest contains the two operator-declared dates, SHA-256 digests, channel order, sample rate, unit and format version. Each binary file, `enrollment.f32` or `later.f32`, contains little-endian float32 volts in C order with shape `(2, 2, 4, 9600)`. The axes are reading, condition (open then closed), electrode and sample. The reader checks both files for exact repeated four-second blocks and overlapping slice boundaries. The manifest is pinned in memory after its first successful read. These checks detect accidental data reuse and changes. A person controlling the recording source can fabricate samples or dates.
+The manifest contains the two operator-declared dates, SHA-256 digests, channel order, sample rate, unit and format version. Each binary file, `enrollment.f32` or `later.f32`, contains little-endian float32 volts in C order with shape `(2, 2, 4, 9600)` for v1. With `--enroll-second`, the v2 enrollment file has shape `(2, 2, 4, 19200)` and the return shape stays the same. The axes are reading, condition (open then closed), electrode and sample. The reader checks both files for exact repeated four-second blocks and overlapping slice boundaries. The manifest is pinned in memory after its first successful read. These checks detect accidental data reuse and changes. A person controlling the recording source can fabricate samples or dates.
 
 ## Verify the model
 
 [Wang et al., OpenNeuro ds004148](https://openneuro.org/datasets/ds004148/versions/1.0.1) supplied the public data under [CC0](https://s3.amazonaws.com/openneuro.org/ds004148/dataset_description.json). Participants 01–32 supplied development data. Calibration used 33–44. The public selector covers 45–60.
 
-New enrollments use the [mixed model](../ml/COHERENCE.md). It combines the [six joint projections](../ml/models/joint-v1.json) with [eight additional projections](../ml/models/mixed-v1.json) that capture spectral shape, phase and relationships between channels. The [reader](../services/neuro/noha/recordings.py) verifies both file hashes. The authenticated cutoff in each credential selects a single model. Existing joint credentials keep their original model through restore and reissue. A failed match leaves the approval unsigned.
+New public enrollments use the [weighted model](../ml/WEIGHTED.md) at a cutoff of 0.86. Imported cap recordings use the [Dortmund protocol](../ml/INDEPENDENT.md), with a cutoff of 1.35. Both import formats use Margin for each return reading. Two-session enrollment uses Extended to combine first-day intervals. All models combine the [six joint projections](../ml/models/joint-v1.json) with [eight additional projections](../ml/models/mixed-v1.json) that capture spectral shape, phase and relationships between channels. The [reader](../services/neuro/noha/recordings.py) verifies both file hashes. The authenticated cutoff in each credential selects a single model. Existing joint and mixed credentials keep their original model through restore and reissue. A failed match leaves the approval unsigned.
 
 ```sh
 export PYTHONPATH=services/neuro:. NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 .venv/bin/python -m ml.train.export_mixed --check
 .venv/bin/pytest -q services/neuro/tests/test_enrollment_preview.py services/neuro/tests/test_recordings.py \
   services/neuro/tests/test_private_replay.py services/neuro/tests/test_mixed.py
-make eval-mixed
+make eval-weighted
 ```
 
-The rebuild downloads missing public training files and checks both sets of coefficients within numerical tolerance. The browser flow loads the installed projections directly. `make eval-mixed` writes aggregate recovery and other-person attempt counts to `ml/metrics/mixed.local.json`.
+The rebuild downloads missing public training files and checks both sets of coefficients within numerical tolerance. The browser flow loads the installed projections directly. `make eval-weighted` writes aggregate recovery and other-person attempt counts to `ml/metrics/weighted.local.json`.
 
 ## Private route test journal
 
-The [offline API test](../services/neuro/tests/test_private_replay.py) uses synthetic CSV files and an isolated, in-memory vault. Each run creates a temporary Markdown journal with the unlock and payment digests. There are no Stellar submissions.
+Run `make eval-imported` to test the [longer import through the wallet API](IMPORTED_TRIAL.md) with 24 public participants. It uses separate temporary directories and writes a new Markdown journal under `.cache/imported-study/`.
+
+The [offline API test](../services/neuro/tests/test_private_replay.py) uses synthetic CSV files and an isolated, in-memory vault. It checks all four combinations of short or long enrollment and contiguous or separate return files. Each case creates a temporary Markdown journal with the unlock and payment digests. There are no Stellar submissions.
 
 | Operation | Result | Local XLM |
 | --- | --- | ---: |

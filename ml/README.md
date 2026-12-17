@@ -24,9 +24,24 @@ The [Braindecode EEGNet experiment](deep/README.md) has a separate pinned CPU en
 
 Run `make auth-crossday` for a fresh offline verification with a backup restore. Run `make eval-crossday` to compare repeated signatures, wrong-person controls and longer readings with fresh projections. See the [protocol and recorded results](CROSSDAY.md). The [four-position encoder](LONGITUDINAL.md), [joint encoder](JOINT.md), [lab-cap encoder](CAP.md) and [vault profiles](DRIFT.md) have separate development notes. The [replay API](../docs/CROSSDAY_METRICS.md) shows checked-in historical counts only.
 
-### New replay enrollments
+### Replay enrollment profiles
 
-The [mixed spectral model](COHERENCE.md) joins the previous joint encoder with multitaper and Hann features. New enrollments use this pinned model. Existing joint credentials keep their original encoder. See [all five return readings](metrics/mixed.json) and the [reproduction commands](COHERENCE.md#reproduce).
+The [replay engine](../services/neuro/noha/recordings.py) selects a profile when a vault is created. Existing joint and mixed credentials retain their original encoder and cutoff through restore and reissue.
+
+| Input | New enrollment | Return reading |
+| --- | --- | --- |
+| [Public OpenNeuro ds004148](../data/README.md#additional-minutes-for-cross-day-authentication) | [Weighted](WEIGHTED.md), two first-day sessions with 120 seconds per eye condition in each, cutoff 0.86 | One minute per condition |
+| [Imported recordings](../docs/RECORDINGS.md#use-two-of-your-own-visits) | [Margin](MARGIN.md) at 60 seconds or Extended at 120 seconds per condition in each reading, Dortmund cutoff 1.35 | One minute per condition |
+
+Both profiles use the [mixed spectral projections](COHERENCE.md) and [14 learned weights](MARGIN.md#model-fitting). Long enrollment requires at least 20 of 30 aligned four-second intervals per enrollment session. For each feature it trims the lowest and highest 16% of retained values, rounding the count down, then averages the rest. Return readings need at least 10 of 15 intervals. The shorter profile subtracts each channel’s mean within each interval and requires at least 10 of 15 intervals at enrollment too.
+
+Run `make eval-weighted` to repeat the [public replay evaluation](WEIGHTED.md). Across three fresh issuances the owner signed 65–67/75 times and others signed 0/1,125 times.
+
+Run `make eval-extended` for the [unweighted enrollment comparison](metrics/extended.json). Fifteen of 16 people enrolled. Three fresh issuances verified **63, 63 and 62 of 75 owner attempts** and **0 of 1,125 other-person attempts** each. Eleven or twelve owners verified on both final readings. This evaluation reuses the original study participants and five readings from a single return visit. `make eval-margin` repeats the [earlier short enrollment experiment](MARGIN.md) with its original within-study cutoff.
+
+### Independent lab and headset recordings
+
+The [independent study](INDEPENDENT.md) tests short and long enrollment profiles at a cutoff fixed on a separate Dortmund development group. `make eval-dortmund` repeats the lab-cap evaluation several years after enrollment. Between 14 and 16 of 23 enrolled owners verified on both readings. `make eval-heroic` repeats the Muse 2 transfer test. **No enrolled owner verified on all three return dates, and other people signed in every issuance.** Run `make eval-reserved` to compare both long enrollment models on a further 24 people, and `make eval-imported` to check the CSV and local wallet path.
 
 ## Further tests
 

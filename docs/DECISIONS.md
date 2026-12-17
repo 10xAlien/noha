@@ -84,3 +84,10 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Keep the disposable [Stellar testnet flow](INTENT.md#browser-approval) separate from the simulated balance. The user first reviews deployment and funding. The second review authorizes only a heartbeat followed by a one-XLM return to that payer. Use a private SDK process, fixed contract addresses and independent digest reconstruction.
 - Record each network submission in Markdown before sending it. Publish only signed public envelopes and ledger metadata from the disposable public demo. Keep imported recordings and persistent vaults local unless the operator explicitly enables testnet.
 - Use paired loopback ports for parallel local sessions. Each engine permits only its own browser origins. Passkeys use the corresponding localhost port.
+
+## 2026-12-17 · Cross-day enrollment and independent validation
+
+- Use [Weighted](../ml/WEIGHTED.md) for public enrollment. Double the first-day signal to eight minutes and leave each return check at one minute per eye condition. Preserve the original chance to fail on each of five non-overlapping readings. A probe supplies no participant label, earlier score or additional retry.
+- Keep the existing mixed and joint vaults on their authenticated profile. New imported FCz cap files use the stricter external cutoff of 1.35. Both formats use the same Margin return embedding. Two longer enrollment sessions use Extended pooling, which passed both return readings for 18/24 owners in the reserved Dortmund group, compared with 14/24 for Weighted.
+- Keep the public comparison group separate from the [external study](../ml/INDEPENDENT.md). Freeze the site cutoff on 16 development participants, report both 24-person groups, and count unusable attempts. Preserve the failed home Muse 2 transfer results. The browser offers no live headset payment path.
+- Preserve high DC offsets only on explicit import request. Never interpolate a rejected interval or relax the per-interval gate. Verify all temporary CSV outputs through the wallet and retain [local receipts and refusals](IMPORTED_TRIAL.md) without participant names or raw EEG.

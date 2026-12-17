@@ -4,7 +4,7 @@ Run `make setup` from the repository root. Use `make demo` for the Neural Consol
 
 ## Cross-day vault
 
-[Enroll, unlock and sign](../../docs/RECORDINGS.md) with public OpenNeuro visits or import two days of local files with `scripts.prepare_recordings`. The [reader](noha/recordings.py) uses the pinned mixed encoder and sealed calibration for new credentials. Existing joint credentials retain their encoder. The [vault](noha/replay_vault.py) verifies a later reading for unlock and a different reading for each approval in that window. A signed instruction updates the local balance after verification. The engine writes a Markdown journal under `.cache/replay-transactions/`.
+[Enroll, unlock and sign](../../docs/RECORDINGS.md) with public OpenNeuro visits or import two days of local files with `scripts.prepare_recordings`. The [reader](noha/recordings.py) uses [Weighted](../../ml/WEIGHTED.md) for public visits and a [separate cap profile](../../ml/INDEPENDENT.md) for imports. Existing joint and mixed credentials retain their encoder. The [vault](noha/replay_vault.py) verifies a later reading for unlock and a different reading for each approval in that window. A signed instruction updates the local balance after verification. The engine writes a Markdown journal under `.cache/replay-transactions/`.
 
 The [testnet controller](noha/testnet.py) starts a disposable payer only after an explicit review. See [browser approval](../../docs/INTENT.md#browser-approval) for the fixed one-XLM flow and verification commands. `NOHA_TESTNET=0 make demo` disables that controller.
 

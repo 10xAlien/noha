@@ -4,6 +4,10 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 
 ## Verified paths
 
+- [x] [Weighted replay](../ml/WEIGHTED.md) improved five-reading recovery from 8/15 to 10/15. Both final readings verified for 13–14/15. Three fresh credentials per owner recorded 0/1,125 other-person signatures per run.
+- [x] [Independent validation](../ml/INDEPENDENT.md) on two disjoint Dortmund groups and one home Muse 2 dataset. A second Dortmund group recorded 18/24 on both returns with Extended and 0/1,104 other-person signatures in each run. The headset transfer produced false acceptances and remains excluded from the browser.
+- [x] [Longer local imports](IMPORTED_TRIAL.md) through the CSV reader, restore, unlock and payment receipt API. All 24 people enrolled, 19 unlocked and 18 signed a local transfer.
+
 - [x] [Browser payment](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) from the landing page through enrollment, backup recovery, month-apart unlock, deployment, funding, heartbeat and transfer. The downloaded proof verified offline and against Stellar RPC.
 - [x] [Mixed spectral model](../ml/COHERENCE.md). In three runs on the same cohort, eight owners signed all five readings and ten signed both final readings. Other-person signatures fell from 1–3 to 0 per 1,125 attempts. Older vaults use their original profile.
 

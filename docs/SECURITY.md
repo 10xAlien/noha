@@ -51,7 +51,7 @@ subject to the spending cap. Retire the account after any suspected compromise.
 
 ## Experimental cross-day credentials
 
-The [historical drift experiment](../ml/DRIFT.md) runs offline. [Current enrollments](../ml/COHERENCE.md) use the mixed model and an encrypted helper. With the correct device factor and no matcher, a test produced 52 signatures on 675 other-person probes. Even with the sealed cutoff, the joint model signed for other people in [all three runs](../ml/CROSSDAY.md). Matching and decoding share signal evidence. Recordings can be replayed. Keep these credentials isolated from network spending.
+The [historical drift experiment](../ml/DRIFT.md) runs offline. [Public enrollments](../ml/WEIGHTED.md) use weighted pooling and an encrypted helper. Imported cap recordings have a separate cutoff. The [home headset trial](../ml/INDEPENDENT.md) produced other-person signatures on every run. Electrode labels alone cannot establish a compatible recording setup. With the correct device factor and no matcher, a test produced 52 signatures on 675 other-person probes. Even with the sealed cutoff, the joint model signed for other people in [all three runs](../ml/CROSSDAY.md). Matching and decoding share signal evidence. Recordings can be replayed. Keep these credentials isolated from network spending.
 
 The replay engine pauses signing for 30 seconds after three failed key recoveries. It keeps the wallet in memory unless the operator configures [macOS Keychain storage](../services/neuro/noha/vault/session_store.py). A restart closes the unlock window. The ML-KEM backup and recovery key share the same session. Restore exercises signer continuity on this device. It cannot recover a lost device independently.
 

@@ -82,3 +82,13 @@ Each 17 December 2026 production run also stopped a second Ada approval when pre
 | 2026-12-17T08:30:23.106Z | mock-intent-14 | sent | 25.00 XLM | Ada | Mock payment |
 | 2026-12-17T08:30:51.575Z | mock-agent-30 | agent | 86.00 XLM | Northwind Air | Mock payment |
 | 2026-12-17T08:30:52.158Z | demo-order | refused | 86.00 XLM | Northwind Air | Agent request denied |
+
+## Weighted enrollment regression
+
+The browser suite verified the landing page, research cards, onboarding, 20-of-30 signal checks, enrollment, refusal of a different participant, unlock, local payment, backup, passkey, reissue and mobile approval. The [replay journal](REPLAY_TRANSACTIONS.md#weighted-replay-and-cap-imports) contains the signed activity. The [imported files trial](IMPORTED_TRIAL.md) covers the local API. The three mock actions below made no network submissions.
+
+| UTC | Activity | Result | Amount | Party | Details |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-17T09:26:15.228Z | mock-intent-14 | sent | 25.00 XLM | Ada | Mock payment |
+| 2026-12-17T09:26:51.822Z | mock-agent-32 | agent | 86.00 XLM | Northwind Air | Mock payment |
+| 2026-12-17T09:26:52.871Z | demo-order | refused | 86.00 XLM | Northwind Air | Agent request denied |
