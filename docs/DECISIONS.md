@@ -53,3 +53,12 @@
 ## 2026-12-17 · Build verification
 
 - Replace the three older floating action versions with [pinned Node 24 actions](research/R11-compliance.md#reproducible-checks). Keep automatic package caches disabled for this build. A clean runner checks the locked dependencies, archived signed requests, browser controls and local Wasm without payment credentials or personal recordings.
+
+## 2026-12-17 · Interface design
+
+- Replace the brief's aurora, neural gradient and iridescent badge with one light per presence state behind near-black, edge-lit panels, and make the primary action a white pill. The owner rejected gradients and glow as generic.
+- Use Solar Line Duotone icons in a single colour. Their CC BY 4.0 licence requires a credit in the app. Every state carries a word and an icon, so colour never works alone.
+- Keep liquid glass to controls, with a CSS fallback. Panels stay near-black, which keeps text readable over the light and the blur within three layers.
+- Show the mode in one chip per screen, because the owner asked for fewer disclaimers. Request 001 still asks for visible simulation and proxy labels, so the [handoff guide](design/HANDOFF.md#9-open-questions-and-known-gaps) follows it until the owner decides.
+- Show only documented numbers, with their sources, on Transparency and the marketing site. The marketing call to action is "Get started", with a custom video player.
+- Set نُهى in Readex Pro. Phone screens use compact variants rather than scaled desktop components.
