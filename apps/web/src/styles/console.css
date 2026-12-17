@@ -4,17 +4,28 @@
   background-attachment: fixed;
 }
 .light-neutral {
-  --light: var(--atmosphere-neutral);
+  --light:
+    radial-gradient(
+      78% 54% at 86% -10%,
+      color-mix(in srgb, var(--color-atmosphere-neutral-core) 58%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      77% 44% at 50% 105%,
+      color-mix(in srgb, var(--color-atmosphere-neutral-deep) 42%, transparent),
+      transparent
+    ),
+    var(--atmosphere-neutral);
 }
 .light-present {
   --light:
     radial-gradient(
-      65% 60% at 90% 0%,
+      72% 74% at 90% 0%,
       color-mix(in srgb, var(--color-atmosphere-present-core) 56%, transparent),
       transparent 84%
     ),
     radial-gradient(
-      100% 75% at 25% -8%,
+      100% 83% at 25% -8%,
       color-mix(in srgb, var(--color-atmosphere-present-deep) 63%, transparent),
       transparent 81%
     ),

@@ -94,7 +94,7 @@ function Signal() {
     <GlassPanel className="signal" data-focus="signal">
       <Heading
         eyebrow="Neural signal"
-        title={`${mode === "mock" ? "Live EEG" : "Contact quality"} · 4 electrodes`}
+        title={`${mode === "mock" ? "Mock EEG" : "Contact quality"} · 4 electrodes`}
       />
       <div className="trace-list">
         {channels.map((key) => {

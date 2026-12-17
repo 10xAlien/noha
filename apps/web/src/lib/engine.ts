@@ -122,12 +122,6 @@ async function local<T extends Mode = Mode>(
 }
 
 export const mock = {
-  impostor: () => mock.attack("impostor"),
-  async transfer() {
-    const { intentId } = await mock.build("1", "Orbit Books");
-    await mock.approve(intentId);
-    return mock.submit(intentId);
-  },
   account: () => local<Account>("/account", undefined, "GET"),
   requests: () => local<Requests>("/agent/requests", undefined, "GET"),
   sources: () => local<Sources>("/sources", undefined, "GET"),
