@@ -23,7 +23,8 @@ from starlette.responses import Response
 
 from data.eegmmidb import DISPLAY_CHANNELS, SAMPLE_RATE, load_replay
 from noha import protocol as p
-from noha.history import historical
+from noha.history import external_history, historical
+from services.attacks import load_controls
 
 ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 ROOT = Path(__file__).resolve().parents[3]
@@ -31,6 +32,8 @@ PILOT = ROOT / "ml" / "metrics" / "baseline.json"
 PAIRED = ROOT / "ml" / "metrics" / "metric.json"
 CROSSDAY = ROOT / "ml" / "metrics" / "crossday.json"
 SEALED = ROOT / "ml" / "metrics" / "sealed.json"
+LONGTERM = ROOT / "ml" / "metrics" / "longterm.json"
+HOLDOUT = ROOT / "ml" / "metrics" / "holdout.json"
 STATS = (
     "eer",
     "genuine_trials",
@@ -215,6 +218,9 @@ def create_app() -> FastAPI:
         """Serve historical aggregates independently of the current replay or trial."""
         data = _measurements(PILOT, PILOT_KEYS) | _measurements(PAIRED, PAIRED_KEYS)
         data |= historical(CROSSDAY, sealed=False) | historical(SEALED, sealed=True)
+        data |= external_history(LONGTERM, adjusted=False) | external_history(
+            HOLDOUT, adjusted=True
+        )
         return p.Metrics(mode="replay", measurements=data)
 
     @app.websocket("/ws")
@@ -224,7 +230,23 @@ def create_app() -> FastAPI:
             return
         await ws.accept()
         try:
-            await _send(ws, "system.mode", p.System(mode="replay", labels=labels))
+            controls: tuple[p.Attack, ...] = ()
+            channel_labels = labels
+            if ws.query_params.get("evidence") == "1":
+                try:
+                    controls = load_controls()
+                except (OSError, ValueError):
+                    await ws.close(code=1011, reason="Invalid historical controls")
+                    return
+                channel_labels = [
+                    *labels,
+                    "Archived controls • includes historical testnet receipts • positive_ steps are legitimate"
+                    if controls
+                    else "Archived controls unavailable",
+                ]
+            await _send(ws, "system.mode", p.System(mode="replay", labels=channel_labels))
+            for control in controls:
+                await _send(ws, "attack.step", control)
             for tick, (quality, bands) in enumerate(cycle(summaries)):
                 await _send(ws, "eeg.quality", quality)
                 await _send(ws, "eeg.bands", bands)

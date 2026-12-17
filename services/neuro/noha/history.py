@@ -1,4 +1,4 @@
-"""Validate and aggregate the two public reference reports for local replay."""
+"""Validate and aggregate the public reference reports for local replay."""
 
 from pathlib import Path
 from typing import Annotated, Literal
@@ -150,11 +150,12 @@ class _SealedHistory(_History):
     paired: _SealedProfile
 
 
-def _range_counts(name: str, profile: _MemoryProfile | _SealedProfile) -> dict[str, float]:
+def _ranges(prefix: str, participants: int, rows: list[Counts]) -> dict[str, float]:
     """Each replicate reuses the same recordings. Preserve its denominator."""
-    rows = [run.counts() for run in profile.runs]
-    prefix = f"crossday_{name}_"
-    result: dict[str, float] = {prefix + "participants": _PEOPLE, prefix + "runs": len(rows)}
+    result: dict[str, float] = {
+        prefix + "participants": participants,
+        prefix + "runs": len(rows),
+    }
     for field in rows[0]:
         values = [row[field] for row in rows]
         if min(values) == max(values):
@@ -163,6 +164,10 @@ def _range_counts(name: str, profile: _MemoryProfile | _SealedProfile) -> dict[s
             result[prefix + field + "_min"] = min(values)
             result[prefix + field + "_max"] = max(values)
     return result
+
+
+def _range_counts(name: str, profile: _MemoryProfile | _SealedProfile) -> dict[str, float]:
+    return _ranges(f"crossday_{name}_", _PEOPLE, [run.counts() for run in profile.runs])
 
 
 def historical(path: Path, *, sealed: bool) -> dict[str, float]:
@@ -185,6 +190,141 @@ def historical(path: Path, *, sealed: bool) -> dict[str, float]:
         return _range_counts("memory_four_paired", report.four_positions) | _range_counts(
             "memory_cap61_paired", report.lab_cap_61
         )
+    except FileNotFoundError:
+        return {}
+    except (ValueError, OSError) as exc:
+        raise HTTPException(503, "Invalid historical aggregate metrics.") from exc
+
+
+class _ExternalAttempts(_Aggregate):
+    attempts: Count
+    unusable: Count
+    verified: Count
+
+    def check(self, expected: int) -> None:
+        if self.attempts != expected or self.unusable + self.verified > expected:
+            raise ValueError("Inconsistent external attempts")
+
+
+class _Return(_Aggregate):
+    genuine: _ExternalAttempts
+    different: _ExternalAttempts
+
+    def check(self, enrolled: int, participants: int) -> None:
+        self.genuine.check(enrolled)
+        self.different.check(enrolled * (participants - 1))
+        # Every probe is compared to each enrolled credential. A missing probe
+        # contributes one unusable comparison per credential in the two pools.
+        if enrolled:
+            unusable, remainder = divmod(
+                self.genuine.unusable + self.different.unusable, enrolled
+            )
+            if (
+                remainder
+                or not 0 <= unusable - self.genuine.unusable <= participants - enrolled
+            ):
+                raise ValueError("Inconsistent unusable probes")
+
+
+class _ExternalRun(_Aggregate):
+    enrollment_attempts: Count
+    enrolled: Count
+    enrollment_unusable: Count
+    enrollment_gate_failures: Count
+    by_visit_ordinal: dict[str, _Return]
+    verified_both_returns: Count
+    genuine_verified_including_failed_enrollments: Count
+    genuine_opportunities_including_failed_enrollments: Count
+
+    def counts(self, participants: int) -> Counts:
+        if (
+            self.enrollment_attempts != participants
+            or self.enrolled + self.enrollment_unusable + self.enrollment_gate_failures
+            != participants
+            or set(self.by_visit_ordinal) != {"3", "4"}
+            or self.genuine_opportunities_including_failed_enrollments != 2 * participants
+        ):
+            raise ValueError("Incomplete external run")
+        visits = self.by_visit_ordinal
+        for visit in visits.values():
+            visit.check(self.enrolled, participants)
+        hits = [visit.genuine.verified for visit in visits.values()]
+        if sum(hits) != self.genuine_verified_including_failed_enrollments or not sum(
+            hits
+        ) - self.enrolled <= self.verified_both_returns <= min(hits):
+            raise ValueError("Inconsistent external owner totals")
+        totals = {
+            "enrolled": self.enrolled,
+            "readings": 2,
+            "owners_all": self.verified_both_returns,
+            "same_opportunities": self.genuine_opportunities_including_failed_enrollments,
+        }
+        for ordinal in ("3", "4"):
+            visit = visits[ordinal]
+            for label, group in (("same", visit.genuine), ("other", visit.different)):
+                for suffix, count in (
+                    ("attempts", group.attempts),
+                    ("verified", group.verified),
+                ):
+                    key = f"{label}_{suffix}"
+                    totals[f"visit{ordinal}_{key}"] = count
+                    totals[key] = totals.get(key, 0) + count
+        return totals
+
+
+class _ExternalHistory(_Aggregate):
+    mode: Literal["replay"]
+    source_dataset: Literal["OpenNeuro ds004148"]
+    external_dataset: Literal["OpenNeuro ds007176 v1.0.2"]
+    training_subjects: Literal[32]
+    model: Literal["JointEncoder"]
+    channels: list[str]
+    reference: Literal["FCz"]
+    conditions: list[str]
+    seconds_per_condition: Literal[60]
+    enrollment_visit_ordinals: list[int]
+    probe_visit_ordinals: list[int]
+    restore_before_visit_ordinal: Literal[4]
+    runs: list[_ExternalRun] = Field(min_length=3, max_length=3)
+
+    def counts(self, cohort: str, participants: int) -> dict[str, float]:
+        if (
+            self.channels != ["AF3", "AF4", "TP7", "TP8"]
+            or self.conditions != ["eyes open", "eyes closed"]
+            or self.enrollment_visit_ordinals != [1, 2]
+            or self.probe_visit_ordinals != [3, 4]
+        ):
+            raise ValueError("Unexpected external recording configuration")
+        rows = [run.counts(participants) for run in self.runs]
+        return _ranges(f"external_{cohort}_four_joint_", participants, rows)
+
+
+class _LongtermHistory(_ExternalHistory):
+    external_subjects: Literal[16]
+    calibration_subjects: Literal[12]
+    minimum_clean_four_second_windows: Literal[10]
+
+
+class _HoldoutHistory(_ExternalHistory):
+    evaluation_subjects: Literal[13]
+    site_development_subjects: Literal[16]
+    adjustment: Literal["Center, regularized symmetric whitening, unit normalization"]
+
+
+def external_history(path: Path, *, adjusted: bool) -> dict[str, float]:
+    """Keep the original external validation and site-adjusted holdout separate."""
+    try:
+        expected = "holdout.json" if adjusted else "longterm.json"
+        if path.name != expected or path.is_symlink():
+            raise ValueError("Unexpected external history path")
+        if path.exists() and (not path.is_file() or path.stat().st_size > 65_536):
+            raise ValueError("Unexpected external history file")
+        raw = path.read_bytes()
+        if adjusted:
+            reserved = _HoldoutHistory.model_validate_json(raw)
+            return reserved.counts("holdout", reserved.evaluation_subjects)
+        original = _LongtermHistory.model_validate_json(raw)
+        return original.counts("longterm", original.external_subjects)
     except FileNotFoundError:
         return {}
     except (ValueError, OSError) as exc:

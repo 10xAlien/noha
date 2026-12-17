@@ -10,7 +10,7 @@
     "check": "make check",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit && corepack pnpm --filter web typecheck",
-    "test": "vitest run packages",
+    "test": "vitest run packages tests/evidence.test.ts",
     "protocol": "node scripts/protocol.mjs"
   },
   "devDependencies": {

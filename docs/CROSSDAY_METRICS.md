@@ -1,6 +1,6 @@
-# Historical cross-month verification counts
+# Historical cross-visit verification counts
 
-The local replay service includes optional historical counts in the existing `GET /metrics` response under `measurements`. They come from the checked-in [in-memory comparison](../ml/metrics/crossday.json) and [sealed comparison](../ml/metrics/sealed.json). The endpoint starts no experiment and does not read `*.local.json` reports. The counts are independent of the replay displayed on screen and the optional local signature trial.
+The local replay service includes optional historical counts in the existing `GET /metrics` response under `measurements`. The original study counts come from the checked-in [in-memory comparison](../ml/metrics/crossday.json) and [sealed comparison](../ml/metrics/sealed.json). The endpoint starts no experiment and does not read `*.local.json` reports. The counts are independent of the replay displayed on screen and the optional local signature trial.
 
 ## How to interpret the counts
 
@@ -39,3 +39,25 @@ Append an underscore and a field below to the exact prefix in the first table. A
 | `final_same_attempts`, `final_same_verified`, `final_other_attempts`, `final_other_verified` | Sealed profiles only, totals restricted to readings 4 and 5 |
 
 If a reference file is absent, the [history reader](../services/neuro/noha/history.py) omits just that file's keys. Invalid required fields, inconsistent counts, malformed files and symbolic links return HTTP 503 with a generic error. Unknown input fields are ignored. No individual scores, calibration cutoffs, samples, credentials or diagnostic strings enter these measurements. The [API tests](../services/neuro/tests/test_replay.py) check the exact keys and counts, missing files, malformed inputs and isolation from local experiments.
+
+## External four-visit study
+
+The external profiles use OpenNeuro ds007176 v1.0.2 with the joint encoder trained on ds004148. Both use four lab-cap positions (AF3, AF4, TP7, TP8) referenced to FCz and 60 seconds per eye condition. Visits 1 and 2 supplied enrollment, visit 3 supplied a first return and visit 4 a return after credential restoration. The final visit is V4 for the original control participants and V3 for the remaining participants. The first three are V0, V1 and V2. [Incomplete date metadata](../ml/HOLDOUT.md#chronology-and-signal-separation) precludes a confirmed elapsed time for every person.
+
+| Prefix and snapshot | Enrolled | Same verified / attempts | Other verified / attempts | Owners verified on both returns |
+| --- | ---: | ---: | ---: | ---: |
+| [`external_longterm_four_joint`](../ml/metrics/longterm.json) | 16/16 | 32/32 | 64–65/480 | 16/16 |
+| [`external_holdout_four_joint`](../ml/metrics/holdout.json) | 13/13 | 16/26 | 0/312 | 6/13 |
+
+**The original external test produced 64–65 false acceptances in 480 other-person attempts per run.** The [first experiment](../ml/LONGTERM.md) used calibration from the training study. Those 16 external participants then became the development group for a [site-adjusted follow-up](../ml/HOLDOUT.md) on 13 different people from the same site. In that group, ten of 26 genuine attempts failed per run. Different participants, calibration and preprocessing prevent attributing the difference to any single change. Zero false acceptances in the smaller group cannot establish safety. All verification attempts supplied the correct credential's device factor. Neither experiment tested a live headset or moved funds.
+
+| Group and visit | Same verified / attempts | Other verified / attempts |
+| --- | ---: | ---: |
+| Original, visit 3 | 16/16 | 32/240 |
+| Original, visit 4 | 16/16 | 32–33/240 |
+| Site adjusted, visit 3 | 7/13 | 0/156 |
+| Site adjusted, visit 4 | 9/13 | 0/156 |
+
+Each external prefix uses the same `participants`, `enrolled`, `runs`, `readings`, `owners_all`, `same_attempts`, `same_verified`, `other_attempts` and `other_verified` fields above. Here `readings` is 2. `same_opportunities` counts both scheduled returns for every participant, including failed enrollments. Actual attempts cover enrolled credentials and include unusable readings. For each enrolled credential, all other participants supply a different-person attempt on each visit.
+
+Prepend `visit3_` or `visit4_` to any of the four attempt and verification fields for that visit. For example, `external_longterm_four_joint_visit4_other_verified_min` is 32 and `external_longterm_four_joint_visit4_other_verified_max` is 33. The reader first totals visits within an issuance, then reports the range across three issuances with the same recordings. It never sums repeated issuances. The [external reader tests](../services/neuro/tests/test_history.py) check file isolation, configuration, enrollment denominators, possible owner intersections and consistency of attempt counts.

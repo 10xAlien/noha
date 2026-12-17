@@ -1,5 +1,10 @@
 # Protocol v0
 
+## Opt-in replay evidence
+
+- `/ws?evidence=1` on the replay server adds a historical label and a single ordered batch of [archived controls](../../docs/CONTROLS.md) in existing `attack.step` events just after `system.mode`. The envelope timestamp is the replay time. Steps starting with `positive_` represent legitimate controls. A missing report has an unavailable label. An invalid report closes this stream with code 1011. The ordinary replay socket is unchanged.
+- `GET /metrics` includes [cross-day and external counts](../../docs/CROSSDAY_METRICS.md). Treat each profile and denominator separately. These are prior evaluations. No change to the wire schema.
+
 ## Replay trial and held-out metrics
 
 - The optional `auth.trial` event has mode `replay`. When `NOHA_TRIAL=1`, the local service runs one offline experiment on prepared public recordings during startup. Browser connections only observe its state. The service broadcasts the cached status about every three seconds. The normal envelope timestamp changes on each broadcast.

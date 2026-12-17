@@ -238,6 +238,8 @@ def test_optional_aggregate_metrics(
 ) -> None:
     monkeypatch.setattr(replay, "CROSSDAY", tmp_path / "crossday.json")
     monkeypatch.setattr(replay, "SEALED", tmp_path / "sealed.json")
+    monkeypatch.setattr(replay, "LONGTERM", tmp_path / "longterm.json")
+    monkeypatch.setattr(replay, "HOLDOUT", tmp_path / "holdout.json")
     report = tmp_path / "pilot.json"
     paired = tmp_path / "paired.json"
     monkeypatch.setattr(replay, "PILOT", report)
@@ -287,7 +289,7 @@ def test_optional_aggregate_metrics(
 def historical(
     signals: NDArray[np.float64], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> TestClient:
-    for name in ("PILOT", "PAIRED", "CROSSDAY", "SEALED"):
+    for name in ("PILOT", "PAIRED", "CROSSDAY", "SEALED", "LONGTERM", "HOLDOUT"):
         original: Path = getattr(replay, name)
         monkeypatch.setattr(replay, name, tmp_path / original.name)
     monkeypatch.setattr(replay, "load_replay", lambda: signals)
@@ -407,3 +409,57 @@ def test_crossday_metrics_reject_malformed_reports(historical: TestClient) -> No
     report = _reference(replay.SEALED)
     del report["joint"]["runs"][0]["by_minute"]["1"]
     reject(replay.SEALED, json.dumps(report))
+
+
+def test_optional_controls_are_archived_and_read_only(historical: TestClient) -> None:
+    with historical.websocket_connect("ws://localhost/ws?evidence=1") as ws:
+        event = p.events.validate_json(ws.receive_text())
+        assert event.type == "system.mode"
+        assert "Archived controls" in event.data.labels[-1]
+        controls = replay.load_controls()
+        assert len(controls) == 10
+        for expected in controls:
+            msg = p.events.validate_json(ws.receive_text())
+            assert msg.mode == "replay" and msg.type == "attack.step"
+            assert msg.data == expected
+        assert ws.receive_json()["type"] == "eeg.quality"
+        assert ws.receive_json()["type"] == "eeg.bands"
+    assert historical.post("/attacks/impostor/run").status_code == 404
+
+
+def test_missing_controls_are_labeled(
+    historical: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(replay, "load_controls", lambda: ())
+    with historical.websocket_connect("ws://localhost/ws?evidence=1") as ws:
+        assert "unavailable" in ws.receive_json()["data"]["labels"][-1]
+        assert ws.receive_json()["type"] == "eeg.quality"
+
+
+def test_invalid_controls_do_not_publish(
+    historical: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def invalid():
+        raise ValueError("do not relay")
+
+    monkeypatch.setattr(replay, "load_controls", invalid)
+    with historical.websocket_connect("ws://localhost/ws?evidence=1") as ws:
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_text()
+        assert exc.value.code == 1011
+        assert "do not relay" not in exc.value.reason
+    with historical.websocket_connect("ws://localhost/ws") as ws:
+        assert ws.receive_json()["type"] == "system.mode"
+        assert ws.receive_json()["type"] == "eeg.quality"
+
+
+def test_external_studies_are_separate(historical: TestClient) -> None:
+    for path in (replay.LONGTERM, replay.HOLDOUT):
+        path.write_text(json.dumps(_reference(path)))
+    result = historical.get("/metrics").json()["measurements"]
+    assert result["external_holdout_four_joint_owners_all"] == 6
+    assert result["external_holdout_four_joint_other_attempts"] == 312
+    assert result["external_longterm_four_joint_other_verified_min"] == 64
+    assert result["external_longterm_four_joint_other_verified_max"] == 65
+    replay.HOLDOUT.write_text("invalid")
+    assert historical.get("/metrics").status_code == 503
