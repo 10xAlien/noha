@@ -1,0 +1,27 @@
+.shell {
+  min-height: 100dvh;
+  padding: var(--space-8) max(var(--space-5), (100% - 990px) / 2);
+  background: var(--atmosphere-neutral);
+  font:var(--text-body-l);
+}
+.shell header,.shell footer,.row,.shell nav,.shell label {
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-3);
+}
+.shell nav {justify-content:flex-start;margin-block:var(--space-6)}
+.heading {margin-top:var(--space-12)}
+.shell footer {margin-top:var(--space-8)}
+.shell p {color:var(--color-text-secondary);margin-top:var(--space-2)}
+.grid,.panel {display:grid;gap:var(--space-5);min-width:0}
+.grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel strong {font:var(--text-number-xl);letter-spacing:var(--text-number-xl-tracking)}
+.panel :global(.marketing){min-height:0;--line:var(--glass-line)}
+.panel select {background:var(--color-bg-raised);border:var(--glass-line);padding:var(--space-2) var(--space-3);border-radius:var(--radius-md)}
+.panel input,.panel progress {width:100%;accent-color:var(--color-status-present-fg)}
+.panel a.row {padding-block:var(--space-2);border-bottom:var(--glass-line)}
+@media(max-width:740px) {
+  .grid {grid-template-columns:minmax(0,1fr)}
+  .shell nav {gap:var(--space-2)}
+  .shell nav button {flex:1 1 44%;padding:var(--space-2);white-space:normal}
+  .shell header {gap:var(--space-2)}
+  .heading {margin-top:var(--space-6)}
+}

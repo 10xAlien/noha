@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon, Logo } from "@/components/ui";
+import { consoleLink, hosted } from "./links";
 
 export const nav = {
   "how-it-works": "How it works",
@@ -35,8 +36,8 @@ export function LinkButton({
 }
 export function Start({ primary = true }: { primary?: boolean }) {
   return (
-    <LinkButton href="/?view=onboarding" primary={primary} icon="alt-arrow-right">
-      Get started
+    <LinkButton href={consoleLink("onboarding")} primary={primary} icon="alt-arrow-right">
+      {hosted ? "Try the mock demo" : "Get started"}
     </LinkButton>
   );
 }

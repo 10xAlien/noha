@@ -9,8 +9,8 @@ const rings = channels.map((name, i) => {
   const center = 276 + i * (78 - 6 * i);
   const traces = [0, 1, 2].map(
     (trail) =>
-      `${Array.from({ length: 360 }, (_, j) => {
-        const a = (j * Math.PI) / 180;
+      `${Array.from({ length: 240 }, (_, j) => {
+        const a = (j * Math.PI) / 120;
         const wobble = 3 * Math.sin(13 * a + i) + 2 * Math.cos(21 * a + i) + 1.5 * Math.sin(32 * a);
         const r = radius + wobble;
         const vertical = 2.5 * Math.cos(11 * a + i) + 1.6 * Math.sin(24 * a + i);
@@ -35,7 +35,7 @@ export function Hero3D({ interactive = false }: { interactive?: boolean }) {
   useEffect(() => {
     const svg = ref.current;
     if (!svg || !interactive) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce), (hover: none)");
     const planes = svg.querySelectorAll("g[data-depth]");
     let visible = false,
       frame = 0,

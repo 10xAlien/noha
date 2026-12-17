@@ -45,7 +45,7 @@ const content = {
         your machine.
       </>
     ),
-    lede: "Run the web app and EEG engine locally. Try public recordings, synthetic controls or a Muse S Athena over LSL from the terminal.",
+    lede: "Run the web app and EEG engine locally. Try public recordings, synthetic controls or a Muse S Athena over LSL.",
     section: Developers,
     action: "Start with a recording.",
     help: "Enroll with public EEG in replay mode. Switch to the mock server to test awake, drowsy and asleep states.",

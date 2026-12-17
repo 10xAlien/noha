@@ -2,6 +2,7 @@ import type { EngineEvent } from "@noha/protocol";
 import { SignatureMatrix, StatBlock } from "./charts";
 import { CodeBlock, FAQItem } from "./controls";
 import { Features, LinkButton, Notes, Receipt, Rows, SectionHeader } from "./kit";
+import { consoleLink, hosted } from "./links";
 
 export function About() {
   return (
@@ -100,7 +101,7 @@ export function Security() {
             [
               "eye",
               "Check the instruction",
-              "The engine reconstructs the heartbeat and the one-XLM transfer. A changed instruction stops the request.",
+              "The engine reconstructs the heartbeat and the reviewed amount and recipient. A changed instruction stops the request.",
               "On device · payment review",
             ],
             [
@@ -156,7 +157,7 @@ export function Security() {
             ]}
           />
         </div>
-        <LinkButton href="/?view=attacks" icon="test-tube">
+        <LinkButton href={consoleLink("attacks")} icon="test-tube">
           Open the Attack Lab
         </LinkButton>
       </section>
@@ -223,7 +224,7 @@ const groups = [
     [
       [
         "Can I use real money?",
-        "No. The local balance is simulated. The optional Stellar testnet flow returns 1 test XLM to the disposable fee payer.",
+        "No. The local balance is simulated. The optional Stellar testnet flow sends 0.01–1.00 test XLM to the disposable fee payer or an existing Stellar testnet account.",
       ],
       [
         "How do I try a testnet payment?",
@@ -318,8 +319,12 @@ make demo
               <span className="site-tag">MOCK · Local</span>Synthetic data and approval controls.
             </div>
             <div className="site-mode">
-              <span className="site-tag">LIVE · Local</span>Muse S Athena over LSL with make
-              auth-live.
+              <span className="site-tag">LIVE · Local</span>
+              <span>
+                Run make live to open the{" "}
+                {hosted ? "headset console" : <a href="/live">headset console</a>} for Muse over
+                LSL.
+              </span>
             </div>
           </div>
         </div>
@@ -617,61 +622,62 @@ export function Research() {
           eyebrow="Muse 2 replay"
           title="Returning home with the headband."
         >
-          The wearable model learned from visits 2 and 3 of the same 12 people. Visit 2 supplied
-          each vault’s enrollment. We tested visits 4 and 5, seven to nine days after enrollment.
+          Twelve people enrolled on Visit 2. Two separate recordings tested unlock and approval on
+          each return date, seven to nine days later. Both studies repeated the checks with five
+          fresh sets of credentials.
         </SectionHeader>
         <div className="site-grid">
           <article className="site-panel site-stack">
-            <small>HEROIC · Five fresh credentials per person</small>
+            <small>v3.1 · Two dates for calibration</small>
             <h3>Later visits</h3>
             <p>
-              Two disjoint sets of four-second windows supply separate unlock and signing checks. Of
-              40 readings, 25 reached key recovery and 24 verified a signature.
+              The default model learned from Visits 2 and 3. Eight people passed both checks on a
+              later date. Three of the eight with two return dates passed on both.
             </p>
             <Rows
               items={[
                 ["Enrolled", "12/12"],
-                ["Owner passed", "24/40"],
+                ["Owner passed", "22/40"],
                 ["Others passed", "0/440"],
-                ["Visits with both", "12/20"],
+                ["Visits with both", "11/20"],
               ]}
             />
-            <code>make eval-muse</code>
+            <code>make eval-muse-v3-1</code>
           </article>
           <article className="site-panel site-stack">
-            <small>Local wallet · Recorded EEG</small>
+            <small>v4 · One date for calibration</small>
             <h3>Unlock and sign</h3>
             <p>
-              Eight people completed both steps on a later visit. Four of the eight with two return
-              dates succeeded on both. We restored the original signer before the second date.
+              Training and enrollment both used Visit 2 alone. Two people passed on both later
+              dates. Participant 5 used Visit 4 to authorize a 0.10 XLM testnet payment.
             </p>
             <Rows
               items={[
-                ["Verified payments", "12/20"],
-                ["Unlock refused", "8/20"],
-                ["Signing refused", "0/12"],
-                ["Stellar submissions", "0"],
+                ["Enrolled", "12/12"],
+                ["Owner passed", "10/40"],
+                ["Others passed", "0/440"],
+                ["Visits with both", "4/20"],
               ]}
             />
-            <code>make eval-muse-wallet</code>
+            <code>make eval-muse-v4</code>
           </article>
           <article className="site-panel site-stack">
             <small>Independent Muse 2 recordings · Ahn and Lee</small>
             <h3>Unfamiliar signals</h3>
             <p>
-              The first wearable model recovered other people’s test secrets in 30–32 of 1,224
-              comparisons. The current model refused all 102 recordings before key recovery. Nine
-              people informed development. The other 18 supplied 66 comparison recordings.
+              A shorter clip test exposed five wrong-person signatures on v3. The new models
+              rejected every tested clip from another wearer. Nine people informed development. The
+              other 18 supplied 66 comparison recordings.
             </p>
             <Rows
               items={[
                 ["People", "27"],
                 ["Recordings", "102"],
-                ["Reached key recovery", "0/102"],
+                ["Full recording matches", "0/1,224"],
                 ["Confirmation matches", "0/792"],
               ]}
             />
-            <code>make eval-muse-controls</code>
+            <code>make eval-muse-v3-1</code>
           </article>
         </div>
       </section>

@@ -11,6 +11,7 @@ import {
   SectionHeader,
   TestnetBadge,
 } from "./kit";
+import { consoleLink, hosted } from "./links";
 import { Actions, Site } from "./Site";
 
 export const metadata = { title: "Noha · Your mind is the key" };
@@ -33,7 +34,10 @@ function Hero() {
           </h1>
           <p>
             Enroll with one day’s brain signal. Unlock a month later and use another reading to sign
-            a payment on Stellar testnet. Try public EEG recordings without a headset.
+            a payment on Stellar testnet.{" "}
+            {hosted
+              ? "Explore the simulation in your browser or run public EEG locally."
+              : "Try public EEG recordings without a headset."}
           </p>
           <Actions />
         </div>
@@ -66,7 +70,7 @@ function AttackLab() {
               <small>Attack Lab</small>
               <h3>Explore the controls</h3>
             </div>
-            <LinkButton href="/?view=attacks" icon="test-tube">
+            <LinkButton href={consoleLink("attacks")} icon="test-tube">
               Open the lab
             </LinkButton>
           </div>
@@ -130,7 +134,7 @@ function Sources() {
     ["Unlock", "Local", "Return EEG must recover the enrolled signer"],
     ["Blink trial", "Simulated", "A separate PhysioNet trial supplies blink responses"],
     ["Key and signature", "Local", "BCH recovery and ML-DSA-44 signing"],
-    ["Testnet payment", "Opt in", "A signed heartbeat and 1 test XLM to the fee payer"],
+    ["Testnet payment", "Opt in", "A signed heartbeat and up to 1 test XLM"],
     ["Attack Lab", "Controls", "Local checks and archived testnet results"],
     ["Quantum break", "Simulated", "The fee payer is assumed compromised"],
     ["Passkey", "Optional", "Adds a second factor above 100 local XLM"],
@@ -158,7 +162,7 @@ function Sources() {
           </div>
         ))}
       </div>
-      <a className="site-ghost" href="/?view=transparency">
+      <a className="site-ghost" href={consoleLink("transparency")}>
         <Icon name="chart-2" /> See the evidence
       </a>
     </section>
@@ -351,7 +355,7 @@ export default function Home() {
                 {[
                   "The account contract checks every payment.",
                   "Spending needs a fresh heartbeat.",
-                  "The testnet walkthrough returns 1 test XLM to the fee payer.",
+                  "The testnet walkthrough sends up to 1 test XLM to the reviewed account.",
                 ]}
               </Notes>
             </div>
@@ -377,7 +381,7 @@ export default function Home() {
             <div className="site-request">
               <h3>Over budget</h3>
               <p>The owner reviews the merchant and the amount.</p>
-              <LinkButton icon="branching-paths-up" href="/?view=agents" primary>
+              <LinkButton icon="branching-paths-up" href={consoleLink("agents")} primary>
                 Review agent requests
               </LinkButton>
             </div>

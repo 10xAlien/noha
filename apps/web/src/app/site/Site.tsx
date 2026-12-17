@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { MarketingNav } from "./controls";
 import { LinkButton, Logo, type SitePage, Start, TestnetBadge } from "./kit";
+import { consoleLink } from "./links";
 import { Story } from "./Story";
 import "./site.css";
 import "./charts.css";
@@ -9,8 +10,8 @@ const sections = {
   Product: {
     "How it works": "/site/how-it-works",
     Security: "/site/security",
-    "Attack Lab": "/?view=attacks",
-    "Agent guardrails": "/?view=agents",
+    "Attack Lab": consoleLink("attacks"),
+    "Agent guardrails": consoleLink("agents"),
   },
   Research: {
     Evidence: "/site/research",
@@ -48,16 +49,16 @@ function Footer() {
         <div className="site-between">
           <span>© 2026 Noha</span>
           <span>Stellar testnet · unaudited</span>
-          <a href="/">Neural Console</a>
+          <a href={consoleLink()}>Neural Console</a>
         </div>
       </div>
     </footer>
   );
 }
 const destinations: Partial<Record<SitePage, [string, string]>> = {
-  security: ["/?view=attacks", "Open Attack Lab"],
-  research: ["/?view=transparency", "View results"],
-  faq: ["/", "Open console"],
+  security: [consoleLink("attacks"), "Open Attack Lab"],
+  research: [consoleLink("transparency"), "View results"],
+  faq: [consoleLink(), "Open console"],
 };
 
 export function Actions({ page }: { page?: SitePage }) {
@@ -79,7 +80,7 @@ export function Site({
   children,
   page,
   title = "Your mind is the key.",
-  lede = "Start with public recordings in the Neural Console. Try a local signature or review a one-XLM transfer on Stellar testnet.",
+  lede = "Start with public recordings in the Neural Console. Try a local signature or review a transfer of up to 1 XLM on Stellar testnet.",
 }: {
   children: ReactNode;
   page?: SitePage;

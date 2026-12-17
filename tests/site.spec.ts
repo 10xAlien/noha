@@ -1,3 +1,4 @@
+import { appendFile, mkdir } from "node:fs/promises";
 import { expect, type Locator, test } from "@playwright/test";
 import { webUrl } from "./loopback";
 import { recordedRates } from "./recorded-rates";
@@ -232,15 +233,60 @@ test("research separates the current replay measurements from earlier trials", a
   const muse = page
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: "Later visits" }) });
-  await expect(muse.locator("dd")).toHaveText(["12/12", "24/40", "0/440", "12/20"]);
+  await expect(muse.locator("dd")).toHaveText(["12/12", "22/40", "0/440", "11/20"]);
   const payments = page
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: "Unlock and sign", exact: true }) });
-  await expect(payments.locator("dd")).toHaveText(["12/20", "8/20", "0/12", "0"]);
+  await expect(payments.locator("dd")).toHaveText(["12/12", "10/40", "0/440", "4/20"]);
   await expect(page.getByRole("row").filter({ hasText: "Earlier joint model" })).toContainText(
     "1–3/1,125",
   );
   await expect(page.getByRole("row").filter({ hasText: "Shape and phase" })).toContainText(
     "2/1,125",
   );
+});
+
+test("browser-only demo locks on drowsiness, exposes receipts and never calls the engine", async ({
+  page,
+}) => {
+  const connections: string[] = [];
+  page.on("websocket", (socket) => {
+    if (!new URL(socket.url()).pathname.startsWith("/_next/")) connections.push(socket.url());
+  });
+  page.on("request", (request) => {
+    if (request.method() !== "GET" || !request.url().startsWith(`${webUrl}/`)) {
+      connections.push(request.url());
+    }
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${webUrl}/demo`);
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Enroll the owner").click();
+  const unlock = button("Unlock the vault");
+  await page.getByLabel("Return signal").selectOption("Other person");
+  await expect(unlock).toBeDisabled();
+  await page.getByLabel("Return signal").selectOption("Owner");
+  await unlock.click();
+  await page.getByLabel("Alertness").selectOption("Drowsy");
+  await expect(unlock).toBeDisabled();
+  await page.getByLabel("Alertness").selectOption("Awake");
+  await unlock.click();
+  await button("Approve 25.00 XLM").click();
+  await expect(page.getByText("475.00 XLM")).toBeVisible();
+  await mkdir(".cache/ui-tests", { recursive: true });
+  await appendFile(
+    ".cache/ui-tests/mock-transactions.md",
+    `## Browser-only demo\n\n| UTC | Activity | Result | Amount | Party | Details |\n| --- | --- | --- | --- | --- | --- |\n| ${new Date().toISOString()} | browser-demo | sent | 25.00 XLM | Ada | Simulated balance 475.00 XLM |\n\n`,
+  );
+  await button("Agent guardrails").click();
+  await button("Revoke agent").click();
+  await expect(page.getByText("Agent revoked")).toBeVisible();
+  await button("Attack Lab").click();
+  await expect(page.getByText("Blocked · heartbeat expired")).toBeVisible();
+  await page.getByRole("slider").press("ArrowLeft");
+  await expect(page.getByText("Presence check passed")).toBeVisible();
+  await button("See testnet receipts").click();
+  await expect(page.locator('a[href^="https://stellar.expert/"]')).toHaveCount(8);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  expect(connections).toEqual([]);
 });
