@@ -255,6 +255,8 @@ def create_app() -> FastAPI:
             summaries = recordings.preview_signal(
                 vault.active.owner if vault.active else vault.default_person
             )
+            if os.getenv("NOHA_OFFLINE") == "1" and not vault.active:
+                recordings.prepare_calibration()
         if testnet_enabled:
             from noha.testnet import attach_testnet
 

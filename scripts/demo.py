@@ -41,6 +41,10 @@ def main() -> None:
 
         # Fetch the public archive before the local server readiness timer starts.
         if not (heroic.CACHE / heroic.FILENAME).is_file():
+            if os.getenv("NOHA_OFFLINE") == "1":
+                raise SystemExit(
+                    "Place the verified HEROIC archive in data/cache/heroic first."
+                )
             print("Downloading the public HEROIC Muse 2 archive (86 MB)…", flush=True)
             heroic.participants()
     processes: list[subprocess.Popen[bytes]] = []
@@ -67,6 +71,8 @@ def main() -> None:
                 time.sleep(0.3)
         # WebAuthn uses a domain for its relying party. Both services still bind to IPv4 loopback.
         location = ORIGIN if mode == "replay" else WEB
+        if mode == "replay" and os.getenv("NOHA_OFFLINE") == "1":
+            location = ORIGIN + "/?view=authentication"
         if mode == "headset":
             location = ORIGIN + "/live"
         print(f"Noha · {mode.upper()} · {location} · Ctrl-C to stop", flush=True)

@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | live | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
+	@echo 'make setup | check | test | demo | muse-local | live | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -72,6 +72,10 @@ data:
 
 replay:
 	$(PY)/python -m uvicorn noha.replay:create_app --factory --host 127.0.0.1 --port $$($(PY)/python -c "from noha.loopback import ENGINE_PORT; print(ENGINE_PORT)")
+
+.PHONY: muse-local
+muse-local:
+	NOHA_MUSE=1 NOHA_MUSE_V4=1 NOHA_TESTNET=0 NOHA_OFFLINE=1 $(PY)/python scripts/demo.py replay
 
 demo: deps
 	@if [ "$$NOHA_MUSE" != 1 ] && [ -z "$$NOHA_RECORDINGS" ]; then $(MAKE) auth-data; fi
@@ -187,12 +191,12 @@ eval-crossday:
 	$(PY)/python -m ml.eval.sealed --compare
 	$(PY)/python -m ml.eval.pooled
 
-.PHONY: controls eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-margin eval-extended eval-weighted eval-dortmund eval-reserved eval-stability eval-imported eval-heroic eval-muse eval-muse-v3-1 eval-muse-v4 eval-muse-paired eval-muse-wallet eval-muse-controls eval-muse-unseen eval-phase proof-tour
+.PHONY: controls eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-margin eval-extended eval-weighted eval-dortmund eval-reserved eval-stability eval-imported eval-heroic eval-muse eval-muse-v3-1 eval-muse-v4 eval-muse-v4-1 eval-muse-independent eval-muse-paired eval-muse-wallet eval-muse-controls eval-muse-unseen eval-phase proof-tour
 controls: auth-data
 	$(PY)/python -m services.attacks
 
-eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-margin eval-extended eval-weighted eval-dortmund eval-reserved eval-stability eval-imported eval-heroic eval-muse eval-muse-v3-1 eval-muse-v4 eval-muse-paired eval-muse-wallet eval-muse-controls eval-muse-unseen eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export OPENBLAS_NUM_THREADS := 1
-eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-margin eval-extended eval-weighted eval-dortmund eval-reserved eval-stability eval-imported eval-heroic eval-muse eval-muse-v3-1 eval-muse-v4 eval-muse-paired eval-muse-wallet eval-muse-controls eval-muse-unseen eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export VECLIB_MAXIMUM_THREADS := 1
+eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-margin eval-extended eval-weighted eval-dortmund eval-reserved eval-stability eval-imported eval-heroic eval-muse eval-muse-v3-1 eval-muse-v4 eval-muse-v4-1 eval-muse-independent eval-muse-paired eval-muse-wallet eval-muse-controls eval-muse-unseen eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export OPENBLAS_NUM_THREADS := 1
+eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-margin eval-extended eval-weighted eval-dortmund eval-reserved eval-stability eval-imported eval-heroic eval-muse eval-muse-v3-1 eval-muse-v4 eval-muse-v4-1 eval-muse-independent eval-muse-paired eval-muse-wallet eval-muse-controls eval-muse-unseen eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export VECLIB_MAXIMUM_THREADS := 1
 eval-longterm:
 	$(PY)/python -m ml.eval.longterm
 
@@ -235,6 +239,12 @@ eval-muse-v3-1:
 
 eval-muse-v4:
 	$(PY)/python -m ml.eval.muse_v4
+
+eval-muse-v4-1:
+	$(PY)/python -m ml.eval.muse_v4_1
+
+eval-muse-independent:
+	$(PY)/python -m ml.eval.muse_independent
 
 eval-muse-paired:
 	$(PY)/python -m ml.eval.muse --paired

@@ -63,9 +63,15 @@ def test_profile_name_comes_from_authenticated_helper(monkeypatch):
     device = bytes(range(32))
     assert source.profile_name(None, device) == "v3.1"
     monkeypatch.setenv("NOHA_MUSE_V4", "1")
-    assert replay.MuseRecordings().profile_name(None, device) == "v4"
+    assert replay.MuseRecordings().profile_name(None, device) == "v4.1"
     sample = np.random.default_rng(77).normal(size=64)
-    for cutoff, name in ((1.55, "v2"), (1.70, "v3"), (1.80, "v3.1"), (1.85, "v4")):
+    for cutoff, name in (
+        (1.55, "v2"),
+        (1.70, "v3"),
+        (1.80, "v3.1"),
+        (1.85, "v4"),
+        (1.90, "v4.1"),
+    ):
         cred = Credential.enroll(np.stack([sample, sample]), device, profile=DayProfile(cutoff))
         assert source.profile_name(cred, device) == name
         with pytest.raises(UnlockError):

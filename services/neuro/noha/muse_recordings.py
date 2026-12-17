@@ -2,15 +2,16 @@
 
 import os
 from collections.abc import Callable
+from threading import Lock, Thread
 from typing import TYPE_CHECKING, NamedTuple, cast
 from zipfile import BadZipFile
 
 import numpy as np
 from scipy.signal import resample_poly  # pyright: ignore[reportMissingTypeStubs, reportUnknownVariableType]
 
-from data import heroic, muse, muse_capture
+from data import heroic, muse, muse_capture, muse_single
 
-from . import muse_v4
+from . import muse_v4, muse_v4_1
 from . import protocol as p
 from .encoder import Matrix
 from .muse import CUTOFF as V2_CUTOFF
@@ -32,16 +33,27 @@ if TYPE_CHECKING:
 _ARCHIVE_ERRORS = (BadZipFile, OSError, ValueError, KeyError, IndexError)
 _ARCHIVE_MESSAGE = "Check the HEROIC Muse 2 archive and the selected recording."
 V3_1_CUTOFF = CUTOFF
+_fit_lock = Lock()
+
+
+def _single_date_model() -> muse_v4_1.OneDayMuse:
+    # The shared cache can otherwise start two fits on concurrent cold requests.
+    with _fit_lock:
+        return muse_v4_1.public_model()
 
 
 class _Profile(NamedTuple):
     load: Callable[[int, int], tuple[Matrix, Matrix]]
-    model: Callable[[], ConsensusMuse | GuardedMuse | QuorumMuse | muse_v4.OneDayMuse]
+    model: Callable[
+        [], ConsensusMuse | GuardedMuse | QuorumMuse | muse_v4.OneDayMuse | muse_v4_1.OneDayMuse
+    ]
     name: str
 
 
 def _profile(cutoff: float) -> _Profile:
     """Select one acquisition and encoder pair from the exact sealed cutoff."""
+    if cutoff == muse_v4_1.CUTOFF:
+        return _Profile(muse_single.load, _single_date_model, "v4.1")
     if cutoff == muse_v4.CUTOFF:
         return _Profile(muse_capture.load, muse_v4.public_model, "v4")
     if cutoff == V3_1_CUTOFF:
@@ -75,8 +87,22 @@ class MuseRecordings(Recordings):
         single = os.getenv("NOHA_MUSE_V4", "0")
         if single not in ("0", "1"):
             raise ValueError("Set NOHA_MUSE_V4 to 0 or 1.")
-        self._new_cutoff = muse_v4.CUTOFF if single == "1" else CUTOFF
+        self._new_cutoff = muse_v4_1.CUTOFF if single == "1" else CUTOFF
         self._counts: dict[int, int] = {}
+
+    def prepare_calibration(self) -> None:
+        """Use the setup screens to prepare public Visit 2 features in memory."""
+        if self._new_cutoff != muse_v4_1.CUTOFF:
+            return
+
+        def prepare() -> None:
+            try:
+                _single_date_model()
+            except (*_ARCHIVE_ERRORS, np.linalg.LinAlgError):
+                # Enrollment will retry and report the regular recording error.
+                return
+
+        Thread(target=prepare, name="muse-calibration", daemon=True).start()
 
     def profile_name(self, credential: Credential | None, device: bytes) -> str:
         cutoff = (
@@ -118,7 +144,7 @@ class MuseRecordings(Recordings):
             ),
             first=int(a.all(axis=1).sum()),
             second=int(b.all(axis=1).sum()),
-            required=muse_v4.MIN_CLEAN if self._new_cutoff == muse_v4.CUTOFF else MIN_CLEAN,
+            required=muse_v4_1.MIN_CLEAN if self._new_cutoff == muse_v4_1.CUTOFF else MIN_CLEAN,
             total=len(a),
         )
 
