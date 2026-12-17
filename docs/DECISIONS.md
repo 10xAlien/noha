@@ -71,8 +71,16 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 
 ## 2026-12-17 · Interactive cross-day wallet
 
-- Use one pinned joint model and the original calibration for the selected OpenNeuro example and [local two-visit import](RECORDINGS.md). The browser sends a recording selection. Only the engine handles samples, recovered secrets or device factors.
+- The first release used one pinned joint model and the original calibration for the selected OpenNeuro example and [local two-visit import](RECORDINGS.md). The browser sends a recording selection. Only the engine handles samples, recovered secrets or device factors.
 - Enroll on two first-day sessions. A different visit must unlock the same signer. Require another return reading for each payment within a 90-second window. Replaying a file demonstrates recovery across visits and provides no proof of a live wearer.
 - Keep the local wallet separate from Stellar. Sign structured local instructions with a fresh nonce. Report each debit after verifying its signature against the original commitment. Expose downloadable receipts and [Markdown journals](REPLAY_TRANSACTIONS.md).
 - Start with an in-memory account. Opt in to encrypted snapshots protected by the macOS Keychain for restarts. The default process retains its local backup only while running.
 - Allow an unlocked owner to register a localhost passkey. When registered, payments above 100 XLM require user verification over the same instruction digest as the ML-DSA signature. Test with an isolated virtual authenticator.
+
+## 2026-12-17 · Guided setup and browser payments
+
+- New credentials use [mixed spectral projections](../ml/COHERENCE.md) with the original quality rules. Restore and reissue use the profile sealed at enrollment. The earlier joint model remains available to existing vaults. Each credential uses exactly one encoder.
+- Preview quality on day one before enrollment. Recover the same signer from the backup, then unlock with a separate visit. Keep the optional local passkey step available after unlock.
+- Keep the disposable [Stellar testnet flow](INTENT.md#browser-approval) separate from the simulated balance. The user first reviews deployment and funding. The second review authorizes only a heartbeat followed by a one-XLM return to that payer. Use a private SDK process, fixed contract addresses and independent digest reconstruction.
+- Record each network submission in Markdown before sending it. Publish only signed public envelopes and ledger metadata from the disposable public demo. Keep imported recordings and persistent vaults local unless the operator explicitly enables testnet.
+- Use paired loopback ports for parallel local sessions. Each engine permits only its own browser origins. Passkeys use the corresponding localhost port.

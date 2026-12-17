@@ -207,10 +207,12 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
   const docs = `${readme}\n${site}`;
   const journal = read("docs/TRANSACTIONS.md");
   const eeg = JSON.parse(read("deployments/eeg.json"));
+  const browser = JSON.parse(read("deployments/console.json"));
   const expiry = JSON.parse(read("deployments/expiry.json"));
   const contracts: Record<"verifier" | "presence" | "spending", { contractId: string }> =
     JSON.parse(read("deployments/testnet.json")).contracts;
   const expected = [
+    browser.wallet,
     eeg.wallet,
     expiry.wallet,
     contracts.verifier.contractId,
@@ -219,6 +221,8 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
   ];
   expect(new Set(readme.match(/\bC[A-Z2-7]{55}\b/g))).toEqual(new Set(expected));
   for (const id of [
+    browser.receipts.heartbeat.hash,
+    browser.receipts.payment.hash,
     eeg.receipts.heartbeat.hash,
     eeg.receipts.payment.hash,
     expiry.receipts.expired.hash,

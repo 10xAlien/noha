@@ -1,6 +1,6 @@
 # Browser verification and transaction journal
 
-On 17 December 2026 the browser tests used a local mock account and public EEG replay. **Zero network submissions.** The [Stellar journal](TRANSACTIONS.md) records 34 earlier testnet transactions. The [local contract journal](LOCAL_TRANSACTIONS.md) covers Wasm calls.
+On 17 December 2026 the browser tests used a local mock account and public EEG replay. The opt-in [browser run](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) added five confirmed testnet transactions to the 34 earlier records. The [replay journal](REPLAY_TRANSACTIONS.md#guided-setup-and-wallet-regression) records local enrollments, recoveries, unlocks, signed instructions and refusals. The [local contract journal](LOCAL_TRANSACTIONS.md) covers Wasm calls.
 
 ## Reproduce
 
@@ -12,6 +12,7 @@ make e2e
 make build
 NOHA_PRODUCTION=1 make e2e
 make test-replay
+make test-onboarding
 ```
 
 The local review used Chrome via `NOHA_BROWSER=chrome`. CI runs the production build in Chromium. The [browser fixture](../tests/mock-session.ts) appends new wallet activity to `.cache/ui-tests/mock-transactions.md` with UTC times, mock IDs, amounts and results. CI copies that Markdown into each run summary. Only the in-memory mock accepts these requests.
@@ -24,6 +25,14 @@ The local review used Chrome via `NOHA_BROWSER=chrome`. CI runs the production b
 | [Wallet and agents](../tests/wallet.spec.ts) | Checksum, seven-decimal precision, daily cap, modal focus, history, merchant approval and denial. |
 | [Website](../tests/site.spec.ts) | Navigation, mobile width, chapter controls, copy buttons, local fonts and artwork, evidence links and 404 handling. |
 | [Public replay](../tests/replay.spec.ts) | Source labels, archived controls, study cohorts, cross-day enrollment and refusal, restore, signing, downloaded verification, virtual WebAuthn, reissue and mobile agent approval. |
+
+## Browser testnet run
+
+Run `make test-stellar-ui` for a new submission. This is the only browser suite that requests network payments. Use `NOHA_INSTANCE=4` to isolate the tests on ports 3004 and 8791, `NOHA_PRODUCTION=1` after `make build` and `NOHA_SCREENSHOTS=1` to save local screen captures. The public [test](../tests/stellar.spec.ts) starts at the landing page and checks that no testnet write occurs before account review.
+
+On 17 December the browser restored the same signer, submitted a setup review and refreshed during deployment. It then submitted one payment review. Friendbot creation, contract deployment, one-XLM funding, heartbeat and one-XLM return all succeeded. The wallet locked, local balance stayed at 500.00 and local transfer history stayed empty. The four downloaded envelopes matched the [public archive](../deployments/console.json). Both ML-DSA signatures verified independently. Five altered copies failed verification when the signer commitment, network, payment envelope, payment hash or wallet was changed. The [Stellar journal](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) records the hashes and fees.
+
+The separate dry run showed a previous signer’s receipt under its own heading, locked the vault at review, unlocked again and returned to the pending review. It made no testnet writes.
 
 ## Visual review
 
@@ -60,3 +69,16 @@ Each [server test](../apps/mock/test_server.py) uses an isolated wallet. The tab
 | Reset | Northwind Air 86 sent. Reset invalidated Ada 10.50 before approval. |
 | Presence | For both Drowsy and Asleep, Ada 1 and 2 and Northwind Air 86 stayed unpaid. The previous intents stayed invalid after waking. |
 | Expiry | Ada 12 approved at 90 seconds and refused on submission at 90.001 seconds. |
+
+## Integrated mock activity
+
+Each 17 December 2026 production run also stopped a second Ada approval when presence switched to Asleep. IDs repeat because each suite starts a new in-memory wallet.
+
+| UTC | Activity | Result | Amount | Party | Details |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-17T08:26:04.684Z | mock-intent-14 | sent | 25.00 XLM | Ada | Mock payment |
+| 2026-12-17T08:26:35.531Z | mock-agent-30 | agent | 86.00 XLM | Northwind Air | Mock payment |
+| 2026-12-17T08:26:36.081Z | demo-order | refused | 86.00 XLM | Northwind Air | Agent request denied |
+| 2026-12-17T08:30:23.106Z | mock-intent-14 | sent | 25.00 XLM | Ada | Mock payment |
+| 2026-12-17T08:30:51.575Z | mock-agent-30 | agent | 86.00 XLM | Northwind Air | Mock payment |
+| 2026-12-17T08:30:52.158Z | demo-order | refused | 86.00 XLM | Northwind Air | Agent request denied |

@@ -1,6 +1,6 @@
 # Cross-day wallet activity
 
-These [browser runs](../tests/replay.spec.ts) used public OpenNeuro EEG and disposable signing keys on 17 December 2026. **No ledger submissions.** The digests identify signed local instructions. [Stellar transaction hashes](TRANSACTIONS.md), [local Wasm calls](LOCAL_TRANSACTIONS.md) and [mock activity](UI_TESTS.md) have separate journals.
+These [browser runs](../tests/replay.spec.ts) used public OpenNeuro EEG and disposable signing keys on 17 December 2026. The table covers local activity. See [the browser payment](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) for the linked testnet run. The digests identify signed local instructions. [Stellar transaction hashes](TRANSACTIONS.md), [local Wasm calls](LOCAL_TRANSACTIONS.md) and [mock activity](UI_TESTS.md) have separate journals.
 
 Each enrollment starts at 500 simulated XLM. Participant 46 supplied the two day-one enrollment sessions and return readings 4 and 5. The refusal on unlock used participant 45. Direct transfers went to Ada. The 120 XLM refusal tested an absent passkey, followed by a verified assertion from an isolated virtual authenticator. Reissue and restore preserved the signer. Replacement started a different account for the 86 XLM Northwind Air order.
 
@@ -106,3 +106,40 @@ The [private recording import](RECORDINGS.md#private-route-test-journal) exercis
 | Agent | A changed 85 order failed. Northwind Air 86 verified once. Duplicate order refused. |
 | Restart | Ada 25 verified. Restart preserved the receipt and 475 balance. |
 | Concurrent tabs | Two submissions for the same 25 instruction. Only one signature and debit. |
+
+## Guided setup and wallet regression
+
+These 17 December 2026 sessions exercised public recordings in Chrome. Repeated unlocks have separate challenges. Only the third setup proceeded to the testnet reviews. Its [five ledger transactions](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) used the same signer as the restored vault. All other rows below were local.
+
+| Time (UTC) | Run | Operation | XLM | Outcome | Authorization digest | Balance |
+| --- | --- | --- | --- | --- | --- | ---: |
+| 08:14:15.073 | Setup · first review | enroll | — | Completed | — | 500.00 |
+| 08:14:15.411 | Setup · first review | restore | — | Completed | — | 500.00 |
+| 08:14:16.663 | Setup · first review | unlock | — | Verified | `4cc3d48e96e01e9a854f530c1fcec97715fe54a5854f30946fea09e0e648b42d` | 500.00 |
+| 08:15:32.050 | Setup · dry run | enroll | — | Completed | — | 500.00 |
+| 08:15:32.623 | Setup · dry run | restore | — | Completed | — | 500.00 |
+| 08:15:33.928 | Setup · dry run | unlock | — | Verified | `db9294ca8f510f221852d1e15ea4d0a9584924ffa1169830d8dc12c32e6ee958` | 500.00 |
+| 08:21:09.697 | Setup · testnet | enroll | — | Completed | — | 500.00 |
+| 08:21:09.997 | Setup · testnet | restore | — | Completed | — | 500.00 |
+| 08:21:14.631 | Setup · testnet | unlock | — | Verified | `9a0fb8097a0fb86574237409244351e6fabf5b623229123e5da3eb67f5bb8a99` | 500.00 |
+| 08:24:33.917 | Local wallet | enroll | — | Completed | — | 500.00 |
+| 08:24:34.239 | Local wallet | unlock | — | Refused (403) | — | 500.00 |
+| 08:24:35.542 | Local wallet | unlock | — | Verified | `40a8b080cf0084ed8cdc5d20fb4aae4d85f014a605a790db6e4775e3c78f1144` | 500.00 |
+| 08:24:36.112 | Local wallet | sign | 25.00 | Verified | `d4fa68be19e2cd8f596aabbc51be53ff2d4406f974363c57d6f7b1a95a3a41fc` | 475.00 |
+| 08:24:36.652 | Local wallet | restore | — | Completed | — | 475.00 |
+| 08:24:36.754 | Local wallet | unlock | — | Verified | `6596210439f75ce53c51e4ae42b43db4bee62d181aaf5945ba58bf7a9f8f05d9` | 475.00 |
+| 08:24:37.114 | Local wallet | register | — | Completed | — | 475.00 |
+| 08:24:37.162 | Local wallet | sign | 120.00 | Refused (403) | — | 475.00 |
+| 08:24:37.530 | Local wallet | sign | 120.00 | Verified | `8bb5e51d68f7dfdf5fe64f2485e7a4b925f6e16db3478f94a530cc88d037e603` | 355.00 |
+| 08:24:38.220 | Local wallet | reissue | — | Verified | `f62800c75ae8b0454229233845a7ba5401258a80bb2c1a5898160d88cb4e25e6` | 355.00 |
+| 08:24:39.115 | Local wallet | enroll | — | Completed | — | 500.00 |
+| 08:24:39.354 | Local wallet | unlock | — | Verified | `b5364bda70a0d33bb39c7d83c6f697cc7dbebbad3dc6d102611ea59665c49fcc` | 500.00 |
+| 08:24:39.587 | Local wallet | agent | 86.00 | Verified | `6830ea90edac4bccf4fd2db13cb9de23c53bcdba5725a9324d9dd0a4940b901f` | 414.00 |
+| 08:24:39.854 | Local wallet | lock | — | Completed | — | 414.00 |
+| 08:28:09.750 | Setup · relock | enroll | — | Completed | — | 500.00 |
+| 08:28:10.355 | Setup · relock | restore | — | Completed | — | 500.00 |
+| 08:28:15.332 | Setup · relock | unlock | — | Verified | `6ee0ef78f28bbe31d2017a84d3b6ab1d10c037e2387de747209b7e36c970f532` | 500.00 |
+| 08:28:18.494 | Setup · relock | lock | — | Completed | — | 500.00 |
+| 08:28:20.098 | Setup · relock | unlock | — | Verified | `32c77c7493891788318d321956f589a86c06e3beae4e26633c5b9a5c0be3c440` | 500.00 |
+
+The [offline review tests](../services/neuro/tests/test_replay_vault.py) reconstruct the heartbeat and a one-XLM return locally. A changed digest, wrong account, stale revision, reused reading, duplicate review, expired unlock or changed amount stops the corresponding check. These tests issue no RPC requests or ledger submissions.
