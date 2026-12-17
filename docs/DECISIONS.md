@@ -2,19 +2,17 @@
 
 ## 2026-12-16 · Foundation
 
-- Adopt the brief's default Apache-2.0 license. Preserve the original planning files locally and use copies in `docs/agents` as the contributor references. No live link or receipts until verified.
+- License the code under Apache-2.0.
 - Use Corepack directly to select the workspace version of pnpm. This leaves existing global tool shims intact. Node 24 satisfies Smart Account Kit's higher minimum. Resolve the Python stack through uv and commit both lockfiles.
 - Keep one Python schema source in the engine. A FastAPI mock imports the same validators so simulated events are checked before delivery. Generate declarations and reject drift in CI.
-- Use a temporary platform monitor until the UI agent supplies the production interface. Keep the mode persistent. Prefer a hosted synthetic mock when authorized for deployment to avoid sending personal signals to a server.
+
 - Preserve privacy over the proposed live waveform feed. Only mock mode can send synthetic frames. Playback may send summary power and flatline indicators. The WebSocket never exposes personal recordings or an authentication score oracle.
 
 ## 2026-12-16 · Research and publication
 
-- The owner requested private development under 10xAlien. Keep agency and UI briefs in the private repository. Reconfirm visibility before public release. The official event tabs still require verification, as recorded in R11.
-- R1–R3 support an independent CAP-87 verifier on SDK 30 and OpenZeppelin revision a3725b8. The published 0.8 tag depends on SDK 28. Explicitly enforce signer membership and operation shape in addition to contract address. Use a dedicated heartbeat route for an installed spending rule.
+- Use an independent CAP-87 verifier on SDK 30 and OpenZeppelin revision a3725b8. The published 0.8 tag depends on SDK 28. Explicitly enforce signer membership and operation shape in addition to contract address. Use a dedicated heartbeat route for an installed spending rule.
 - R4 and R7 select PyCA cryptography for in-process signing, authenticated wrapping and backups. Galois is a variable-time research decoder. Do not treat recovery or reissue as a production guarantee.
 - R5–R9 favor verified public PhysioNet baselines, in-process playback and disjoint calibration and evaluation subjects. Defer live LSL, recordings and personal-data handling. Do not ship a score oracle or use a research-only foundation model for authentication.
-- R10 sets the design handoff. Keep the platform viewer disposable. Show uncertainty, provenance and proxy channel labels whenever a source is replayed.
 
 ## 2026-12-16 · Account scope
 
@@ -52,13 +50,22 @@
 
 ## 2026-12-17 · Build verification
 
-- Replace the three older floating action versions with [pinned Node 24 actions](research/R11-compliance.md#reproducible-checks). Keep automatic package caches disabled for this build. A clean runner checks the locked dependencies, archived signed requests, browser controls and local Wasm without payment credentials or personal recordings.
+- Replace the three older floating action versions with [pinned Node 24 actions](../.github/workflows/check.yml). Keep automatic package caches disabled for this build. A clean runner checks the locked dependencies, archived signed requests, browser controls and local Wasm without payment credentials or personal recordings.
 
 ## 2026-12-17 · Interface design
 
-- Replace the brief's aurora, neural gradient and iridescent badge with one light per presence state behind near-black, edge-lit panels, and make the primary action a white pill. The owner rejected gradients and glow as generic.
+- Use one light per presence state behind edge-lit panels. A white pill identifies the primary action.
 - Use Solar Line Duotone icons in a single colour. Their CC BY 4.0 licence requires a credit in the app. Every state carries a word and an icon, so colour never works alone.
 - Keep liquid glass to controls, with a CSS fallback. Panels stay near-black, which keeps text readable over the light and the blur within three layers.
-- Show the mode in one chip per screen, because the owner asked for fewer disclaimers. Request 001 still asks for visible simulation and proxy labels, so the [handoff guide](design/HANDOFF.md#9-open-questions-and-known-gaps) follows it until the owner decides.
+
 - Show only documented numbers, with their sources, on Transparency and the marketing site. The marketing call to action is "Get started", with a custom video player.
 - Set نُهى in Readex Pro. Phone screens use compact variants rather than scaled desktop components.
+
+## 2026-12-17 · UI ownership
+
+Codex now owns the UI implementation alongside the platform. The [design handoff](design/HANDOFF.md) and [shared tokens](../packages/ui/tokens.css) define the screens. Protocol events and verified receipts determine the values and claims in the running app.
+
+- Keep LIVE, REPLAYED and MOCK distinct. The mode chip expands to show source details. Mark simulated steps and proxy contacts in context.
+- Model Awake, Drowsy and Asleep as explicit mock controls. Drowsy and Asleep stop approval and discard pending requests. Returning to Awake requires a fresh presence check. No sleep classifier runs on personal data.
+- Use the handoff’s CSS glass recipes and local font assets. The browser draws synthetic EEG samples on canvas. Recovery rehearsal uses disposable mock metadata.
+- Keep internal planning, briefs and competitive analysis outside the repository. Retain technical evidence and setup instructions.

@@ -35,7 +35,7 @@ The [local monitor](http://127.0.0.1:3000) displays public EEG summaries. Watch 
 | `make verify-testnet` | Read back historical testnet transactions and check hashes, outcomes and fees. History can expire. |
 | `make smoke-testnet` | Create a fresh disposable wallet with free test XLM. Exercise actual signatures, transfers, invalid authorization, heartbeat expiry and renewal. The vault receives **synthetic embeddings**. No headset is involved. |
 
-Run `make setup` once before individual commands if you skipped the demo. No owner keys are needed. The web page is a temporary integration monitor. The full onboarding and payment interface remains in progress.
+Run `make setup` once before individual commands if you skipped the demo. No owner keys are needed.
 
 ## Local account experiments
 
@@ -102,6 +102,6 @@ make contracts
 
 ## Sources and license
 
-Public replay uses Gerwin Schalk's [PhysioNet EEGMMIDB](https://physionet.org/content/eegmmidb/1.0.0/) under ODC-By. See [data attribution](data/README.md). The repository contains shared linear coefficients, aggregate evaluations and checksums. It excludes recordings, personal templates and neural-network weights. The [longitudinal data](data/README.md) include OpenNeuro ds004148 and [ds007176](ml/LONGTERM.md). The implementation uses MNE, Braindecode, OpenZeppelin Stellar Contracts and the Stellar SDK. [Related projects](docs/research/R3-prior-art.md) include Starseal. [EEG model research](docs/research/R6-eeg-biometrics.md) informed the evaluation.
+Public replay uses Gerwin Schalk's [PhysioNet EEGMMIDB](https://physionet.org/content/eegmmidb/1.0.0/) under ODC-By. See [data attribution](data/README.md). The repository contains shared linear coefficients, aggregate evaluations and checksums. It excludes recordings, personal templates and neural-network weights. The [longitudinal data](data/README.md) include OpenNeuro ds004148 and [ds007176](ml/LONGTERM.md). The implementation uses MNE, Braindecode, OpenZeppelin Stellar Contracts and the Stellar SDK. [EEG model research](docs/research/R6-eeg-biometrics.md) informed the evaluation.
 
 Noha code is licensed under [Apache-2.0](LICENSE).

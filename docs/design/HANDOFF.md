@@ -566,7 +566,7 @@ Transient failures use an Error toast, for example "Transaction failed · Heartb
 
 ### 6.3 LIVE, REPLAYED and MOCK
 
-The ModeChip shows the mode on every screen. Each mode changes what the screens may show. The platform requests are in `docs/agents/REQUESTS.md`.
+The ModeChip shows the mode on every screen. Each mode changes what the screens may show.
 
 | | MOCK | REPLAYED | LIVE |
 |---|---|---|---|
@@ -1036,12 +1036,8 @@ Today the deployed account enforces the heartbeat and bounded transfers. The pas
 
 ## 9. Open questions and known gaps
 
-1. **Honesty labels need the owner's call.**
-   - The design consolidates labels into one ModeChip per screen, because the owner asked for fewer disclaimers.
-   - Request 001 asks to keep mode, simulation and contact-proxy labels visible, and `system.mode` sends those labels in `labels`.
-   - Until the owner decides, follow request 001. Show each of the `labels` as a Neutral Chip after the ModeChip. Put a "Simulated" Chip (Neutral, test-tube icon) next to any simulated value, and write "proxy" next to the TP9 and TP10 contact in replay.
-   - A proposed alternative is a ModeChip that expands on hover or focus to list the labels.
-2. **Testnet badges.** The brief asks for a testnet badge on every chain action. The design carries "Testnet" in the ModeChip on every screen and names the network in chain-action copy. Add `TestnetBadge` next to submit buttons and receipts if the owner wants both.
+1. **Mode and source.** Keep the mode chip visible. Expand it to read the source labels. Mark simulated events and replay contact proxies in context.
+2. **Testnet badges.** The mode chip names the network. Receipts identify the transaction and network.
 3. **Planned passkey.** These parts design a passkey that the account doesn't enforce yet; Security shows it as Planned:
    - Onboarding 6 Passkey.
    - Send 4 Passkey needed.
@@ -1051,7 +1047,7 @@ Today the deployed account enforces the heartbeat and bounded transfers. The pas
 
    Until the account reports a passkey signer, skip onboarding step 6 and hide the passkey rows. Keep the Planned row in Security.
 4. **Revoke against reissue.**
-   - The brief's tour step was "Revoke and reissue", and the protocol has a `revoke` intent kind. The Security flow (`docs/SECURITY.md`) says reissue keeps the signer and old kits still unlock it, so the tour follows the Security flow.
+   - The protocol has a `revoke` intent kind. The Security flow (`docs/SECURITY.md`) says reissue keeps the signer and old kits still unlock it, so the tour follows the Security flow.
    - If credential revocation ships, update tour step 9 and Security 5 together.
 5. **Enrollment task copy.** Onboarding 4 says "From 100, in sevens", while How it works says "From 100, in threes". Use whatever the enrollment protocol uses, in both places.
 6. **Attack Lab 5 source.**
