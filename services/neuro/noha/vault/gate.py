@@ -29,6 +29,7 @@ _TAG = 16
 _KEM = 1088
 _WRAPPED = _NONCE + 32 + _TAG
 _SEALED_OVERHEAD = _NONCE + _WRAPPED + _TAG
+_HELPERS = (projection.HELPER_SIZE, drift.HELPER_SIZE, drift.DAY_HELPER_SIZE)
 
 
 class UnlockError(Exception):
@@ -51,7 +52,7 @@ def _seal(key: bytes, payload: bytes | bytearray, aad: bytes) -> bytes:
 
 
 def _open_record(key: bytes, sealed: bytes, aad: bytes) -> bytes:
-    if len(sealed) - _SEALED_OVERHEAD not in (projection.HELPER_SIZE, drift.HELPER_SIZE):
+    if len(sealed) - _SEALED_OVERHEAD not in _HELPERS:
         raise ValueError("Invalid record size")
     return _aes(key).decrypt(sealed[:_NONCE], sealed[_NONCE:], aad)
 
@@ -104,7 +105,9 @@ class Credential:
             raise UnlockError from None
 
     @contextmanager
-    def _unlock(self, sample: ArrayLike, device_key: bytes) -> Generator[bytearray, None, None]:
+    def _unlock(
+        self, sample: ArrayLike, device_key: bytes
+    ) -> Generator[tuple[bytearray, projection.Profile], None, None]:
         record = self._record(device_key)
         helper, wrapped = record[:-_WRAPPED], record[-_WRAPPED:]
         seed = bytearray(32)
@@ -120,15 +123,20 @@ class Credential:
                     secret[:] = bytes(len(secret))
                 if not compare_digest(_commitment(seed), self.commitment):
                     raise UnlockError
+                profile: projection.Profile = "legacy"
+                if len(helper) == drift.DAY_HELPER_SIZE:
+                    profile = drift.day_profile(helper)
+                elif len(helper) == drift.HELPER_SIZE:
+                    profile = "drift-v1"
             except (InvalidTag, ValueError):
                 raise UnlockError from None
-            yield seed
+            yield seed, profile
         finally:
             seed[:] = bytes(32)
 
     def sign(self, sample: ArrayLike, device_key: bytes, digest: bytes) -> Signature:
         """Use a fresh reading for each approved request. Never return the seed."""
-        with self._unlock(sample, device_key) as seed:
+        with self._unlock(sample, device_key) as (seed, _):
             return sign_digest(seed, digest)
 
     def reissue(
@@ -137,12 +145,7 @@ class Credential:
         """Rebind the same signer to a fresh gate after successful local unlock."""
         if compare_digest(device_key, new_device_key):
             raise ValueError("Rotate the device key when reissuing")
-        with self._unlock(sample, device_key) as seed:
-            profile = (
-                "drift-v1"
-                if len(self.sealed) == drift.HELPER_SIZE + _SEALED_OVERHEAD
-                else "legacy"
-            )
+        with self._unlock(sample, device_key) as (seed, profile):
             return self._issue(sessions, new_device_key, seed, profile)
 
     def backup(self, device_key: bytes, recovery: MLKEM768PublicKey) -> bytes:

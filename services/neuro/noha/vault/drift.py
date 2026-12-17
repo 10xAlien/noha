@@ -1,6 +1,8 @@
 """Optional inner binary simplex code for noisy visit embeddings. See ml/DRIFT.md."""
 
+from dataclasses import dataclass
 from hashlib import shake_256
+from math import isfinite, sqrt
 from secrets import token_bytes
 from struct import Struct
 
@@ -23,6 +25,35 @@ POOL = 49_152
 PLANES = 127 * 15
 _HELPER = Struct(f">4sH32s{2 * PLANES}s{(PLANES + 7) // 8}s")
 HELPER_SIZE = _HELPER.size
+_DAY_TAG = b"NHD2"
+_DAY_HEADER = Struct(">4sd")
+DAY_HELPER_SIZE = HELPER_SIZE + _DAY_HEADER.size - len(_TAG)
+
+
+@dataclass(frozen=True, slots=True)
+class DayProfile:
+    """Research-only minimum correlation for the authenticated visit helper."""
+
+    cutoff: float
+
+    def __post_init__(self) -> None:
+        # A unit projection has magnitude at most one before width scaling.
+        if (
+            type(self.cutoff) not in (int, float, np.float32, np.float64)
+            or not 0 < self.cutoff <= sqrt(2048)
+            or not isfinite(self.cutoff)
+        ):
+            raise ValueError("Invalid day profile cutoff")
+
+
+def day_profile(helper: bytes) -> DayProfile:
+    """Recover the original cutoff from a versioned helper for reissue."""
+    if len(helper) != DAY_HELPER_SIZE:
+        raise ValueError("Invalid day helper length")
+    tag, cutoff = _DAY_HEADER.unpack_from(helper)
+    if tag != _DAY_TAG:
+        raise ValueError("Invalid day helper version")
+    return DayProfile(cutoff)
 
 
 def _unit(samples: Matrix) -> Matrix:
@@ -50,7 +81,7 @@ def _project(samples: Matrix, key: bytes, indices: Indices) -> Matrix:
     return scores
 
 
-def mask(sessions: ArrayLike, word: Bits) -> bytes:
+def mask(sessions: ArrayLike, word: Bits, *, profile: DayProfile | None = None) -> bytes:
     """Select stable signs in two or three blocks and mask one concatenated codeword."""
     samples = np.asarray(sessions, dtype=np.float64)
     if (
@@ -75,15 +106,18 @@ def mask(sessions: ArrayLike, word: Bits) -> bytes:
     inner = _BOOK[symbols].ravel()
     try:
         offset = np.packbits(signs ^ inner).tobytes()
-        return _HELPER.pack(_TAG, samples.shape[1], key, indices.tobytes(), offset)
+        helper = _HELPER.pack(_TAG, samples.shape[1], key, indices.tobytes(), offset)
+        if profile is None:
+            return helper
+        return _DAY_HEADER.pack(_DAY_TAG, profile.cutoff) + helper[len(_TAG) :]
     finally:
         symbols.fill(0)
         inner.fill(0)
         signs.fill(0)
 
 
-def unmask(helper: bytes, sample: ArrayLike) -> Bits:
-    """Return one 508-bit candidate using the fresh probe alone for all soft values."""
+def _correlations(helper: bytes, sample: ArrayLike) -> Matrix:
+    """Return the 16 bipolar correlations for each of the 127 symbols."""
     if len(helper) != HELPER_SIZE:
         raise ValueError("Invalid helper length")
     tag, width, key, selected, packed = _HELPER.unpack(helper)
@@ -105,4 +139,29 @@ def unmask(helper: bytes, sample: ArrayLike) -> Bits:
     correlations = scores.reshape(-1, 15) @ _BIPOLAR.T
     if np.any((correlations == correlations.max(axis=1, keepdims=True)).sum(axis=1) != 1):
         raise ValueError("Ambiguous simplex symbol")
+    return correlations
+
+
+def _strength(helper: bytes, correlations: Matrix) -> float:
+    width = _HELPER.unpack(helper)[1]
+    value = float(correlations.max(axis=1).sum()) * sqrt(width) / PLANES
+    if not isfinite(value):
+        raise ValueError("Invalid simplex response")
+    return value
+
+
+def _confidence(helper: bytes, sample: ArrayLike) -> float:  # pyright: ignore[reportUnusedFunction]
+    """Offline calibration only, using an unbound drift-v1 helper."""
+    return _strength(helper, _correlations(helper, sample))
+
+
+def unmask(helper: bytes, sample: ArrayLike) -> Bits:
+    """Enforce the sealed cutoff before returning any candidate for BCH decoding."""
+    profile = None
+    if len(helper) == DAY_HELPER_SIZE:
+        profile = day_profile(helper)
+        helper = _TAG + helper[_DAY_HEADER.size :]
+    correlations = _correlations(helper, sample)
+    if profile is not None and not _strength(helper, correlations) >= profile.cutoff:
+        raise ValueError("Unable to recover gate secret")
     return _NIBBLES[correlations.argmax(axis=1)].ravel()

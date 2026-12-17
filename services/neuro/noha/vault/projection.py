@@ -14,7 +14,7 @@ from . import drift
 
 type Bits = NDArray[np.uint8]
 type Matrix = NDArray[np.float64]
-type Profile = Literal["legacy", "drift-v1"]
+type Profile = Literal["legacy", "drift-v1"] | drift.DayProfile
 
 # BCH(511, 259, d=61), shortened by three bits, big-endian bit packing.
 WORD = 508
@@ -63,10 +63,11 @@ def commit(sessions: ArrayLike, secret: bytearray, *, profile: Profile = "legacy
     """Select stable signs across enrollment sessions, then mask a random codeword."""
     if len(secret) != 32:
         raise ValueError("Expected a 32-byte gate secret")
-    if profile == "drift-v1":
+    if profile == "drift-v1" or isinstance(profile, drift.DayProfile):
         word = encode(secret)
         try:
-            return drift.mask(sessions, word)
+            day = profile if isinstance(profile, drift.DayProfile) else None
+            return drift.mask(sessions, word, profile=day)
         finally:
             word.fill(0)
     if profile != "legacy":
@@ -93,7 +94,7 @@ def commit(sessions: ArrayLike, secret: bytearray, *, profile: Profile = "legacy
 
 def unmask(helper: bytes, sample: ArrayLike) -> Bits:
     """Reconstruct a sensitive candidate BCH word using only a fresh reading."""
-    if len(helper) == drift.HELPER_SIZE:
+    if len(helper) in (drift.HELPER_SIZE, drift.DAY_HELPER_SIZE):
         return drift.unmask(helper, sample)
     if len(helper) != HELPER_SIZE:
         raise ValueError("Invalid helper record")
