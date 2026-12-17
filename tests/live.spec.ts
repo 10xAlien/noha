@@ -24,6 +24,14 @@ test("live UI waits for consent and stops on signal loss", async ({ page }) => {
   });
   await page.goto(`${webUrl}/live`);
   const connect = page.getByRole("button", { name: "Connect headset" });
+  const current = page
+    .getByRole("list", { name: "Headset session progress" })
+    .locator("[aria-current=step]");
+  await expect(current).toContainText("Connect");
+  await expect(
+    page.getByRole("list", { name: "Electrode positions" }).getByRole("listitem"),
+  ).toHaveCount(4);
+  await expect(page.getByRole("figure", { name: "Recent electrode contact" })).toHaveCount(0);
   await page.getByLabel("Local stream name").fill("synthetic");
   await expect(connect).toBeDisabled();
   expect(actions).toHaveLength(0);
@@ -31,8 +39,10 @@ test("live UI waits for consent and stops on signal loss", async ({ page }) => {
   await page.getByRole("checkbox").check();
   await connect.click();
   const enroll = page.getByRole("button", { name: /Enroll for/ });
+  await expect(page.getByRole("heading", { name: "Enrollment paused" })).toBeVisible();
   await expect(enroll).toBeDisabled();
   alertness = "awake";
+  await expect(page.getByRole("heading", { name: "Ready to enroll" })).toBeVisible();
   await enroll.click();
   const approve = page.getByRole("button", { name: "Approve with your mind" });
   await expect(approve).toBeEnabled();
@@ -41,8 +51,10 @@ test("live UI waits for consent and stops on signal loss", async ({ page }) => {
   alertness = "awake";
   await approve.click();
   await expect(page.getByText("Blink twice")).toBeVisible();
+  await expect(current).toContainText("Review");
   phase = "locked";
   await expect(page.getByText("Session locked")).toBeVisible();
+  await expect(page.getByRole("figure", { name: "Recent electrode contact" })).toHaveCount(0);
   await expect(approve).toBeDisabled();
   await page.getByRole("button", { name: "Stop and clear" }).click();
   await expect.poll(() => actions.includes("stop")).toBeTruthy();
@@ -168,12 +180,27 @@ test("live contact and wake guidance follows the affected sensors and blocks sta
   await page.getByRole("button", { name: "Connect headset" }).click();
   const enroll = page.getByRole("button", { name: /Enroll for/ });
   await expect(page.getByText("3 of 4 ready")).toBeVisible();
+  const contacts = page.getByRole("list", { name: "Electrode positions" });
+  await expect(contacts.getByRole("listitem").filter({ hasText: "TP9" })).toHaveAttribute(
+    "data-ok",
+    "false",
+  );
+  const history = page.getByRole("figure", { name: "Recent electrode contact" });
+  await expect(history).toBeVisible();
+  await expect(history.locator('i[data-ok="false"]').first()).toBeAttached();
+  await expect(history.locator('i[data-ok="true"]').first()).toBeAttached();
+  if (process.env.NOHA_SCREENSHOTS === "1")
+    await page.screenshot({ path: ".cache/ui/live-fit-mobile.png", fullPage: true });
   await expect(page.getByText("Check TP9")).toBeVisible();
   await expect(page.getByText(/Move hair away from the ear sensors/)).toBeVisible();
   await expect(enroll).toBeDisabled();
   state.contact.TP9 = true;
   state.contact.AF8 = false;
   await expect(page.getByText("Check AF8")).toBeVisible();
+  await expect(contacts.getByRole("listitem").filter({ hasText: "TP9" })).toHaveAttribute(
+    "data-ok",
+    "true",
+  );
   await expect(page.getByText(/Move hair away from the forehead sensors/)).toBeVisible();
   state.contact.AF8 = true;
   await enroll.click();
@@ -266,11 +293,20 @@ test("persistent enrollment needs consent and a saved vault needs a new unlock",
     "value",
     "0.5",
   );
+  await expect(page.getByText("30s left", { exact: true })).toBeVisible();
   await expect(enroll).toHaveCount(0);
+  state.progress = 1;
+  state.alertness = "drowsy";
+  await expect(page.getByText("Checking wakefulness", { exact: true })).toBeVisible();
+  await expect(approve).toBeDisabled();
+  state.progress = 0.5;
+  state.alertness = "awake";
   state.phase = "enrolled";
   await expect(approve).toBeDisabled();
   await page.getByRole("button", { name: "Unlock with EEG" }).click();
   await expect(page.getByText("Hold still with your eyes open")).toBeVisible();
+  await expect(page.getByText("Unlock reading")).toBeVisible();
+  await expect(page.getByText("10s left", { exact: true })).toBeVisible();
   await expect(approve).toBeDisabled();
   state.unlocked = true;
   state.phase = "enrolled";
@@ -280,4 +316,59 @@ test("persistent enrollment needs consent and a saved vault needs a new unlock",
   await expect(page.getByRole("button", { name: "Unlock with EEG" })).toBeDisabled();
   await expect(approve).toBeDisabled();
   expect(calls).toEqual(["connect", "enroll", "stop", "connect", "unlock"]);
+});
+
+test("mobile headset guidance shows real capture progress and a recovery action", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const state = {
+    phase: "scanning",
+    alertness: "unknown",
+    contact: { AF7: true, AF8: true, TP9: true, TP10: true },
+    progress: 0,
+    slot: 0,
+    cue: 0,
+    pending: false,
+    reason: "",
+  };
+  await page.route(`${engineUrl}/live`, async (route) => {
+    const { action } = route.request().postDataJSON();
+    if (action === "enroll") Object.assign(state, { phase: "enrolling", progress: 0.25 });
+    if (action === "approve")
+      Object.assign(state, { phase: "checking", pending: true, progress: 0.75 });
+    await route.fulfill({ json: state });
+  });
+  await page.goto(`${webUrl}/live`);
+  await page.getByLabel("Local stream name").fill("synthetic");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Connect headset" }).click();
+  await page.getByRole("button", { name: /Enroll for/ }).click();
+  await expect(page.getByText("45s left")).toBeInViewport();
+  await expect(page.getByRole("progressbar", { name: "Capture progress" })).toHaveAttribute(
+    "value",
+    "0.25",
+  );
+  Object.assign(state, { phase: "enrolled", alertness: "awake", progress: 1 });
+  await page.getByRole("button", { name: "Approve with your mind" }).click();
+  await expect(page.getByText("Approval reading")).toBeVisible();
+  await expect(page.getByText("5s left", { exact: true })).toBeInViewport();
+  Object.assign(state, { phase: "blink", slot: 2, cue: 1, progress: 0.5 });
+  await expect(page.getByText("Cue 2 / 3")).toBeInViewport();
+  await expect(page.getByText("Blink once")).toBeInViewport();
+  if (process.env.NOHA_SCREENSHOTS === "1")
+    await page.screenshot({ path: ".cache/ui/live-blink-mobile.png", fullPage: true });
+  Object.assign(state, {
+    phase: "locked",
+    pending: false,
+    reason: "EEG stopped. Reconnect the headset.",
+  });
+  await expect(page.getByRole("alert").filter({ hasText: "EEG stopped" })).toContainText(
+    "Restart the local EEG publisher",
+  );
+  await expect(page.getByRole("figure", { name: "Recent electrode contact" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear and reconnect" }).click();
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

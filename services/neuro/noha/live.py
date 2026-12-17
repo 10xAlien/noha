@@ -90,6 +90,8 @@ def _scale(unit: str) -> float:
 
 def _muse_zero(name: str) -> int | None:
     """Restrict an operator-verified unitless outlet to one name and voltage convention."""
+    if not name.strip() or not re.fullmatch(r"[\w.(): @+-]{1,128}", name):
+        raise LiveError("Specify one exact local EEG stream name")
     outlet = os.environ.get("NOHA_LIVE_MUSE_UV")
     zero = os.environ.get("NOHA_LIVE_MUSE_ZERO")
     if outlet is None and zero is None:
@@ -132,17 +134,25 @@ def _channels(info: _Info, *, unitless_muse: bool) -> tuple[list[int], Samples, 
     return indices, np.array([_scale(units[i]) for i in indices], dtype=np.float64), montage
 
 
-def _validate(info: _Info, name: str) -> None:
+def _validate_format(info: _Info) -> None:
+    """Also check explicitly supplied metadata before allocating any sample buffers."""
     if (
-        info.name != name
-        or info.stype.upper() != "EEG"
-        or info.hostname != socket.gethostname()
-        or not info.source_id.strip()
-        or not info.uid
+        info.stype.upper() != "EEG"
         or not 4 <= info.n_channels <= 128
         or info.dtype not in (np.float32, np.float64)
         or not 128 <= info.sfreq <= 1024
         or info.sfreq % 2
+    ):
+        raise LiveError("Expected 4–128 floating-point EEG channels at an even 128–1024 Hz")
+
+
+def _validate(info: _Info, name: str) -> None:
+    _validate_format(info)
+    if (
+        info.name != name
+        or info.hostname != socket.gethostname()
+        or not info.source_id.strip()
+        or not info.uid.strip()
     ):
         raise LiveError("Expected a named, local, regular-rate floating-point EEG stream")
 
@@ -158,6 +168,7 @@ class LiveStream:
         *,
         muse_zero: int | None = None,
     ) -> None:
+        _validate_format(info)
         self._inlet = inlet
         self._clock = clock
         self._rate = int(info.sfreq)
@@ -172,6 +183,8 @@ class LiveStream:
         if muse_zero is not None:
             self.profile += f"/unitless-uV/{muse_zero}"
         self._last: float | None = None
+        self._span_start = 0.0
+        self._span_count = 0
         self._closed = False
         self.captured_at = 0.0
 
@@ -194,14 +207,24 @@ class LiveStream:
         except LiveError:
             self.close()
             raise
-        except (ArithmeticError, ImportError, OSError, RuntimeError, TypeError, ValueError):
+        except (
+            ArithmeticError,
+            AttributeError,
+            ImportError,
+            OSError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+        ):
             self.close()
             raise LiveError("Local EEG acquisition failed") from None
 
     def _capture(self, seconds: float, fresh: bool) -> Samples:
+        previous = self._last
         if fresh:
             self._inlet.flush()
             self._last = None
+            self._span_count = 0
         start = self._clock()
         deadline = start + seconds + 1
         total = int(seconds * self._rate)
@@ -218,7 +241,10 @@ class LiveStream:
             )
             now = self._clock()
             if (
-                not 0 < stamps.size <= count
+                stamps.dtype.kind != "f"
+                or chunk.dtype.kind != "f"
+                or chunk.dtype.itemsize not in (4, 8)
+                or not 0 < stamps.size <= count
                 or stamps.ndim != 1
                 or chunk.shape != (stamps.size, self._width)
                 or not np.isfinite(stamps).all()
@@ -229,6 +255,8 @@ class LiveStream:
             # A flush cannot remove samples already in flight when a prompt appeared.
             if fresh and not used:
                 keep = stamps >= start
+                if previous is not None:
+                    keep &= stamps > previous
                 stamps, chunk = stamps[keep], chunk[keep]
                 if not stamps.size:
                     continue
@@ -256,6 +284,16 @@ class LiveStream:
 
         if self._last is None or abs(self._last - first - (total - 1) / self._rate) > 0.02:
             raise LiveError("EEG timestamps do not match the declared rate")
+        # The live monitor reads half-seconds. Sum their timing error across up to
+        # one enrollment interval so a sustained rate mismatch cannot pass in slices.
+        if not self._span_count:
+            self._span_start = first
+        self._span_count += total
+        elapsed = self._last - self._span_start
+        if abs(elapsed - (self._span_count - 1) / self._rate) > 0.02:
+            raise LiveError("EEG clock drift exceeds the declared rate tolerance")
+        if self._span_count >= 60 * self._rate:
+            self._span_count = 0
         blocks = samples.reshape(-1, self._rate // 2, 4)
         if self._muse_zero is not None and np.any(np.abs(np.median(blocks, axis=1)) > 250e-6):
             raise LiveError("Check Muse voltage offset and electrode contact")
@@ -277,8 +315,6 @@ class LiveStream:
 @contextmanager
 def open_stream(name: str) -> Generator[LiveStream]:
     """Open one local stream by exact name. Never list, record or relay samples."""
-    if not name.strip() or not re.fullmatch(r"[\w.(): @+-]{1,128}", name):
-        raise LiveError("Specify one exact local EEG stream name")
     muse_zero = _muse_zero(name)
     backend = _backend()
     inlet = None
@@ -292,11 +328,18 @@ def open_stream(name: str) -> Generator[LiveStream]:
         inlet.open_stream(timeout=2)
         info = inlet.get_sinfo(timeout=2)
         _validate(info, name)
-        if (selected.uid, selected.source_id, selected.sfreq, selected.n_channels) != (
+        if (
+            selected.uid,
+            selected.source_id,
+            selected.sfreq,
+            selected.n_channels,
+            selected.dtype,
+        ) != (
             info.uid,
             info.source_id,
             info.sfreq,
             info.n_channels,
+            info.dtype,
         ):
             raise LiveError("EEG source changed while opening")
         stream = LiveStream(inlet, info, backend.local_clock, muse_zero=muse_zero)

@@ -8,6 +8,25 @@ An LSL publisher can forge timestamps, samples and metadata. The [wake estimates
 
 With dependencies already installed, run `make live-local`. This starts only the loopback UI and engine and performs no package installation. If the live dependencies are in a separate virtual environment, pass its executable directory as `PY`, for example `make PY=.cache/live-deps/bin live-local`. Use a local LSL publisher. The engine waits for consent before connecting.
 
+### Check the setup before connecting
+
+Run `make live-check` from the repository root with the same shell variables as the live launcher. The check and `make live-local` use `.cache/live-deps/bin` when the isolated live environment is present and `.venv/bin` otherwise. Set `PY` on the make command line to choose another environment. With the default environment, the equivalent Python command is below.
+
+```sh
+PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.live_check
+```
+
+The check compares ten live package versions with `uv.lock`, verifies the identity and headband wake model hashes, and inspects permissions on the optional vault directory. It uses unbound MNE-LSL metadata and four synthetic half-second blocks to test channel mapping, voltage conversion, sample timing and resampling to 160 Hz. It never discovers streams, opens a socket, reads a headset, creates a vault, accesses the Keychain or signs a request. A pass describes the supplied configuration. Confirm the physical device, actual units and signal quality separately with consent.
+
+The default example uses `TP9,AF7,AF8,TP10` at 256 Hz with declared microvolts. Supply the publisher's labels in their original order. Column numbers in the result start at one. Use one unit for every channel or a comma-separated list. This example includes an auxiliary channel.
+
+```sh
+PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.live_check \
+  --channels 'TP9,AF7,AF8,TP10,AUX' --units 'uV,uV,uV,uV,none' --rate 256 --json
+```
+
+For a [verified unitless Muse outlet](#verified-muse-outlet-without-unit-metadata), set both variables below in the launcher shell and pass `--name 'Exact outlet name' --units absent`. The check tests that the selected name matches the configured one. It cannot determine the voltage offset from synthetic samples. Any failed check returns a nonzero exit status.
+
 ## Awake to sign
 
 1. With consent, connect a local outlet. Wait for good contact at AF7, AF8, TP9 and TP10. Start enrollment and rest with eyes open for 60 seconds. Noha builds a reference, a device factor and a sealed credential from this reading. The default mode keeps them in memory until the session ends.
@@ -72,7 +91,7 @@ Required metadata and behavior follow.
 - A floating-point EEG stream with a regular, even integer sampling rate from 128 to 1024 Hz and 4 to 128 channels.
 - Exactly one AF7, AF8 and matched TP9/TP10 or T9/T10 pair. An `EEG_` prefix is accepted. Other channels are ignored. T9 and T10 are different sites and remain proxies for comparison with the public cap dataset.
 - By default, each selected channel must declare V, mV, uV, µV, μV or a spelled-out voltage unit. Numeric codes and missing units are refused.
-- Timestamps must use the local LSL clock. The adapter rejects gaps over 1.5 sample periods, intervals under half a period, more than 20 ms of block drift, late blocks over 500 ms old and timestamps more than 10 ms ahead. No interpolation repairs a gap. Each channel must vary by at least 0.5 µV per half-second block and stay below 2 mV in absolute value. These are uncalibrated signal checks. They cannot measure electrode impedance.
+- Timestamps must use the local LSL clock. The adapter rejects gaps over 1.5 sample periods, intervals under half a period, late blocks over 500 ms old and timestamps more than 10 ms ahead. The 20 ms drift limit applies to individual reads and accumulates across continuous half-second reads for up to a minute. A fresh prompt discards previously consumed timestamps. No interpolation repairs a gap. Each channel must vary by at least 0.5 µV per half-second block and stay below 2 mV in absolute value. These are uncalibrated signal checks. They cannot measure electrode impedance.
 
 ### Verified Muse outlet without unit metadata
 

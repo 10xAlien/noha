@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Chip, GlassPanel, Heading, Icon, Logo } from "@/components/ui";
 import { channels } from "@/lib/app";
-import { contactAdvice, sites } from "@/lib/electrodes";
 import { engineOrigin } from "@/lib/loopback";
 import s from "./live.module.css";
+import { type History, observe, Signal } from "./Signal";
 
 const stages = {
   off: "Connect your headset",
@@ -67,18 +67,103 @@ async function send(token: string, command: Command) {
   return state as State;
 }
 
-const vigilance = {
-  unknown: "Keep your eyes open. Approval needs two consecutive 30-second awake readings.",
-  awake: "Awake readings allow the identity and blink checks to proceed.",
-  drowsy: "Approval paused. Rest, then wait for two consecutive awake readings.",
-  asleep: "Signing blocked. Resume only when awake and the headset has a fresh signal.",
-};
+function guidance(reason: string) {
+  if (/exactly one|selected local EEG stream|named, local/i.test(reason))
+    return "Start the EEG publisher on this computer. Copy its exact outlet name and close any duplicate outlets.";
+  if (/Keychain|saved enrollment/i.test(reason))
+    return "Check access to the original Mac account and vault folder before reconnecting.";
+  if (/unit|voltage|channel labels|layout/i.test(reason))
+    return "Check the publisher’s electrode labels, sampling rate and voltage units. Reconnect with the original settings.";
+  if (/identity check|signature check/i.test(reason))
+    return "Use the enrolled headset position. Sit still and keep your jaw relaxed during the next reading.";
+  if (/blink/i.test(reason))
+    return "Watch for each of the three prompts. Blink only after the new cue appears.";
+  if (/stopped|delayed|discontinuity|timed out|repeated/i.test(reason))
+    return "Restart the local EEG publisher and confirm it is sending fresh readings.";
+  if (/contact lost|flat EEG/i.test(reason))
+    return "Reseat the band above your eyebrows and clear hair from both ear contacts.";
+}
+
+function SessionSteps({ stage, saved }: { stage: number; saved: boolean }) {
+  return (
+    <ol aria-label="Headset session progress" className={s.steps}>
+      {["Connect", "Fit", saved ? "Unlock" : "Enroll", "Review", "Sign"].map((step, i) => (
+        <li key={step} data-done={i < stage} aria-current={i === stage ? "step" : undefined}>
+          <span>{i < stage ? <Icon name="check" size="sm" /> : i + 1}</span>
+          {step}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Capture({ state }: { state: State }) {
+  const checking = state.phase === "checking";
+  const restoring = state.phase === "scanning";
+  const seconds = checking ? 20 : 60;
+  const remaining = seconds - Math.floor(state.progress * seconds);
+  return (
+    <div className={s.capture}>
+      <div className={s.row}>
+        <b>
+          {checking
+            ? state.pending
+              ? "Approval reading"
+              : "Unlock reading"
+            : restoring
+              ? "Fresh contact and wake check"
+              : "Enrollment reading"}
+        </b>
+        <strong>
+          {remaining > 0 ? `${remaining}s left` : restoring ? "Checking wakefulness" : "Checking…"}
+        </strong>
+      </div>
+      <progress
+        aria-label={restoring ? "Fresh signal check" : "Capture progress"}
+        value={state.progress}
+        max={1}
+      />
+      <p>
+        {checking
+          ? "Keep watching the screen. Three blink cues follow, each lasting 1.5 seconds."
+          : restoring
+            ? "Keep your eyes open. Both 30-second readings must indicate wakefulness to unlock."
+            : "Keep the band in place and relax your jaw. Both 30-second readings must indicate wakefulness."}
+      </p>
+    </div>
+  );
+}
+
+function BlinkCue({ state }: { state: State }) {
+  return (
+    <div className={s.cue}>
+      <div role="status" aria-atomic="true">
+        <small>Cue {state.slot} / 3</small>
+        <strong>
+          {state.cue === 1 ? "Blink once" : state.cue === 2 ? "Blink twice" : "Wait for the cue"}
+        </strong>
+      </div>
+      <div className={s.slots} aria-hidden="true">
+        {[1, 2, 3].map((slot) => (
+          <i key={slot} data-current={slot === state.slot} data-done={slot < (state.slot ?? 0)} />
+        ))}
+      </div>
+      <progress
+        className={s.readerOnly}
+        aria-label="Capture progress"
+        value={state.progress}
+        max={1}
+      />
+    </div>
+  );
+}
 
 export default function Live() {
   const [stream, setStream] = useState("");
   const [consent, setConsent] = useState(false);
   const [save, setSave] = useState(false);
   const [state, update] = useState<State>();
+  const [history, setHistory] = useState<History>([]);
   const [error, fail] = useState("");
   const [busy, setBusy] = useState(false);
   const token = useRef("");
@@ -93,6 +178,7 @@ export default function Live() {
     setBusy(false);
     setConsent(false);
     setSave(false);
+    setHistory([]);
     fail("");
     update(undefined);
   }, []);
@@ -110,8 +196,17 @@ export default function Live() {
       try {
         const result = await send(token.current, command);
         if (seq !== sequence.current) return;
-        if (result.phase === "off") stop();
-        else update(result);
+        if (result.phase === "off") {
+          stop();
+          return;
+        }
+        if (result.phase === "locked" || result.phase === "connecting") {
+          setHistory([]);
+        } else {
+          const second = Math.floor(performance.now() / 1000);
+          setHistory((previous) => observe(previous, result.contact, second));
+        }
+        update(result);
       } catch (err) {
         if (seq !== sequence.current) return;
         if (err instanceof ReviewError) {
@@ -153,8 +248,10 @@ export default function Live() {
   const measuring = !["off", "connecting", "locked"].includes(phase);
   const missing = channels.filter((key) => !state?.contact[key]);
   const contact = measuring && missing.length === 0;
-  const awake = state?.alertness === "awake";
+  const attention = measuring ? (state?.alertness ?? "unknown") : "unknown";
+  const awake = attention === "awake";
   const clear = awake && contact && !state?.retryAfter;
+  const fitForEnrollment = contact && (awake || attention === "unknown") && !state?.retryAfter;
   const blink = phase === "blink";
   const restored = phase === "scanning" && state?.enrolled;
   const locked =
@@ -165,19 +262,53 @@ export default function Live() {
       ? "Unlock your saved vault"
       : phase === "enrolled" && !clear
         ? "Review paused"
-        : stages[phase];
+        : phase === "scanning" && contact
+          ? fitForEnrollment
+            ? "Ready to enroll"
+            : "Enrollment paused"
+          : stages[phase];
   const canReview = phase === "enrolled" && clear && !locked && !state?.pending;
   const confirm = phase === "verified" && state?.pending;
   const proof =
     confirm && state.proofId && /^[0-9a-f]{64}$/.test(state.proofId) && state.expiresIn > 0
       ? state.proofId
       : undefined;
-  const attention = state?.alertness ?? "unknown";
+  const saved = !!(state?.persistent && state.enrolled);
+  const unlocking = (phase === "checking" || blink) && !state?.pending;
+  const stage = !measuring
+    ? 0
+    : phase === "scanning" && !contact
+      ? 1
+      : phase === "scanning" || phase === "enrolling" || locked || unlocking
+        ? 2
+        : confirm
+          ? 4
+          : 3;
+  const tone =
+    phase === "locked" || state?.alertness === "asleep"
+      ? "locked"
+      : blink || (measuring && (!contact || attention === "drowsy" || !!state?.retryAfter))
+        ? "challenge"
+        : clear
+          ? "present"
+          : "neutral";
+  const identity = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Keep a time-limited prompt visible when it follows a lower button on a small screen.
+    if (["checking", "enrolling", "blink", "verified", "locked"].includes(phase)) {
+      identity.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [phase]);
+  const problem =
+    error ||
+    state?.reason ||
+    (phase === "locked" && "Clear this session and reconnect to continue.");
+  const help = problem && guidance(problem);
   return (
-    <main className={s.shell} data-ready={clear}>
+    <main className={s.shell} data-tone={tone}>
       <header>
         <Logo />
-        <Chip icon="pulse" tone={clear ? "present" : measuring ? "challenge" : "neutral"}>
+        <Chip icon="pulse" tone={tone}>
           LIVE · Local
         </Chip>
       </header>
@@ -192,270 +323,253 @@ export default function Live() {
         </div>
         {state && <Button onClick={stop}>Stop and clear</Button>}
       </section>
-      <div className={s.grid}>
-        <GlassPanel className={s.panel}>
-          <div className={s.row}>
-            <Heading as="h2" eyebrow="01 · Signal" title="Electrode contact" />
-            {measuring && (
-              <Chip
-                icon={contact ? "check-circle" : "headphones-round"}
-                tone={contact ? "present" : "challenge"}
-              >
-                {channels.length - missing.length} of 4 ready
-              </Chip>
-            )}
-          </div>
-          <div className={s.contacts}>
-            {channels.map((key) => (
-              <div key={key} data-ok={measuring ? !!state?.contact[key] : undefined}>
-                <span>{key}</span>
-                <small>{sites[key]}</small>
-                <b>{measuring ? (state?.contact[key] ? "Good" : "Check") : "Offline"}</b>
-              </div>
-            ))}
-          </div>
-          <div className={s.advice} role="status">
-            <Icon name={contact ? "check-circle" : "headphones-round"} />
-            <div>
-              {measuring && !contact && <strong>Check {missing.join(" · ")}</strong>}
-              {measuring
-                ? contactAdvice(missing)
-                : phase === "locked"
-                  ? "Clear this session and reconnect the local stream."
-                  : "Center the band above your eyebrows. Place the ear sensors against your skin."}
+      <SessionSteps stage={stage} saved={saved} />
+      <div
+        className={s.grid}
+        data-view={
+          phase === "scanning" && !contact
+            ? "fit"
+            : stage >= 3 || locked || unlocking
+              ? "review"
+              : "setup"
+        }
+      >
+        <Signal
+          contact={measuring ? state?.contact : undefined}
+          history={history}
+          attention={attention}
+          missing={missing}
+        />
+        <div ref={identity} className={s.identity}>
+          <GlassPanel className={s.panel}>
+            <div aria-live="polite">
+              <Heading
+                as="h2"
+                eyebrow={
+                  !measuring
+                    ? "Connection"
+                    : unlocking
+                      ? "Unlock check"
+                      : state?.pending
+                        ? "Approval check"
+                        : "Identity"
+                }
+                title={title}
+              />
             </div>
-          </div>
+            {!state ? (
+              <form
+                className={s.form}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!busy && consent && stream.trim())
+                    void act({ action: "connect", name: stream.trim(), consent: true });
+                }}
+              >
+                <label>
+                  Local stream name
+                  <input
+                    required
+                    autoComplete="off"
+                    placeholder="Exact LSL outlet name"
+                    value={stream}
+                    maxLength={128}
+                    onChange={(e) => setStream(e.target.value)}
+                  />
+                </label>
+                <label className={s.check}>
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  I consent to processing my EEG on this computer. Leaving this tab stops the live
+                  session.
+                </label>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={busy || !consent || !stream.trim()}
+                >
+                  {busy ? "Connecting…" : "Connect headset"}
+                </Button>
+                <p>
+                  Use the exact name from your EEG publisher on this computer. Raw readings stay in
+                  memory.
+                </p>
+                <details className={s.signer}>
+                  <summary>Local stream requirements</summary>
+                  <p>
+                    Use one EEG outlet on this computer with AF7, AF8 and a TP9/TP10 or T9/T10 pair.
+                    Include voltage units and an even sampling rate from 128 to 1024 Hz.
+                  </p>
+                  <p>
+                    Start the engine with <code>make live-local</code>. Keep this tab open
+                    throughout the check.
+                  </p>
+                </details>
+              </form>
+            ) : (
+              <>
+                {phase === "connecting" && (
+                  <p>Keep this tab open while Noha checks the local LSL outlet.</p>
+                )}
+                {phase === "scanning" && !restored && (
+                  <>
+                    <p>
+                      {!contact
+                        ? "Adjust the highlighted sensors before you start."
+                        : fitForEnrollment
+                          ? "You have all four contacts. Keep your eyes open for 60 seconds."
+                          : "Wait for an awake reading and any retry timer before you start."}{" "}
+                      {state.persistent
+                        ? "Stop clears the session. Your saved enrollment stays on this Mac."
+                        : "Your reference lasts until you stop or leave this tab."}
+                    </p>
+                    {state.persistent && (
+                      <label className={s.check}>
+                        <input
+                          type="checkbox"
+                          checked={save}
+                          onChange={(event) => setSave(event.target.checked)}
+                        />
+                        Save an encrypted enrollment on this Mac for future sessions.
+                      </label>
+                    )}
+                    <Button
+                      variant="primary"
+                      disabled={busy || !fitForEnrollment || (state.persistent && !save)}
+                      onClick={() =>
+                        act(
+                          state.persistent
+                            ? { action: "enroll", save: true }
+                            : { action: "enroll" },
+                        )
+                      }
+                    >
+                      Enroll for 60 seconds
+                    </Button>
+                  </>
+                )}
+                {(restored || phase === "enrolling" || phase === "checking") && (
+                  <Capture state={state} />
+                )}
+                {blink && <BlinkCue state={state} />}
+                {locked && (
+                  <>
+                    <p>
+                      Use a fresh 20-second reading and three blink cues to unlock. Signing requires
+                      a separate check.
+                    </p>
+                    <Button
+                      icon="lock-keyhole-minimalistic-unlocked"
+                      variant="primary"
+                      disabled={busy || !clear}
+                      onClick={() => act({ action: "unlock" })}
+                    >
+                      Unlock with EEG
+                    </Button>
+                  </>
+                )}
+                {phase === "enrolled" && !locked && (
+                  <>
+                    {state.persistent && <p>Start one approval within {state.unlockExpiresIn}s.</p>}
+                    <p>
+                      Approval checks a fresh 20-second reading and three blink cues. Confirm the
+                      payment after the checks pass.
+                    </p>
+                  </>
+                )}
+                {confirm && (
+                  <p>
+                    {proof
+                      ? `Confirm within ${state.expiresIn}s to sign this review once.`
+                      : "This review is unavailable. Wait for a fresh check."}
+                  </p>
+                )}
+                {!!state.retryAfter && <p>Try again in {state.retryAfter}s.</p>}
+                {state.persistent && state.commitment && (
+                  <details className={s.signer}>
+                    <summary>Saved signer commitment</summary>
+                    <code>{state.commitment}</code>
+                    <p>
+                      Stopping clears this session. Your encrypted enrollment stays on this Mac.
+                    </p>
+                  </details>
+                )}
+              </>
+            )}
+            {problem && (
+              <div
+                className={s.advice}
+                data-ok={false}
+                role={error || phase === "locked" ? "alert" : "status"}
+              >
+                <Icon name="danger-triangle" />
+                <div>
+                  {help ? (
+                    <>
+                      <strong>{problem}</strong>
+                      {help}
+                    </>
+                  ) : (
+                    problem
+                  )}
+                </div>
+              </div>
+            )}
+            {phase === "locked" && (
+              <Button variant="primary" icon="restart" onClick={stop}>
+                Clear and reconnect
+              </Button>
+            )}
+          </GlassPanel>
+        </div>
+        <GlassPanel className={`${s.panel} ${s.review}`}>
           <div className={s.row}>
-            <b>Alertness estimate</b>
-            <Chip
-              icon={attention === "asleep" ? "lock-keyhole-minimalistic" : "eye"}
-              tone={
-                awake
-                  ? "present"
-                  : attention === "asleep"
-                    ? "locked"
-                    : measuring
-                      ? "challenge"
-                      : "neutral"
-              }
-            >
-              {attention}
+            <Heading as="h2" eyebrow="Local signing test" title="1.00 XLM to Ada" />
+            <Chip icon="shield-check" tone="neutral">
+              ML-DSA-44
             </Chip>
           </div>
-          <p role="status">
-            {measuring
-              ? vigilance[attention]
-              : "Approval needs four clean channels and two consecutive 30-second awake readings."}
-          </p>
-        </GlassPanel>
-        <GlassPanel className={s.panel}>
-          <div aria-live="polite">
-            <Heading as="h2" eyebrow="02 · Identity" title={title} />
-          </div>
-          {!state ? (
-            <form
-              className={s.form}
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!busy && consent && stream.trim())
-                  void act({ action: "connect", name: stream.trim(), consent: true });
-              }}
+          <p>Simulated balance · No network payment</p>
+          {confirm ? (
+            <Button
+              variant="primary"
+              disabled={busy || !clear || !proof}
+              onClick={() => proof && act({ action: "confirm", proofId: proof })}
             >
-              <label>
-                Local stream name
-                <input
-                  required
-                  autoComplete="off"
-                  placeholder="Exact LSL outlet name"
-                  value={stream}
-                  maxLength={128}
-                  onChange={(e) => setStream(e.target.value)}
-                />
-              </label>
-              <label className={s.check}>
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                I consent to processing my EEG on this computer. Leaving this tab stops the live
-                session.
-              </label>
-              <Button type="submit" variant="primary" disabled={busy || !consent || !stream.trim()}>
-                {busy ? "Connecting…" : "Connect headset"}
-              </Button>
-              <p>
-                Start your local outlet and run <code>make live-local</code>. Raw readings stay in
-                memory.
-              </p>
-              <details className={s.signer}>
-                <summary>Local stream requirements</summary>
-                <p>
-                  Use one EEG outlet on this computer with AF7, AF8 and a TP9/TP10 or T9/T10 pair.
-                  Include voltage units and an even sampling rate from 128 to 1024 Hz.
-                </p>
-              </details>
-            </form>
+              Sign 1.00 local XLM
+            </Button>
           ) : (
-            <>
-              {phase === "connecting" && (
-                <p>Keep this tab open while Noha checks the local LSL outlet.</p>
-              )}
-              {restored && (
-                <>
-                  <p>
-                    Keep your eyes open for 60 seconds. Noha needs a fresh awake signal before you
-                    can unlock.
-                  </p>
-                  <progress aria-label="Fresh signal check" value={state.progress} max={1} />
-                </>
-              )}
-              {phase === "scanning" && !restored && (
-                <>
-                  <p>
-                    Keep your eyes open for 60 seconds.{" "}
-                    {state.persistent
-                      ? "Stop clears the session. Your saved enrollment stays on this Mac."
-                      : "Your reference lasts until you stop or leave this tab."}
-                  </p>
-                  {state.persistent && (
-                    <label className={s.check}>
-                      <input
-                        type="checkbox"
-                        checked={save}
-                        onChange={(event) => setSave(event.target.checked)}
-                      />
-                      Save an encrypted enrollment on this Mac for future sessions.
-                    </label>
-                  )}
-                  <Button
-                    variant="primary"
-                    disabled={
-                      busy ||
-                      !contact ||
-                      !!state.retryAfter ||
-                      (!awake && attention !== "unknown") ||
-                      (state.persistent && !save)
-                    }
-                    onClick={() =>
-                      act(
-                        state.persistent ? { action: "enroll", save: true } : { action: "enroll" },
-                      )
-                    }
-                  >
-                    Enroll for 60 seconds
-                  </Button>
-                </>
-              )}
-              {(phase === "checking" || phase === "enrolling" || blink) && (
-                <progress aria-label="Capture progress" value={state.progress} max={1} />
-              )}
-              {(phase === "checking" || phase === "enrolling") && (
-                <small>
-                  {Math.ceil((1 - state.progress) * (phase === "checking" ? 20 : 60))}s left
-                  {phase === "checking" && " · Three blink cues follow"}
-                </small>
-              )}
-              {blink && (
-                <div role="status" aria-atomic="true" className={s.cue}>
-                  <small>Cue {state.slot} / 3</small>
-                  {state.cue === 1
-                    ? "Blink once"
-                    : state.cue === 2
-                      ? "Blink twice"
-                      : "Wait for the cue"}
-                </div>
-              )}
-              {locked && (
-                <>
-                  <p>
-                    Use a fresh 20-second reading and three blink cues to unlock. Signing requires a
-                    separate check.
-                  </p>
-                  <Button
-                    icon="lock-keyhole-minimalistic-unlocked"
-                    variant="primary"
-                    disabled={busy || !clear}
-                    onClick={() => act({ action: "unlock" })}
-                  >
-                    Unlock with EEG
-                  </Button>
-                </>
-              )}
-              {phase === "enrolled" && !locked && (
-                <>
-                  {state.persistent && <p>Start one approval within {state.unlockExpiresIn}s.</p>}
-                  <p>
-                    Approval checks a fresh 20-second reading and three blink cues. Confirm the
-                    payment after the checks pass.
-                  </p>
-                </>
-              )}
-              {confirm && (
-                <p>
-                  {proof
-                    ? `Confirm within ${state.expiresIn}s to sign this review once.`
-                    : "This review is unavailable. Wait for a fresh check."}
-                </p>
-              )}
-              {!!state.retryAfter && <p>Try again in {state.retryAfter}s.</p>}
-              {state.reason && <p role="status">{state.reason}</p>}
-              {state.persistent && state.commitment && (
-                <details className={s.signer}>
-                  <summary>Saved signer commitment</summary>
-                  <code>{state.commitment}</code>
-                  <p>Stopping clears this session. Your encrypted enrollment stays on this Mac.</p>
-                </details>
-              )}
-              {phase === "locked" && <Button onClick={stop}>Clear and reconnect</Button>}
-            </>
+            <Button
+              variant={canReview ? "primary" : "secondary"}
+              disabled={busy || !canReview}
+              onClick={() => act({ action: "approve" })}
+            >
+              Approve with your mind
+            </Button>
           )}
-          {error && <p role="alert">{error}</p>}
+          {!canReview && !confirm && (
+            <small className={s.reason}>
+              {phase === "locked"
+                ? "Reconnect to continue."
+                : locked || restored
+                  ? "Unlock your saved enrollment first."
+                  : phase === "enrolled"
+                    ? "Wait for an awake reading, good contact and any retry timer."
+                    : phase === "checking" || blink
+                      ? "Finish the identity and blink checks."
+                      : "Complete enrollment to start a review."}
+            </small>
+          )}
+          {state?.receipt && (
+            <div className={s.receipt} role="status">
+              Signature verified · Local digest <code>{state.receipt}</code>
+            </div>
+          )}
         </GlassPanel>
       </div>
-      <GlassPanel className={s.review}>
-        <Heading as="h2" eyebrow="03 · Local signing test" title="1.00 XLM to Ada" />
-        <p>
-          Simulated balance · ML-DSA-44
-          <br />
-          No network payment
-        </p>
-        {confirm ? (
-          <Button
-            variant="primary"
-            disabled={busy || !clear || !proof}
-            onClick={() => proof && act({ action: "confirm", proofId: proof })}
-          >
-            Sign 1.00 local XLM
-          </Button>
-        ) : (
-          <Button
-            variant={canReview ? "primary" : "secondary"}
-            disabled={busy || !canReview}
-            onClick={() => act({ action: "approve" })}
-          >
-            Approve with your mind
-          </Button>
-        )}
-        {!canReview && !confirm && (
-          <small className={s.reason}>
-            {phase === "locked"
-              ? "Reconnect to continue."
-              : locked || restored
-                ? "Unlock your saved enrollment first."
-                : phase === "enrolled"
-                  ? "Wait for an awake reading, good contact and any retry timer."
-                  : phase === "checking" || blink
-                    ? "Finish the identity and blink checks."
-                    : "Complete enrollment to start a review."}
-          </small>
-        )}
-        {state?.receipt && (
-          <div className={s.receipt} role="status">
-            Signature verified · Local digest <code>{state.receipt}</code>
-          </div>
-        )}
-      </GlassPanel>
     </main>
   );
 }

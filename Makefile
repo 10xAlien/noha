@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | muse-local | muse-v5-local | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
+	@echo 'make setup | check | test | demo | muse-local | muse-v5-local | muse-v6-local | eval-muse-v6 | test-muse-v6 | live-check | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -59,6 +59,11 @@ dev: deps
 	$(PY)/python scripts/demo.py mock
 
 .PHONY: data replay live live-local headset
+# A separate live environment survives offline replay dependency syncs.
+ifneq ($(wildcard .cache/live-deps/bin/python),)
+live-check live-local headset: PY := .cache/live-deps/bin
+endif
+
 live-local:
 	NOHA_OFFLINE=1 NOHA_TESTNET=0 $(PY)/python scripts/demo.py headset
 
@@ -75,6 +80,21 @@ data:
 
 replay:
 	$(PY)/python -m uvicorn noha.replay:create_app --factory --host 127.0.0.1 --port $$($(PY)/python -c "from noha.loopback import ENGINE_PORT; print(ENGINE_PORT)")
+
+.PHONY: live-check muse-v6-local eval-muse-v6 test-muse-v6
+live-check:
+	$(PY)/python -m scripts.live_check
+
+muse-v6-local:
+	NOHA_MUSE=1 NOHA_MUSE_V6=1 NOHA_TESTNET=0 NOHA_OFFLINE=1 $(PY)/python scripts/demo.py replay
+
+eval-muse-v6:
+	$(PY)/python -m ml.eval.muse_v6
+	$(PY)/python -m ml.eval.muse_v6_guard
+	$(PY)/python -m ml.eval.muse_v6_personal
+
+test-muse-v6:
+	NOHA_INSTANCE="$${NOHA_INSTANCE:-11}" NOHA_E2E=muse NOHA_MUSE=1 NOHA_MUSE_V6=1 NOHA_TESTNET=0 $(PNPM) exec playwright test
 
 .PHONY: muse-local muse-v5-local
 muse-v5-local:

@@ -114,6 +114,7 @@ def test_unique_source_required(fake, count):
         ("stype", "PPG"),
         ("source_id", ""),
         ("uid", ""),
+        ("uid", "   "),
         ("sfreq", 0),
         ("sfreq", 255.5),
         ("sfreq", float("nan")),
@@ -138,6 +139,7 @@ def test_unapproved_source_rejected_before_connecting(fake, field, value):
         {"labels": ("TP9", "TP10", "AUX", "AF7", "AF7")},
         {"kinds": ("PPG", "EEG", "AUX", "EEG", "EEG")},
         {"uid": "new-session"},
+        {"dtype": np.float64},
     ],
 )
 def test_incomplete_or_changed_metadata_closes_inlet(fake, change):
@@ -179,6 +181,25 @@ def test_fresh_flush_rejects_pre_prompt_samples(fake):
         data = stream.read(1.5)
         assert fake.index == 240
         assert abs(data[0, 0]) < 1e-12
+
+
+def test_fresh_flush_never_reuses_the_previous_end_sample(fake):
+    with live.open_stream(NAME) as stream:
+        stream.read(0.5)
+        fake.index -= 1  # Last timestamp equals the next prompt's clock.
+        stream.read(0.5)
+        assert fake.index == 256
+
+
+def test_rate_drift_across_half_second_captures_closes_input(fake):
+    # Each capture differs by under 10 ms. Their cumulative error exceeds 20 ms.
+    fake.mutate = lambda x, t: (x, 100 + (t - 100) * 0.98)
+    with live.open_stream(NAME) as stream:
+        stream.read(0.5)
+        stream.read(0.5, fresh=False)
+        with pytest.raises(live.LiveError, match="clock drift"):
+            stream.read(0.5, fresh=False)
+        assert fake.closed and not stream.captured_at
 
 
 def unitless(fake, monkeypatch, *, zero=0):
@@ -276,6 +297,8 @@ def test_delayed_or_future_samples_close_input(fake, delay, skew):
     "mutate",
     [
         lambda x, t: (x[:0], t[:0]),
+        lambda x, t: (x.tolist(), t),
+        lambda x, t: (x.astype(np.complex128), t),
         lambda x, t: (x[:, :3], t),
         lambda x, t: (x, t[::-1]),
         lambda x, t: (x, t * np.nan),
