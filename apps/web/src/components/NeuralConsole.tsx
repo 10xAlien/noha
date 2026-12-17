@@ -317,7 +317,7 @@ function Liveness() {
     return (
       <GlassPanel className="liveness">
         <Heading
-          eyebrow="HEROIC · Muse 2"
+          eyebrow={`HEROIC · Muse 2 ${vault.museProfile ?? ""}`.trim()}
           title={
             present
               ? "Return visit verified"
@@ -328,13 +328,17 @@ function Liveness() {
         />
         <p className="sub">
           {present
-            ? "Use a separate recording to sign a local payment."
+            ? "Use a separate return recording to sign your payment."
             : vault.account
               ? "Unlock the Visit 2 signer with a later recording."
               : "Enroll with two sets of EEG intervals from Visit 2."}
         </p>
         <Chip tone={present ? "present" : "neutral"} icon="repeat">
-          {vault.account ? `Participant ${vault.owner}` : "Local signatures"}
+          {vault.account
+            ? `Participant ${vault.owner}`
+            : vault.testnet
+              ? "Stellar testnet available"
+              : "Local signatures"}
         </Chip>
         <Button onClick={vault.account ? unlock : () => go("onboarding")}>
           {vault.account ? "Manage vault" : "Open setup"}
@@ -487,7 +491,8 @@ function SmartAccount() {
       ) : (
         <span className="tag quantum">
           <Icon name="atom" size="sm" />
-          {mode === "mock" ? "Simulated" : "Local only"} <small>ML-DSA</small>
+          {mode === "mock" ? "Simulated" : vault?.testnet ? "Testnet ready" : "Local only"}{" "}
+          <small>ML-DSA</small>
         </span>
       )}
       <div className="spread">

@@ -72,6 +72,12 @@ test("landing page, enrollment, recovery and Stellar testnet review", async ({ p
   );
   if (!run) throw Error("No local unlock journal");
   console.log(`Local authorization journal: ${journal}/${run}`);
+  if (muse) {
+    await expect(page.locator(".topbar")).toContainText(
+      `Muse 2 ${enrolled.museProfile} · Local signing and Stellar testnet`,
+    );
+    await expect(page.locator(".topbar")).not.toContainText("Local signatures only");
+  }
   await shot("console");
   await btn("Open Stellar testnet").click();
   await expect(btn("Create and fund")).toBeEnabled();

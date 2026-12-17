@@ -86,7 +86,8 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await page.goto(localUrl);
   await expect(button("Open setup")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("REPLAYED", { exact: true })).toBeVisible();
-  await expect(page.locator(".liveness")).toContainText("HEROIC · Muse 2");
+  await expect(page.locator(".liveness")).toContainText(`HEROIC · Muse 2 ${fresh.museProfile}`);
+  await expect(page.locator(".topbar")).toContainText("Local signatures only");
   await expect(page.locator(".trial")).toHaveCount(0);
   await expect(page.locator(".signal polyline")).toHaveCount(4);
   await capture("console");
