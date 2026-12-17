@@ -42,3 +42,15 @@ For the invalid-signature test, the script budgets a valid call, then supplies a
 - `make auth-testnet` runs a fresh disposable replay experiment and writes `deployments/eeg.local.json`. Never fund the disposable wallet.
 - `make smoke-testnet` runs a new test with fresh keys and writes `deployments/smoke.local.json`. Allow a few minutes. This command creates public testnet records. It needs no owner keys. Never fund a demo address. The keys are discarded when the process exits.
 - After a reset or expiry of the shared instances, run `make deploy-testnet` with the pinned Rust toolchain and a compatible Stellar CLI, inspect any manifest changes, then run a fresh test. An unchanged deployment rechecks code and instances without funding or submitting. Testnet history and explorer indexing have finite retention. An unavailable historical receipt must be reported as unavailable.
+
+## Muse 2 and Guarded V2
+
+The [Muse browser wallet](../deployments/muse-console.json) used public HEROIC participant 5, enrolled on Visit 2 and restored before Visit 4. Reading A authorized the [heartbeat](https://stellar.expert/explorer/testnet/tx/59fbdbc4681c95b15fba3600100223c01507d30ebdbe2d879236235682fbd1c7) and B authorized the [0.25 test XLM transfer](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc). This captured run used the v3 model.
+
+The separate [Guarded V2 wallet](../deployments/guarded.json) used software factors. A [0.10 test XLM purchase](https://stellar.expert/explorer/testnet/tx/61a55877a52e87d65021a96b657cc05aef17dafaf42786c80aa18f8046105913) preceded a [0.50 test XLM escalation](https://stellar.expert/explorer/testnet/tx/c303ce9f6cd4c1296f157eaabd6e0e0db769769ebb25e9307f0a330f0f87c4c6). Owner and guardian then [revoked the agent](https://stellar.expert/explorer/testnet/tx/44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d). The same agent approval passed simulation before revocation and failed afterward. That comparison generated no extra transaction. The [final transfer](https://stellar.expert/explorer/testnet/tx/706fa1a7aa20929d72aae24f09fff7baa9fad35bd26b83b2440f69a640975080) returned 0.40 test XLM to the payer. The closing contract balance was zero.
+
+Run `make verify-archive` offline or `make verify-testnet` with read-only network access. See [the journal](TRANSACTIONS.md) for every fee, ledger number and hash. The [Guarded command](../contracts/noha-guarded/README.md) creates a separate disposable account.
+
+### Single-date Muse v4
+
+The [v4 account](../deployments/muse-v4-console.json) used Visit 2 to fit the model and enroll public participant 5. Visit 4 supplied separate recordings for the [heartbeat](https://stellar.expert/explorer/testnet/tx/e9bf089563ce79d39f5dab9f330b8cb99f9789effa6f0d1e8a3355d5018adf4a) and [0.10 test XLM return](https://stellar.expert/explorer/testnet/tx/61b970e27a0a4e40cb508218e7b75220caf74db2fb2fc14dc54384e5d26e5a6f). Check the downloaded proof with `make verify-console FILE=deployments/muse-v4-console.json`.

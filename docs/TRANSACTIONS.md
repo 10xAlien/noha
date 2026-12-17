@@ -1,14 +1,14 @@
 # Noha test transactions
 
-**39 Stellar testnet transactions** across 6 disposable accounts. 35 succeeded and 4 failed as expected. All amounts are test assets. Failed transfers moved no XLM to the recipient and still incurred fees.
+**58 Stellar testnet transactions** across 9 disposable accounts. 54 succeeded and 4 failed as expected. All amounts are test assets. Failed transfers moved no XLM to the recipient and still incurred fees.
 
-The test payers incurred 200,901,253 stroops. The 6 Friendbot creation transactions incurred another 600 stroops. Total fees were 200,901,853 stroops.
+The test payers incurred 316,570,051 stroops. The 9 Friendbot creation transactions incurred another 900 stroops. Total fees were 316,570,951 stroops.
 
 Each section starts with the faucet transaction. All subsequent operations use the named test payer. The table includes ledger submissions, including the failed controls. Simulations, local denials, read-only checks and the idempotent deployment check produced no transactions.
 
 The [funding and deployment receipts](../deployments/infrastructure.json) include each payer’s last observed sequence number. The sequence from account creation through the final submission has no gaps. Contract events and transaction history identified the additional intermediate run. No private keys or EEG samples are included.
 
-Run `make verify-archive` offline to check the wallet signatures and this document. Run `make verify-testnet` to check the archived ledger against Stellar RPC while its history is available. Run `make transactions` to regenerate this snapshot offline. New runs write to `deployments/transactions.local.md`. See [verification details](INTENT.md) and [contract addresses](onchain.md). [Local simulations](LOCAL_TRANSACTIONS.md) have a separate log.
+Run `make verify-archive` offline to check the wallet signatures and this document. Run `make verify-testnet` to check the archived ledger against Stellar RPC while its history is available. Run `make transactions` to regenerate this snapshot offline. New runs write to `deployments/transactions.local.md`. See [verification details](INTENT.md) and [contract addresses](onchain.md). [Local simulations](LOCAL_TRANSACTIONS.md) and [integration tests](INTEGRATION_TRANSACTIONS.md) have separate logs.
 
 ## Shared deployment
 
@@ -113,3 +113,55 @@ The landing page opened enrollment for OpenNeuro participant 46. After backup re
 | 37 | 2026-12-17 09:21:34 | 6294408 | Payer funds wallet with 1 test XLM | SUCCESS | 481616 | [`8bc8c2549eabd2bea84d534755a506fffacc3f1f85fde256da0f86b644713b80`](https://stellar.expert/explorer/testnet/tx/8bc8c2549eabd2bea84d534755a506fffacc3f1f85fde256da0f86b644713b80) |
 | 38 | 2026-12-17 09:21:44 | 6294410 | Refresh presence for rule 1 | SUCCESS | 971459 | [`b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2`](https://stellar.expert/explorer/testnet/tx/b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2) |
 | 39 | 2026-12-17 09:21:49 | 6294411 | Wallet returns 1 test XLM to payer | SUCCESS | 2391220 | [`a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4`](https://stellar.expert/explorer/testnet/tx/a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4) |
+
+## Browser payment with Muse 2 recordings
+
+Chrome replayed HEROIC participant 5. Visit 2 supplied the enrollment recordings. Visit 4 recording A unlocked the vault and signed the heartbeat. Recording B signed a 0.25 test XLM return to the fee payer. Both approvals used the same enrolled commitment.
+
+- Test payer `GB6CT3EZONU3CIEJAIWKCP4NOTQEZNMPHHGS3NOAAUQ6NNR7Q46A6OZC`
+- Wallet `CC32IWT6FTE6VGYNGDDC4A25CCNRSCXDV27NWGJYJTAHRTYUZGNLIHHO`
+- [Archived receipts](../deployments/muse-console.json)
+
+| # | Lagos time (WAT) | Ledger | Operation | Result | Fee (stroops) | Transaction hash |
+| ---: | --- | ---: | --- | --- | ---: | --- |
+| 40 | 2026-12-17 13:46:44 | 6297590 | Friendbot creates payer with 10000 test XLM | SUCCESS | 100 | [`c67ead732d76905c03fcb6e3da8535709cc7715ca06bb251b4f3aeed7f87d7ed`](https://stellar.expert/explorer/testnet/tx/c67ead732d76905c03fcb6e3da8535709cc7715ca06bb251b4f3aeed7f87d7ed) |
+| 41 | 2026-12-17 13:46:49 | 6297591 | Create test wallet | SUCCESS | 1866185 | [`e196f7c0e00a0b105c2565ef43f22c874efd95fc4c7cb2062bbd96fe70ea9fa8`](https://stellar.expert/explorer/testnet/tx/e196f7c0e00a0b105c2565ef43f22c874efd95fc4c7cb2062bbd96fe70ea9fa8) |
+| 42 | 2026-12-17 13:46:54 | 6297592 | Payer funds wallet with 0.25 test XLM | SUCCESS | 500563 | [`2c42ef309a426d246a36da2d2f991dbdf9abcbb555e6d0c48457ddc3b43bb90c`](https://stellar.expert/explorer/testnet/tx/2c42ef309a426d246a36da2d2f991dbdf9abcbb555e6d0c48457ddc3b43bb90c) |
+| 43 | 2026-12-17 13:47:04 | 6297594 | Refresh presence for rule 1 | SUCCESS | 1009492 | [`59fbdbc4681c95b15fba3600100223c01507d30ebdbe2d879236235682fbd1c7`](https://stellar.expert/explorer/testnet/tx/59fbdbc4681c95b15fba3600100223c01507d30ebdbe2d879236235682fbd1c7) |
+| 44 | 2026-12-17 13:47:14 | 6297596 | Wallet returns 0.25 test XLM to payer | SUCCESS | 2485650 | [`0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc`](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) |
+
+## Guarded account with delegated spending and revocation
+
+A disposable agent paid the fee payer as its only merchant. A second payment crossed both spending thresholds and required the agent, a synthetic ML-DSA-44 signer and a software WebAuthn owner. The owner and guardian revoked the agent. A signed 0.10 test XLM escalation passed simulation before revocation and failed afterward. The owner and ML-DSA signer returned the remaining balance. This exercise used no EEG.
+
+- Test payer `GAXWFO76YDU33A3ASHFALMQWFLPXS2PZB4X5P4VLXPKVEP6AT7VQJWHN`
+- Wallet `CAFELZRAXMKS4PEJ46XBTH3B5XE42YBKNOD4JBHWWKVT6YOUIB2H7IUI`
+- [Archived receipts](../deployments/guarded.json)
+
+| # | Lagos time (WAT) | Ledger | Operation | Result | Fee (stroops) | Transaction hash |
+| ---: | --- | ---: | --- | --- | ---: | --- |
+| 45 | 2026-12-17 13:48:24 | 6297610 | Friendbot creates payer with 10000 test XLM | SUCCESS | 100 | [`4b911e60d18057b1be48323f0e3763a484f28f2a8a4d3095bc7a0f2de1e2d7c4`](https://stellar.expert/explorer/testnet/tx/4b911e60d18057b1be48323f0e3763a484f28f2a8a4d3095bc7a0f2de1e2d7c4) |
+| 46 | 2026-12-17 13:48:34 | 6297612 | Upload Guarded v2 Wasm | SUCCESS | 102819929 | [`89bddd3623382cd1167d810cdebc28e3674713ce82bc64adac1a5641b8ff234e`](https://stellar.expert/explorer/testnet/tx/89bddd3623382cd1167d810cdebc28e3674713ce82bc64adac1a5641b8ff234e) |
+| 47 | 2026-12-17 13:48:39 | 6297613 | Create Guarded v2 account | SUCCESS | 521962 | [`5a108eff9c07fa80e874804ed9e5eace606d8cc9abebe5afdd7325a9ea6411bc`](https://stellar.expert/explorer/testnet/tx/5a108eff9c07fa80e874804ed9e5eace606d8cc9abebe5afdd7325a9ea6411bc) |
+| 48 | 2026-12-17 13:48:44 | 6297614 | Payer funds wallet with 1 test XLM | SUCCESS | 500843 | [`f8f7be7e754a274f7fbffa58fe62f1fdba1d11ec68e960cfb75e5dc0d60e547e`](https://stellar.expert/explorer/testnet/tx/f8f7be7e754a274f7fbffa58fe62f1fdba1d11ec68e960cfb75e5dc0d60e547e) |
+| 49 | 2026-12-17 13:48:54 | 6297616 | Agent pays 0.10 test XLM under rule 3 | SUCCESS | 11940 | [`61a55877a52e87d65021a96b657cc05aef17dafaf42786c80aa18f8046105913`](https://stellar.expert/explorer/testnet/tx/61a55877a52e87d65021a96b657cc05aef17dafaf42786c80aa18f8046105913) |
+| 50 | 2026-12-17 13:49:04 | 6297618 | Refresh Guarded presence under rule 0 | SUCCESS | 20139 | [`5113b37d2a725e0bc25e2185b309b7e5ac37b5436a017571e5a04a44880cd714`](https://stellar.expert/explorer/testnet/tx/5113b37d2a725e0bc25e2185b309b7e5ac37b5436a017571e5a04a44880cd714) |
+| 51 | 2026-12-17 13:49:09 | 6297619 | Three factors approve 0.50 test XLM under rule 4 | SUCCESS | 23073 | [`c303ce9f6cd4c1296f157eaabd6e0e0db769769ebb25e9307f0a330f0f87c4c6`](https://stellar.expert/explorer/testnet/tx/c303ce9f6cd4c1296f157eaabd6e0e0db769769ebb25e9307f0a330f0f87c4c6) |
+| 52 | 2026-12-17 13:49:19 | 6297621 | Owner and guardian revoke agent under rule 8 | SUCCESS | 9166 | [`44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d`](https://stellar.expert/explorer/testnet/tx/44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d) |
+| 53 | 2026-12-17 13:49:29 | 6297623 | Owner and ML-DSA signer return 0.40 test XLM under rule 2 | SUCCESS | 22688 | [`706fa1a7aa20929d72aae24f09fff7baa9fad35bd26b83b2440f69a640975080`](https://stellar.expert/explorer/testnet/tx/706fa1a7aa20929d72aae24f09fff7baa9fad35bd26b83b2440f69a640975080) |
+
+## Browser payment with the single-date Muse v4 profile
+
+Chrome replayed HEROIC participant 5. The model and vault used Visit 2 alone. After restore, Visit 4 A unlocked the vault and signed the heartbeat. Visit 4 B signed the return of 0.10 test XLM to the fee payer.
+
+- Test payer `GAZ4OFVL23JBC7RCLLTEISQYK2D3RXDBV4SN27MBSC6D5FBOAPGBPBHK`
+- Wallet `CDQ3PMX7JEWTJPTDILUOMX3PQW47FN4XPQYMRJMUDS7WN3SZ4QEGUHRB`
+- [Archived receipts](../deployments/muse-v4-console.json)
+
+| # | Lagos time (WAT) | Ledger | Operation | Result | Fee (stroops) | Transaction hash |
+| ---: | --- | ---: | --- | --- | ---: | --- |
+| 54 | 2026-12-17 14:08:14 | 6297848 | Friendbot creates payer with 10000 test XLM | SUCCESS | 100 | [`bd86853f8f3ef70c5c1fd43b8bfbcf51aa7e18fb5179961fd9eeece5e0a3141f`](https://stellar.expert/explorer/testnet/tx/bd86853f8f3ef70c5c1fd43b8bfbcf51aa7e18fb5179961fd9eeece5e0a3141f) |
+| 55 | 2026-12-17 14:08:24 | 6297850 | Create test wallet | SUCCESS | 1871021 | [`bb593d13a409593b7350bba1d34e4b4cbf575cd642c14f81c361b9f392c8b39b`](https://stellar.expert/explorer/testnet/tx/bb593d13a409593b7350bba1d34e4b4cbf575cd642c14f81c361b9f392c8b39b) |
+| 56 | 2026-12-17 14:08:29 | 6297851 | Payer funds wallet with 0.10 test XLM | SUCCESS | 501870 | [`49a8348b506999f33c40b079c3b8f80ca5c9c33590c6063b6f761602b45a0ffd`](https://stellar.expert/explorer/testnet/tx/49a8348b506999f33c40b079c3b8f80ca5c9c33590c6063b6f761602b45a0ffd) |
+| 57 | 2026-12-17 14:08:39 | 6297853 | Refresh presence for rule 1 | SUCCESS | 1012116 | [`e9bf089563ce79d39f5dab9f330b8cb99f9789effa6f0d1e8a3355d5018adf4a`](https://stellar.expert/explorer/testnet/tx/e9bf089563ce79d39f5dab9f330b8cb99f9789effa6f0d1e8a3355d5018adf4a) |
+| 58 | 2026-12-17 14:08:49 | 6297855 | Wallet returns 0.10 test XLM to payer | SUCCESS | 2492161 | [`61b970e27a0a4e40cb508218e7b75220caf74db2fb2fc14dc54384e5d26e5a6f`](https://stellar.expert/explorer/testnet/tx/61b970e27a0a4e40cb508218e7b75220caf74db2fb2fc14dc54384e5d26e5a6f) |

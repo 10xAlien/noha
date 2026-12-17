@@ -33,6 +33,18 @@ RUNS = {
         "Browser payment with cross-day EEG",
         "The landing page opened enrollment for OpenNeuro participant 46. After backup recovery, minute 4 of the return visit unlocked the vault and signed the heartbeat. Minute 5 signed the payment. The browser downloaded the four signed wallet envelopes. The local balance stayed at 500 simulated XLM and the vault locked.",
     ),
+    "muse-console": (
+        "Browser payment with Muse 2 recordings",
+        "Chrome replayed HEROIC participant 5. Visit 2 supplied the enrollment recordings. Visit 4 recording A unlocked the vault and signed the heartbeat. Recording B signed a 0.25 test XLM return to the fee payer. Both approvals used the same enrolled commitment.",
+    ),
+    "guarded": (
+        "Guarded account with delegated spending and revocation",
+        "A disposable agent paid the fee payer as its only merchant. A second payment crossed both spending thresholds and required the agent, a synthetic ML-DSA-44 signer and a software WebAuthn owner. The owner and guardian revoked the agent. A signed 0.10 test XLM escalation passed simulation before revocation and failed afterward. The owner and ML-DSA signer returned the remaining balance. This exercise used no EEG.",
+    ),
+    "muse-v4-console": (
+        "Browser payment with the single-date Muse v4 profile",
+        "Chrome replayed HEROIC participant 5. The model and vault used Visit 2 alone. After restore, Visit 4 A unlocked the vault and signed the heartbeat. Visit 4 B signed the return of 0.10 test XLM to the fee payer.",
+    ),
 }
 ACTIONS = {
     "verifierUpload": "Upload ML-DSA verifier Wasm",
@@ -49,6 +61,12 @@ ACTIONS = {
     "expired": "Attempt 1 test XLM after presence expired",
     "renewal": "Refresh expired presence",
     "restored": "Wallet returns final 1 test XLM to payer",
+    "Upload guarded": "Upload Guarded v2 Wasm",
+    "Deploy guarded": "Create Guarded v2 account",
+    "agent": "Agent pays 0.10 test XLM under rule 3",
+    "escalate": "Three factors approve 0.50 test XLM under rule 4",
+    "revoke": "Owner and guardian revoke agent under rule 8",
+    "sweep": "Owner and ML-DSA signer return 0.40 test XLM under rule 2",
 }
 
 
@@ -72,7 +90,11 @@ def verify(rpc: SorobanServer, row: dict, payer: str, seq: int | None, info: dic
         or item.status.value != row["status"]
         or int(item.create_at) != row["createdAt"]
         or str(charged) != row["feeStroops"]
-        or len(tx.to_xdr_object().to_xdr_bytes()) != row["envelopeBytes"]
+        or (
+            item.envelope_xdr != row["envelope"]
+            if "envelope" in row
+            else len(tx.to_xdr_object().to_xdr_bytes()) != row["envelopeBytes"]
+        )
     ):
         raise ValueError(f"Transaction mismatch: {row['hash']}")
     source = tx.transaction.source.account_id
@@ -94,6 +116,7 @@ def render(rpc: SorobanServer | None = None) -> str:
     """Render one chronological section per payer, including external faucet transactions."""
     infrastructure = read("infrastructure")
     seen = set()
+    covered_payers = set()
     failed = fees = faucet = 0
     sections = []
     for name, (title, description) in RUNS.items():
@@ -115,6 +138,7 @@ def render(rpc: SorobanServer | None = None) -> str:
             payer = report["payer"]
             details = report["receipts"]
         info = infrastructure["payers"][payer]
+        covered_payers.add(payer)
         start = info["funding"]["ledger"] << 32
         if start + len(details) != int(info["lastSequence"]):
             raise ValueError("Missing submissions")
@@ -139,10 +163,20 @@ def render(rpc: SorobanServer | None = None) -> str:
             if step == "faucet":
                 action = f"Friendbot creates payer with {info['startingTestXlm']} test XLM"
                 faucet += int(row["feeStroops"])
-            elif step == "fund":
+            elif name in ("muse-console", "muse-v4-console") and step in ("fund", "payment"):
+                amount = "0.25" if name == "muse-console" else "0.10"
+                if report["transfer"] != {"recipient": payer, "amount": amount}:
+                    raise ValueError("Unexpected Muse payment")
                 action = (
-                    f"Payer funds wallet with {1 if name in ('eeg', 'console') else 2} test XLM"
+                    f"Payer funds wallet with {amount} test XLM"
+                    if step == "fund"
+                    else f"Wallet returns {amount} test XLM to payer"
                 )
+            elif step == "fund":
+                deposit = 1 if name in ("eeg", "console", "guarded") else 2
+                action = f"Payer funds wallet with {deposit} test XLM"
+            elif name == "guarded" and step == "heartbeat":
+                action = "Refresh Guarded presence under rule 0"
             else:
                 action = ACTIONS[step]
             failed += int(status == "FAILED")
@@ -152,6 +186,8 @@ def render(rpc: SorobanServer | None = None) -> str:
                 f"| {len(seen)} | {time:%Y-%m-%d %H:%M:%S} | {row['ledger']} | {action} | {status} | {row['feeStroops']} | [`{txid}`]({EXPLORER}{txid}) |"
             )
         sections.extend([*lines, ""])
+    if covered_payers != set(infrastructure["payers"]):
+        raise ValueError("Missing archived payer from transaction journal")
     return "\n".join(
         [
             "# Noha test transactions",
@@ -164,7 +200,7 @@ def render(rpc: SorobanServer | None = None) -> str:
             "",
             "The [funding and deployment receipts](../deployments/infrastructure.json) include each payer’s last observed sequence number. The sequence from account creation through the final submission has no gaps. Contract events and transaction history identified the additional intermediate run. No private keys or EEG samples are included.",
             "",
-            "Run `make verify-archive` offline to check the wallet signatures and this document. Run `make verify-testnet` to check the archived ledger against Stellar RPC while its history is available. Run `make transactions` to regenerate this snapshot offline. New runs write to `deployments/transactions.local.md`. See [verification details](INTENT.md) and [contract addresses](onchain.md). [Local simulations](LOCAL_TRANSACTIONS.md) have a separate log.",
+            "Run `make verify-archive` offline to check the wallet signatures and this document. Run `make verify-testnet` to check the archived ledger against Stellar RPC while its history is available. Run `make transactions` to regenerate this snapshot offline. New runs write to `deployments/transactions.local.md`. See [verification details](INTENT.md) and [contract addresses](onchain.md). [Local simulations](LOCAL_TRANSACTIONS.md) and [integration tests](INTEGRATION_TRANSACTIONS.md) have separate logs.",
             "",
             *sections,
         ]
