@@ -6,6 +6,10 @@ The [independent tests](../ml/INDEPENDENT.md) use a stricter cutoff set on a sep
 
 ## Muse 2 replay
 
+[Single-date v4.1](../ml/MUSE_V4_1.md) fits and enrolls with Visit 2 only. **Four of 12** passed both checks on every available return date. **Three of the eight with two return dates** completed both. Each run verified 14 of 40 owner signatures. Ten readings lacked 24 clean intervals, and 16 more failed signal screening. No other person signed in 440 full comparisons, 440 omitted-wearer comparisons, 1,224 external attempts or 7,248 additional excerpt comparisons per run. This is a development cohort. Repeat with `make eval-muse-v4-1`.
+
+The [independent one-date study](../ml/MUSE_INDEPENDENT.md) refits the same algorithm on each site's first-day EEG. Both steps passed for 3/16 on month-apart caps, 10/24 on long-term caps and 0/15 on same-day Muse 2. Incorrect signatures were 0/1,976 per run. A second cross-day headband cohort remains untested. Reproduce with `make eval-muse-independent`.
+
 The [default v3.1 profile](../ml/MUSE.md) fits visits 2 and 3 and enrolls on visit 2. All 12 wearers enrolled. Seven to nine days later, **8 of 12 unlocked and signed on at least one date**. Five completed every available date. Three of the eight people with two return dates completed both. Each attempt needs at least 36 clean four-second epochs, with support from two of three disjoint blocks. Run `make eval-muse-v3-1` to reproduce the study.
 
 [Single-date v4](../ml/MUSE_V4.md) uses only visit 2 for calibration and enrollment. Two of twelve wearers completed both steps on both later dates. Run `make eval-muse-v4` for that study.
@@ -15,6 +19,9 @@ The [default v3.1 profile](../ml/MUSE.md) fits visits 2 and 3 and enrolls on vis
 | [V3.1, full return recordings](../ml/metrics/muse-v3.1.json) | 22/40 | 0/440 | 11/20 |
 | [V3.1, omit each wearer from fit and enrollment](../ml/metrics/muse-v3.1.json) | — | 0/440 | — |
 | [V3.1, external Muse 2 recordings](../ml/metrics/muse-v3.1.json) | — | 0/1,224 | — |
+| [V4.1, full return recordings](../ml/metrics/muse-v4.1.json) | 14/40 | 0/440 | 7/20 |
+| [V4.1, omit each wearer from fit and enrollment](../ml/metrics/muse-v4.1.json) | — | 0/440 | — |
+| [V4.1, external Muse 2 recordings](../ml/metrics/muse-v4.1.json) | — | 0/1,224 | — |
 | [V4, full return recordings](../ml/metrics/muse-v4.json) | 10/40 | 0/440 | 4/20 |
 | [V4, omit each wearer from fit and enrollment](../ml/metrics/muse-v4.json) | — | 0/440 | — |
 | [V4, external Muse 2 recordings](../ml/metrics/muse-v4.json) | — | 0/1,224 | — |
@@ -24,11 +31,11 @@ The [default v3.1 profile](../ml/MUSE.md) fits visits 2 and 3 and enrolls on vis
 | [V2, one enrollment day](../ml/metrics/muse.json) | 16–17/40 | 0/440 | 8/20 |
 | [V2, two enrollment days](../ml/metrics/muse-paired.json) | 19/40 | 0/440 | 9/20 |
 
-Each row reports one run. V3.1 and v4 gave the same results across five fresh credential sets. Every refusal counts. Of the 440 v3.1 wrong-person comparisons per run, 253 reached key recovery in the enrolled group and 11 in the omission study. All 102 external readings fell below the v3.1 length requirement. We reused visits 4 and 5 to compare candidates. This measures performance on known wearers and recordings.
+Each row reports one run. V3.1, v4 and v4.1 gave the same results across five fresh credential sets. Every refusal counts. Of the 440 v3.1 wrong-person comparisons per run, 253 reached key recovery in the enrolled group and 11 in the omission study. All 102 external readings fell below the v3.1 length requirement. We reused visits 4 and 5 to compare candidates. This measures performance on known wearers and recordings.
 
 The historical v3 [wallet run](MUSE_TRANSACTIONS.md) verified 12 local payments and refused eight unlocks. A separate [v3 short-clip test](../ml/MUSE.md#minimum-length-check) found five wrong-person signatures outside that full-recording flow. The expanded tests vary both the start and duration of each window. No wrong-person signatures verified in 16,466 additional v3.1 comparisons or 7,116 additional v4 comparisons per run. These counts include windows refused for insufficient length. Overlapping excerpts are repeated measurements of the same people.
 
-The first headband encoder recovered [30–32 wrong-person test secrets](../ml/metrics/muse-v1-controls.json) per 1,224 comparisons on an [independent Muse dataset](../data/AHN.md). V2 and v3 rejected all 102 complete recordings before key recovery. Nine people informed development. The other 18 supplied 66 comparison recordings. This checks rejection across acquisition protocols. Only HEROIC measures returning owners. Zero observed false acceptances leaves the population error rate unknown.
+The first headband encoder recovered [30–32 wrong-person test secrets](../ml/metrics/muse-v1-controls.json) per 1,224 comparisons on an [independent Muse dataset](../data/AHN.md). V2 and v3 rejected all 102 complete recordings before key recovery. Nine people informed development. The other 18 supplied 66 comparison recordings. This checks rejection across acquisition protocols. Only HEROIC measures returning headband wearers on separate dates. Zero observed false acceptances leaves the population error rate unknown.
 
 [ROC, DET and time windows](SCORE_CURVES.md) describe same-visit PhysioNet scores. [Awake-to-sign](../ml/AWAKE.md) measures wake decisions separately from identity and payment verification.
 

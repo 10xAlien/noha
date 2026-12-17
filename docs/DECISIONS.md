@@ -114,3 +114,11 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Use a browser-only mock for the hosted demo. The static export includes the marketing pages and simulated walkthrough. It opens no engine connection. The private GitHub repository and local signing engine remain separate.
 - Keep portable backup and deletion under Security. Archive import requires an empty vault. Local agent revocation cancels queued requests. On-chain revocation uses the owner and guardian.
 - Use an underline for focus on editable controls and retain keyboard focus rings on navigation and buttons.
+
+## 2026-12-17 · Local Authentication and one-date Muse v4.1
+
+- Keep previews on loopback. `make muse-local` requires the cached HEROIC archive and disables Stellar. Publishing the website requires separate owner authorization.
+- Show Authentication on the landing page and in desktop and mobile navigation. Route both the new URL and existing onboarding links through the same enrollment flow. Read the active signer and unlock expiry from the local engine. Require a new challenge after restore.
+- Use [v4.1](../ml/MUSE_V4_1.md) for new single-date Muse credentials. The authenticated cutoff selects the original acquisition and model for existing vaults. Prepare public Visit 2 calibration in memory during setup without issuing a credential. Keep paired v3.1 and historical v4 benchmarks separate. Include short readings in the denominator and fail the evaluation on a verified other-person signature.
+- Report same-day Muse tests separately from cross-day cap studies. A different cohort has its own first-day calibration. The [independent evaluation](../ml/MUSE_INDEPENDENT.md) keeps the decision rule fixed across sites.
+- Render all four Mindprint contours independently. Their idle motion is decorative. Only an engine result can change the approval state. Pause rendering offscreen, in hidden tabs and when the user requests reduced motion.

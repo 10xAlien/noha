@@ -2,7 +2,15 @@
 
 On 17 December 2026 the browser tests used a local mock account and public EEG replay. The opt-in [browser run](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) added five confirmed testnet transactions to the 34 earlier records. The [replay journal](REPLAY_TRANSACTIONS.md#guided-setup-and-wallet-regression) records local enrollments, recoveries, unlocks, signed instructions and refusals. The [local contract journal](LOCAL_TRANSACTIONS.md) covers Wasm calls.
 
-## Wearable release
+## Local Authentication and motion
+
+Both local production runs passed all 25 Chrome tests. The [v4.1 Muse flow](../tests/muse.spec.ts) also passed separately for participants 2, 5 and 11. Each enrolled on Visit 2, authorized a payment on Visit 4, restored the original signer and authorized a second payment on Visit 5. All six local payment receipts verified. No testnet operations ran during this update.
+
+The [browser journal](MUSE_V4_1_TRANSACTIONS.md) covers replay instructions and simulated transactions. Tests open Authentication through the landing page and phone navigation, reject a different wearer, verify separate unlock and payment receipts, restore the signer on mobile and require another unlock after encrypted import. The Transparency screen serves the exact local study reports.
+
+The [identity test](../tests/identity.spec.ts) measures radial displacement at 180 bearings on each of four lines. It checks ordering, movement, reduced motion and resumption. The [landing test](../tests/site.spec.ts) checks independent planes on touch screens. Approval keeps all four contours during signing. Hidden tabs and offscreen illustrations pause the drawing loop.
+
+## Earlier wearable release
 
 The [integration journal](INTEGRATION_TRANSACTIONS.md) records every local replay run, mock transfer and simulated demo payment from this release. [All testnet receipts](TRANSACTIONS.md) include 19 additional transactions for two public Muse payments and the Guarded account. The two transfers used the same participant with two different credential profiles. Guarded used separate software credentials.
 

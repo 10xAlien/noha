@@ -4,9 +4,9 @@ This offline study tests a specific question. Can the same 12 people who supplie
 
 ## Current browser profile
 
-New enrollments use **v3.1**. The paired model fits visits 2 and 3. The credential uses two separate sets of clean EEG from visit 2. In five fresh credential sets, the same **8 of 12 wearers** unlocked and signed on **11 of 20 later dates**. Five completed every available date. Of the eight people with two later dates, three completed both. The longer evidence requirement retained the same count of successful wearers as v3 and reduced the successful dates from 12 to 11.
+The default paired replay uses **v3.1**. The paired model fits visits 2 and 3. The credential uses two separate sets of clean EEG from visit 2. In five fresh credential sets, the same **8 of 12 wearers** unlocked and signed on **11 of 20 later dates**. Five completed every available date. Of the eight people with two later dates, three completed both. The longer evidence requirement retained the same count of successful wearers as v3 and reduced the successful dates from 12 to 11.
 
-The [v4 one-date profile](MUSE_V4.md) fits and enrolls on visit 2 alone. Use `NOHA_MUSE=1 NOHA_MUSE_V4=1 NOHA_TESTNET=0 make demo` for that study. Previously issued credentials keep their original profile.
+The [v4.1 one-date profile](MUSE_V4_1.md) fits and enrolls on Visit 2 alone. Use `make muse-local` for the offline browser flow. Previously issued credentials keep their original profile.
 
 Each v3.1 return reading needs **36 clean four-second epochs**. The [encoder](../services/neuro/noha/muse_v3_1.py) runs the full paired-date checks, then splits the reading into three disjoint blocks in recording order. Each block generates its own ridge response. To vote for the whole reading, a block must have a positive projection onto the whole direction, with at least four times the average residual energy per remaining axis. Two blocks must agree. This score tests consistency over time. The sealed 1.80 cutoff and vault signature verify the credential separately.
 
@@ -233,7 +233,7 @@ In the [exploratory two-day variant](metrics/muse-paired.json), the helper takes
 | --- | --- |
 | `NOHA_MUSE=1 make demo` | Open the public Muse replay with v3.1 for new enrollments |
 | `make eval-muse-v3-1` | Verify the current paired model, omission folds and shifted-window controls |
-| `make eval-muse-v4` | Verify the one-date model and its control sets |
+| `make eval-muse-v4`, `make eval-muse-v4-1` | Verify one-date models and their control sets |
 | `make test-muse` | Verify setup, refusal, two payments and a restored signer in Chromium |
 | `make eval-muse-wallet` | [Exercise all available dates through the wallet](../docs/MUSE_TRANSACTIONS.md) |
 | `make eval-muse` | Reproduce the original v3 full-reading study |

@@ -4,14 +4,15 @@ The [v4 evaluator](eval/muse_v4.py) tests whether a Muse 2 credential can use **
 
 ## Run
 
+The original v4 study is archived. New single-date credentials use [v4.1](MUSE_V4_1.md) through `make muse-local`.
+
 ```sh
-NOHA_MUSE=1 NOHA_MUSE_V4=1 NOHA_TESTNET=0 make demo
 make eval-muse-v4
 ```
 
 Use the [HEROIC](../data/MUSE.md) and [Ahn](../data/AHN.md) public recordings for the benchmark. The evaluator verifies the [manifest](models/muse-v4.json), writes `ml/metrics/muse-v4.local.json` and exits with an error if another person signs. It issues random offline ML-DSA challenges. No payment or ledger transaction is involved.
 
-The option applies to new enrollments. For a working example, enroll person 5, unlock with visit 4 A and sign with visit 4 B. Restore the vault and repeat on visit 5. The same signer verified all four readings in the replay adapter. Each existing credential selects its original acquisition, model and threshold from the authenticated vault helper. Failure stops that challenge. There is no fallback model.
+The original v4 browser test enrolled person 5, unlocked with Visit 4 A and signed with Visit 4 B. The test restored the vault and repeated both checks on Visit 5. The same signer verified all four readings in the replay adapter. Each existing credential selects its original acquisition, model and threshold from the authenticated vault helper. Failure stops that challenge. There is no fallback model.
 
 ## Measured results
 

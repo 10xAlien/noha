@@ -6,7 +6,7 @@ Noha uses a brain recording to unlock a signing key on your device. A Stellar sm
 
 ## Try the demo
 
-Run `NOHA_MUSE=1 NOHA_MUSE_V4=1 NOHA_TESTNET=1 make demo` from the repository. Open **Get started** and choose public Muse 2 participant 5. Enroll on Visit 2. Test the backup, then try a different participant for the return reading. The vault stays locked. Return to participant 5, unlock on Visit 4 A and open Stellar testnet. Review a 0.10 test XLM deposit, create the account and approve the payment with Visit 4 B. Download the proof. Run `make verify-console FILE=proof.json` with the downloaded path.
+With dependencies installed and the HEROIC archive cached, run `make muse-local`. Open **Authentication** and choose public Muse 2 participant 5. Enroll on Visit 2. Test the backup, then try a different participant for the return reading. The vault stays locked. Return to participant 5, unlock with Visit 4 A and sign a local payment with Visit 4 B. In Security, restore the backup and repeat both checks on Visit 5. [Local receipts](MUSE_V4_1_TRANSACTIONS.md) document these checks.
 
 Judge mode walks through the product. Attack Lab pairs local checks with actual failed authorizations. Transparency separates signal matching from end-to-end key recovery. The two-minute story is available on the landing page.
 
