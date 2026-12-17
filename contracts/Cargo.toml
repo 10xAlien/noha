@@ -4,6 +4,7 @@ members = [
     "presence-policy",
     "noha-account",
     "noha-account/spend-limit-policy",
+    "noha-guarded",
 ]
 resolver = "2"
 

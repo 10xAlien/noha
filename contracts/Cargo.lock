@@ -1220,6 +1220,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "noha-guarded"
+version = "0.2.0"
+dependencies = [
+ "ed25519-dalek",
+ "getrandom 0.4.4",
+ "ml-dsa",
+ "mldsa-verifier",
+ "soroban-sdk",
+ "stellar-accounts",
+]
+
+[[package]]
 name = "num-bigint"
 version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
