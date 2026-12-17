@@ -18,7 +18,8 @@ from starlette.middleware.base import RequestResponseEndpoint as CallNext
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
-from . import controls
+from services.attacks import fixtures as controls
+
 from .wallet import Wallet
 
 CHANNELS = ("AF7", "AF8", "TP9", "TP10")

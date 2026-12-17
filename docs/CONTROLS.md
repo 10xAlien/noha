@@ -48,3 +48,7 @@ Use `make controls` to prepare the public cache and run these checks. Replay cli
 `services.attacks.load_controls()` returns a fresh tuple of validated `noha.protocol.Attack` records in saved order. It returns `()` for an absent report. Invalid evidence raises `ValueError` or `OSError`. Treat this as unavailable. The entire byte-pinned report allowlists the scenario, step, outcome, text and any public transaction hash. The stable `runId` is `controls-v1-{scenario}`. Every `positive_` step is a legitimate control. Consumers can show these as historical `attack.step` data in replay mode without loading recordings or invoking the runner.
 
 **Outside the replay archive** are `synthetic`, `edited`, `stolen_device`, `fee_payer`, `helper_leak` and `signature_replay`. `services.attacks.UNTESTED` identifies these scenarios for the archive reader. Their mock results stay separate. The local repeated-reading check concerns a sample in one process. It provides no evidence about reusing a transaction authorization, physical headset authenticity or general resistance to spoofing.
+
+## Rerun a local control from replay
+
+Choose **Attack Lab → Run fresh checks** in a recording session. Select one of the ten fixed [fixtures](../services/attacks/fixtures.py) and choose **Run attack**. Each result has its own run identifier. Mock and replay share the same checks. These inputs do not open the EEG vault or initiate ledger submissions. Choose **View archive** for previously recorded EEG and testnet evidence.

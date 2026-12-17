@@ -5,8 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from noha import protocol as p
 
-from apps.mock import controls
 from apps.mock.server import create_app
+from services.attacks import fixtures as controls
 
 
 def test_all_controls_run_as_isolated_local_checks() -> None:
