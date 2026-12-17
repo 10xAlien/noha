@@ -1,0 +1,245 @@
+.day-vault header p {
+  margin-top: var(--space-2);
+  color: var(--color-text-secondary);
+}
+.day-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border-radius: var(--radius-full);
+}
+.day-close:hover,
+.day-options > button:hover {
+  background: var(--color-glass-hover);
+}
+.day-path {
+  border-block: var(--glass-line);
+  padding-block: var(--space-5);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--color-text-tertiary);
+}
+.day-path > div {
+  display: grid;
+  gap: var(--space-1) var(--space-3);
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.day-path > div > i {
+  grid-row: span 2;
+}
+.day-path [aria-current] {
+  color: var(--color-text-primary);
+}
+.day-path strong {
+  font: var(--text-heading-h3);
+}
+.day-form {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.day-fields {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+}
+.day-fields > * {
+  display: grid;
+  font: var(--text-label-m);
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+}
+.day-fields > :first-child {
+  flex: 2;
+}
+.day-fields select,
+.day-fields .flex-line {
+  min-width: 0;
+  width: 100%;
+  font: var(--text-body-m);
+  background: var(--gradient-panel-sheen), var(--color-glass-sheen);
+  color: var(--color-text-primary);
+  border: var(--glass-line);
+  border-radius: var(--radius-sm);
+  min-height: var(--size-control-lg);
+  padding-inline: var(--space-3);
+}
+.day-fields select {
+  cursor: pointer;
+}
+.day-fields select:disabled {
+  opacity: 0.6;
+}
+.day-fields .flex-line {
+  gap: var(--space-2);
+}
+.day-progress,
+.day-error,
+.day-notice {
+  font: var(--text-body-s);
+  color: var(--color-status-info-text);
+}
+.day-notice {
+  color: var(--color-status-present-text);
+  flex-wrap: wrap;
+}
+.day-error {
+  color: var(--color-status-locked-text);
+}
+.day-progress .noha-icon {
+  animation: beat var(--duration-hero) var(--ease-out-soft) infinite;
+}
+.day-options {
+  font: var(--text-label-m);
+  color: var(--color-text-secondary);
+}
+.day-options summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+}
+.day-options > button {
+  width: 100%;
+  min-height: var(--size-control-md);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+.day-options > button:last-child {
+  color: var(--color-status-locked-text);
+}
+.day-vault footer {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: end;
+}
+.day-steps ol {
+  display: flex;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-tertiary);
+  font: var(--text-label-s);
+  gap: var(--space-3);
+}
+.day-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.day-steps li:not(:last-child) {
+  flex: 1;
+}
+.day-steps li:not(:last-child)::after {
+  content: "";
+  border-bottom: var(--glass-line);
+  flex: 1;
+}
+.day-steps [aria-current] {
+  color: var(--color-text-primary);
+}
+.day-payment .ticket,
+.day-payment .decision-details {
+  min-height: 0;
+  padding: var(--space-5);
+}
+.day-payment .ticket-route {
+  padding-block: var(--space-3);
+}
+.day-payment .ticket .row-detail {
+  gap: var(--space-2);
+}
+.day-address {
+  display: block;
+  max-width: 32ch;
+  font: var(--text-mono-m);
+  user-select: all;
+}
+.day-payment .row-detail > span:first-child {
+  flex: none;
+}
+.day-payment footer .primary {
+  flex-shrink: 1;
+  white-space: normal;
+  text-align: center;
+  text-decoration: none;
+  padding-block: var(--space-2);
+}
+.day-proof {
+  gap: var(--space-1);
+}
+@media (min-width: 1000px) {
+  .day-payment.with-passkey footer .ghost {
+    padding-inline: var(--space-2);
+  }
+  .day-payment.with-passkey footer .primary {
+    padding-inline: var(--space-4);
+  }
+}
+@media (max-width: 999px) {
+  .day-payment .approval-layout {
+    gap: var(--space-3);
+  }
+  .day-steps {
+    order: -2;
+    margin-top: var(--space-3);
+  }
+  .day-payment .ticket,
+  .day-payment .decision-details {
+    padding: var(--space-4);
+  }
+  .day-payment .approval-body footer {
+    margin-bottom: env(safe-area-inset-bottom);
+  }
+}
+@media (max-width: 520px) {
+  .day-fields select,
+  .day-fields .flex-line {
+    padding-inline: var(--space-2);
+    font: var(--text-body-s);
+  }
+  .day-vault h1 {
+    font: var(--text-heading-h2);
+    letter-spacing: var(--text-heading-h2-tracking);
+  }
+  .day-path {
+    gap: var(--space-2);
+  }
+  .day-path strong {
+    font: var(--text-label-m);
+  }
+  .day-path > div {
+    grid-template-columns: 1fr;
+  }
+  .day-path > div > i {
+    margin-bottom: var(--space-1);
+  }
+  .day-vault footer {
+    flex-direction: column-reverse;
+  }
+  .day-steps ol,
+  .day-steps li {
+    gap: var(--space-1);
+  }
+  .day-fields {
+    gap: var(--space-2);
+  }
+  .day-fields > :last-child:not(:first-child) {
+    min-width: calc(var(--space-20) + var(--space-6));
+  }
+  .day-address {
+    font: var(--text-mono-s);
+  }
+}
+@media (max-width: 385px) {
+  .day-fields {
+    display: grid;
+  }
+}

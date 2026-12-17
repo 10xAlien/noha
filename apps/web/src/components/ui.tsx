@@ -73,7 +73,7 @@ export function Chip({
   );
 }
 export function ModeChip() {
-  const { latest, mode } = useApp();
+  const { latest, mode, vault } = useApp();
   const label = mode === "replay" ? "REPLAYED" : (mode?.toUpperCase() ?? "OFFLINE");
   const [show, setShow] = useState(false);
   return (
@@ -87,10 +87,12 @@ export function ModeChip() {
     >
       <Icon name={mode === "mock" ? "test-tube" : mode === "live" ? "pulse" : "repeat"} size="sm" />
       <span>{label}</span>
-      <small>Testnet</small>
+      <small>{mode === "replay" ? "Local" : "Testnet"}</small>
       {show && (
         <span className="mode-info">
-          {latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
+          {vault && vault.signal !== "preview"
+            ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · Offline signatures`
+            : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
         </span>
       )}
     </button>
@@ -162,8 +164,13 @@ export function useClock() {
   return now;
 }
 export function HeartbeatPulse() {
-  const { latest } = useApp();
-  const beat = latest["chain.heartbeat"];
+  const { latest, mode, vault } = useApp();
+  const local = mode === "replay";
+  const beat = local
+    ? vault?.unlockedUntil
+      ? { lastAt: vault.unlockedUntil - 90_000, windowSeconds: 90 }
+      : undefined
+    : latest["chain.heartbeat"];
   const now = useClock();
   const age = beat ? Math.max(0, Math.floor((now - beat.lastAt) / 1000)) : 0;
   const left = beat ? Math.max(0, beat.windowSeconds - age) : 0;
@@ -179,10 +186,14 @@ export function HeartbeatPulse() {
         <Icon name="heart-pulse" />
       </span>
       <div>
-        <p className="sub">Presence window</p>
+        <p className="sub">{local ? "Local unlock window" : "Presence window"}</p>
         <div className="beat-time">
           {!beat ? (
-            "Unavailable"
+            local ? (
+              "Locked"
+            ) : (
+              "Unavailable"
+            )
           ) : left ? (
             <span>
               Expires in <strong>{left} s</strong>
@@ -194,7 +205,13 @@ export function HeartbeatPulse() {
         <span className="meter">
           <i style={{ width: `${fraction * 100}%` }} />
         </span>
-        <p className="mono-note">{beat ? `Last beat ${age} s ago` : "No heartbeat received"}</p>
+        <p className="mono-note">
+          {local
+            ? "90 s · offline only"
+            : beat
+              ? `Last beat ${age} s ago`
+              : "No heartbeat received"}
+        </p>
       </div>
     </div>
   );
@@ -223,9 +240,15 @@ export function Mindprint({
         {[channels[2], channels[3], channels[0], channels[1]].map((key, i) => {
           const signal = frame?.channels[key] ?? Object.values(bands?.[key] ?? {});
           const points = Array.from({ length: 180 }, (_, n) => {
-            const a = (n * Math.PI) / 90,
-              b = signal[Math.floor((n * signal.length) / 180)] ?? 0;
-            const r = 82 + i * 22 + (still ? 0 : Math.sin(a * 5 + i) * 3 + b * 0.34);
+            const a = (n * Math.PI) / 90;
+            const index = (n * signal.length) / 180;
+            const left = Math.floor(index);
+            const blend = (1 - Math.cos((index - left) * Math.PI)) / 2;
+            const sample =
+              (signal[left] ?? 0) * (1 - blend) +
+              (signal[(left + 1) % Math.max(1, signal.length)] ?? 0) * blend;
+            const radius = Math.max(-8, Math.min(8, sample * 0.34));
+            const r = 82 + i * 22 + (still ? 0 : Math.sin(a * 5 + i) * 3 + radius);
             return [(160 + Math.cos(a) * r).toFixed(2), (160 + Math.sin(a) * r).toFixed(2)].join(
               ",",
             );

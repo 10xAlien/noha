@@ -19,23 +19,42 @@ export function presenceName(state?: string) {
   }
 }
 export function PresencePill() {
-  const { latest, mode, unlock, present, connection } = useApp();
+  const { latest, mode, unlock, present, connection, vault } = useApp();
   const alert = latest["alertness.state"]?.state;
   const state = latest["presence.state"];
   const reason = state?.reason?.replaceAll("_", " ");
   const tone = present
     ? "present"
-    : state?.state === "LOCKED"
-      ? "locked"
-      : state?.state === "ACQUIRING"
-        ? "neutral"
-        : "challenge";
-  const title = mode === "replay" ? "Replay only" : presenceName(state?.state);
+    : mode === "replay"
+      ? vault?.account
+        ? "locked"
+        : "neutral"
+      : state?.state === "LOCKED"
+        ? "locked"
+        : state?.state === "ACQUIRING"
+          ? "neutral"
+          : "challenge";
+  const title =
+    mode === "replay"
+      ? !vault
+        ? "Read only"
+        : present
+          ? "Vault unlocked"
+          : vault?.account
+            ? "Vault locked"
+            : "Set up vault"
+      : presenceName(state?.state);
   const hint =
     connection !== "online"
       ? "Engine offline"
       : mode === "replay"
-        ? "Presence disabled"
+        ? !vault
+          ? "Start make demo"
+          : present
+            ? "Manage vault"
+            : vault?.account
+              ? "Return recording"
+              : "Enroll with EEG"
         : alert && alert !== "awake"
           ? `${alert} · approval paused`
           : present
@@ -46,7 +65,7 @@ export function PresencePill() {
       className={`pill tone-${tone}`}
       type="button"
       onClick={unlock}
-      disabled={mode !== "mock"}
+      disabled={mode !== "mock" && !vault}
       aria-haspopup="dialog"
     >
       <span className="orb">

@@ -23,7 +23,7 @@ const captions = [
   ],
   [
     "Enroll",
-    "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay the local trial reports a signature check separately from the signal display.",
+    "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
     "match",
   ],
   [
@@ -33,7 +33,7 @@ const captions = [
   ],
   [
     "Approve a payment with your mind",
-    "Review the recipient and amount, then confirm presence and a blink challenge. Try this in the mock wallet. This tour preview leaves the balance unchanged.",
+    "Review the recipient and amount. In replay a second reading signs that exact instruction with ML-DSA. The mock simulates a blink response. The tour leaves your balance unchanged.",
     "",
   ],
   [
@@ -99,11 +99,13 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
   }, [target]);
   const sent = account?.history.find((item) => item.kind === "sent");
   const payment =
-    step === 6 && sent
-      ? { amount: sent.amount, recipient: sent.party }
-      : step === 10 && request
-        ? { amount: request.amount, recipient: request.merchant, agent: request }
-        : null;
+    mode !== "mock"
+      ? null
+      : step === 6 && sent
+        ? { amount: sent.amount, recipient: sent.party }
+        : step === 10 && request
+          ? { amount: request.amount, recipient: request.merchant, agent: request }
+          : null;
   return (
     <>
       {step === 9 && (

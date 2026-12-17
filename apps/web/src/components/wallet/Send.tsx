@@ -1,8 +1,9 @@
 import type { Contact } from "@noha/protocol";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, GlassPanel, Heading, Icon } from "@/components/ui";
 import { decimal, formatAmount, stroops } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
+import { localhostSend, PASSKEY_LIMIT, passkeyOrigin, passkeyRequired } from "@/lib/passkey";
 import { Avatar, available, MissingAccount, numeric, ratio, TokenAvatar } from "./shared";
 import s from "./wallet.module.css";
 
@@ -37,12 +38,25 @@ function ContactLabel({ contact }: { contact: Contact }) {
 const presets = ["10", "25", "50", "Max"];
 
 export function Send() {
-  const { account, present, go, approve, unlock, latest } = useApp();
+  const { account, vault, present, go, approve, unlock, latest } = useApp();
   const [amount, setAmount] = useState("25.00");
   const [choice, setChoice] = useState<string>();
   const [address, setAddress] = useState("");
   const recipientInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (account?.mode !== "replay" || !vault?.passkey || !passkeyOrigin()) return;
+    const draft = new URLSearchParams(location.hash.slice(1));
+    if (!draft.has("amount") || !draft.has("recipient")) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    const value = draft.get("amount") ?? "";
+    const target = draft.get("recipient") ?? "";
+    const saved = account.contacts.find((c) => c.name === target);
+    setAmount(value.length <= 20 ? value : "");
+    setChoice(saved?.name ?? "");
+    setAddress(validAddress(target) ? target : "");
+  }, [account, vault?.passkey]);
   if (!account) return <MissingAccount />;
+  const replay = account.mode === "replay";
   const contact =
     choice === undefined ? account.contacts[0] : account.contacts.find((c) => c.name === choice);
   const recipient = contact?.name ?? address;
@@ -59,8 +73,15 @@ export function Send() {
           ? "Over today’s limit"
           : "";
   const canReview = present && !error && validRecipient;
-  const help =
-    latest["presence.state"]?.reason === "headset_off"
+  const requires = replay && passkeyRequired(vault, parsed);
+  const useLocalhost = requires && !passkeyOrigin();
+  const threshold =
+    replay && vault?.passkey && remaining > PASSKEY_LIMIT
+      ? ratio(PASSKEY_LIMIT, remaining)
+      : undefined;
+  const help = replay
+    ? "Unlock with EEG to review"
+    : latest["presence.state"]?.reason === "headset_off"
       ? "Put your headset on to send"
       : "Finish unlocking to send";
   function clear() {
@@ -69,13 +90,16 @@ export function Send() {
     requestAnimationFrame(() => recipientInput.current?.focus());
   }
   return (
-    <div className={s.grid}>
+    <div className={s.grid} data-replay={replay}>
       <GlassPanel>
         <form
           className={s.form}
           onSubmit={(e) => {
             e.preventDefault();
-            if (canReview) approve({ recipient, amount: decimal(parsed) });
+            if (!canReview) return;
+            const payment = { recipient, amount: decimal(parsed) };
+            if (useLocalhost) window.location.assign(localhostSend(payment));
+            else approve(payment);
           }}
         >
           <div className={s.entry}>
@@ -85,10 +109,12 @@ export function Send() {
                 <span>
                   <TokenAvatar asset="XLM" /> XLM
                 </span>
-                <span title="Only XLM transfers are enabled">
-                  <TokenAvatar asset="USDC" />
-                  USDC
-                </span>
+                {!replay && (
+                  <span title="Only XLM transfers are enabled">
+                    <TokenAvatar asset="USDC" />
+                    USDC
+                  </span>
+                )}
               </span>
             </div>
             <div className={s.balance}>
@@ -111,7 +137,9 @@ export function Send() {
               />
               XLM
             </div>
-            <p className={s.note}>{formatAmount(balance)} XLM available</p>
+            <p className={s.note}>
+              {formatAmount(balance)} XLM available{replay && " · Simulated balance"}
+            </p>
             <div className={s.filters}>
               {presets.map((label) => {
                 const value = label === "Max" ? remaining : stroops(label);
@@ -164,15 +192,35 @@ export function Send() {
           <div className={s.gauge}>
             <div className="spread">
               <span id="payment-rule" aria-live="polite" className={error ? s.error : ""}>
-                <Icon name={error ? "danger-triangle" : "pulse"} />
-                {error || "Approve with your mind"}
+                <Icon name={error ? "danger-triangle" : requires ? "key-minimalistic" : "pulse"} />
+                {error ||
+                  (requires ? "Approve with your mind and passkey" : "Approve with your mind")}
               </span>
               <span className="mono-note">{numeric(decimal(remaining))} XLM left today</span>
             </div>
             <div className={s.track} data-error={!!error}>
               <span style={{ width: ratio(parsed, remaining) }} />
+              {threshold && <i aria-hidden="true" style={{ left: threshold }} />}
             </div>
-            <p className="sub">XLM payments only</p>
+            {threshold ? (
+              <p
+                className={`sub ${s.threshold}`}
+                style={{ marginLeft: `min(${threshold}, 100% - var(--space-20) * 2)` }}
+              >
+                Passkey above 100 XLM
+              </p>
+            ) : (
+              <p className="sub">
+                {replay
+                  ? "Sign with a separate EEG reading. The transfer stays on this device."
+                  : "XLM payments only"}
+              </p>
+            )}
+            {useLocalhost && !error && (
+              <p className="sub" role="status">
+                Review opens this draft on localhost for passkey confirmation.
+              </p>
+            )}
           </div>
           <div className={s.footer}>
             {!present && (
@@ -189,7 +237,7 @@ export function Send() {
         </form>
       </GlassPanel>
       <GlassPanel>
-        <Heading eyebrow="Contacts" title="Recent" />
+        <Heading eyebrow="Contacts" title={replay ? "Choose a recipient" : "Recent"} />
         {account.contacts.map((c) => (
           <button
             className={s.contact}

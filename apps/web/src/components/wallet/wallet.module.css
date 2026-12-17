@@ -24,6 +24,7 @@
 .token :global(.noha-icon.lg){width:100%}
 .detail :global(.row-detail)>span:first-child{flex-shrink:0}
 .detail code{font:var(--text-mono-m)}
+.receipt{color:var(--color-text-primary);text-decoration:none}
 .avatar{width:calc(var(--space-8) + var(--space-1));background:var(--color-glass-hover);border:var(--stroke-hairline) solid var(--color-glass-border-strong);font:var(--text-label-m)}
 .asset,.tx,.contact{display:flex;align-items:center;gap:var(--space-3);width:100%;padding:var(--space-3) 0}
 .asset+.asset{margin-top:var(--space-3)}
@@ -63,6 +64,8 @@
  .wallet{min-height:0}
 }
 @media(max-width:767px){
+ .grid[data-replay=true] .footer .unlock{width:100%;min-height:var(--size-control-md);justify-content:center}
+ .receipt,.detail .footer button{width:100%}
  .hero{padding:calc(var(--space-8) + var(--space-1)) var(--space-1) 0}
  :global(.topbar):has(+.wallet){margin:var(--space-6) var(--space-1) 0;min-height:var(--space-10)}
  :global(.topbar):has(+.wallet) :global(.pill){display:none}
@@ -117,9 +120,11 @@
 .valid{color:var(--color-status-present-text)}
 .gauge{gap:var(--space-3)}
 .gauge p{text-align:right}
-.track{height:var(--stroke-ring);margin-block:calc((var(--space-5) - var(--stroke-ring))/2);background:var(--color-chart-track);border-radius:var(--radius-full)}
+.track{position:relative;height:var(--stroke-ring);margin-block:calc((var(--space-5) - var(--stroke-ring))/2);background:var(--color-chart-track);border-radius:var(--radius-full)}
+.track i{position:absolute;top:0;bottom:0;width:var(--space-1);background:var(--color-bg-raised)}
+.gauge .threshold{text-align:left}
 .track span{display:block;position:relative;height:100%;background:currentColor;border-radius:inherit}
-.track span::after{content:"";position:absolute;right:0;top:50%;transform:translate(50%,-50%);border-radius:inherit;width:var(--radius-md);aspect-ratio:1;background:currentColor;box-shadow:0 0 0 var(--space-1) var(--color-bg-raised)}
+.track span::after{content:"";position:absolute;z-index:1;right:0;top:50%;transform:translate(50%,-50%);border-radius:inherit;width:var(--radius-md);aspect-ratio:1;background:currentColor;box-shadow:0 0 0 var(--space-1) var(--color-bg-raised)}
 .track[data-error=true]{color:var(--color-text-disabled)}
 .unlock{color:var(--color-text-secondary);margin-right:auto}
 .unlock:hover{text-decoration:underline}

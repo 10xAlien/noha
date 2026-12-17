@@ -1,8 +1,11 @@
-import type { Account } from "@noha/protocol";
-import { useState } from "react";
+import type { Account, VaultSnapshot } from "@noha/protocol";
+import { useEffect, useState } from "react";
+import { CrossDayPanel } from "@/components/CrossDay";
+import { AddPasskey } from "@/components/LocalPasskey";
 import { Button, Dialog, GlassPanel, Heading, Icon } from "@/components/ui";
+import { MissingAccount, ReceiptLink } from "@/components/wallet/shared";
 import { stroops } from "@/lib/amount";
-import { useApp } from "@/lib/app";
+import { shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 import { useAction, useChallenge } from "./hooks";
 import { date, SaveKit } from "./kit";
@@ -141,9 +144,132 @@ function DailyCap({ account }: { account: Account }) {
   );
 }
 
+const proofNames = {
+  unlock: "Vault unlock",
+  transfer: "Payment",
+  agent: "Agent approval",
+  reissue: "Credential reissue",
+};
+
+function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnapshot }) {
+  const { present, unlock, go } = useApp();
+  const [action, setAction] = useState<"restore" | "reissue" | "unlock-passkey" | "passkey">();
+  useEffect(() => {
+    if (action === "unlock-passkey" && present) setAction("passkey");
+  }, [action, present]);
+  const proof = vault.lastProof;
+  return (
+    <div className="id-security">
+      <GlassPanel data-focus="credential">
+        <Heading eyebrow="Local vault" title="Neural credential" />
+        <div className="id-signers">
+          <Point
+            icon="fingerprint"
+            title="EEG match"
+            detail={vault.local ? "Local recording pair" : `OpenNeuro · Participant ${vault.owner}`}
+          >
+            <Icon name={present ? "check-circle" : "lock-keyhole-minimalistic"} size="sm" />
+            {present ? "Unlocked" : "Locked"}
+          </Point>
+          <Point icon="key-minimalistic" title="ML-DSA-44" detail="Signer commitment">
+            Enrolled
+          </Point>
+          <Point icon="shield-keyhole" title="Passkey" detail="Second factor above 100 XLM">
+            {vault.passkey ? "Active" : "Optional"}
+          </Point>
+        </div>
+        <code className="mono-note" style={{ overflowWrap: "anywhere", userSelect: "all" }}>
+          {account.credentialId}
+        </code>
+        <Notice>Each payment requires a separate reading from the return visit.</Notice>
+        <div className="id-buttons">
+          <Button variant="primary" icon="shield-keyhole" onClick={unlock}>
+            {present ? "Manage vault" : "Unlock with EEG"}
+          </Button>
+          <Button icon="restart" onClick={() => setAction("reissue")}>
+            Reissue credential
+          </Button>
+          {!vault.passkey && (
+            <Button
+              icon="key-minimalistic"
+              onClick={() => setAction(present ? "passkey" : "unlock-passkey")}
+            >
+              {present ? "Add passkey" : "Unlock to add a passkey"}
+            </Button>
+          )}
+        </div>
+      </GlassPanel>
+      <GlassPanel>
+        <Heading eyebrow="Local wallet" title="Rules" />
+        <div className="id-rules">
+          <DailyCap account={account} />
+          <Detail label="Unlock window">90 s</Detail>
+          {vault.passkey && <Detail label="Passkey">Over 100 XLM</Detail>}
+          <Detail label="Asset">Simulated XLM</Detail>
+          <Detail label="Network">No submission</Detail>
+        </div>
+      </GlassPanel>
+      <GlassPanel>
+        <Heading eyebrow="Verification" title="Latest signature" />
+        {proof ? (
+          <>
+            <div className="id-rules">
+              <Detail label="Verified">{proofNames[proof.kind]}</Detail>
+              {proof.passkey && <Detail label="Second factor">Passkey verified</Detail>}
+              <Detail label="Return recording">
+                {vault.local ? `Reading ${proof.minute - 3}` : `Minute ${proof.minute}`}
+              </Detail>
+              <Detail label="Signed at">{new Date(proof.at).toLocaleString()}</Detail>
+              <Detail label="Digest">
+                <code>{shorten(proof.digest)}</code>
+              </Detail>
+            </div>
+            <div className="id-buttons">
+              <ReceiptLink id={proof.id} />
+              <Button icon="history" onClick={() => go("history")}>
+                Activity
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p>Use a later recording to unlock the vault and verify the first signature.</p>
+        )}
+      </GlassPanel>
+      <GlassPanel>
+        <Heading eyebrow="Recovery" title="Local backup" />
+        <div className="id-rules">
+          <Detail label="Storage">{vault.persistent ? "On this device" : "This session"}</Detail>
+          <Detail label="Issued">{date(account.issuedAt)}</Detail>
+          <Detail label="Last restore">{vault.restoredAt ? date(vault.restoredAt) : "None"}</Detail>
+        </div>
+        <p>
+          Restore from the ML-KEM backup or reissue the credential while keeping the same signer.
+        </p>
+        <Button variant="ghost" icon="restart" onClick={() => setAction("restore")}>
+          Restore backup
+        </Button>
+      </GlassPanel>
+      {action === "passkey" ? (
+        <AddPasskey close={() => setAction(undefined)} />
+      ) : action ? (
+        <CrossDayPanel
+          initial={action === "unlock-passkey" ? undefined : action}
+          close={() => setAction(undefined)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function Security() {
-  const { mode, account, present, go, unlock, latest } = useApp();
+  const { mode, account, vault, present, go, unlock, latest } = useApp();
   const [screen, set] = useState<Screen>();
+  if (mode === "replay")
+    return vault && account ? (
+      <VaultSecurity account={account} vault={vault} />
+    ) : (
+      <MissingAccount />
+    );
   const beat = latest["chain.heartbeat"];
   const enabled = mode === "mock" && !!account;
   const active = account?.signers.length;

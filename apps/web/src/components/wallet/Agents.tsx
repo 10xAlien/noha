@@ -3,16 +3,19 @@ import { Button, Dialog, GlassPanel, Heading, Icon } from "@/components/ui";
 import { stroops } from "@/lib/amount";
 import { useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
+import { vaultApi } from "@/lib/vault";
 import { Avatar, available, EmptyState, MissingAccount, numeric, timeOfDay } from "./shared";
 import s from "./wallet.module.css";
 
 export function Agents() {
-  const { mode, account, request, present, approve, refresh, toast, unlock } = useApp();
+  const { mode, vault, setVault, account, request, present, approve, refresh, toast, unlock, go } =
+    useApp();
   const [adding, setAdding] = useState(false);
   const [merchant, setMerchant] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  if (!account || mode !== "mock") return <MissingAccount />;
+  const replay = mode === "replay";
+  if (!account || (replay ? !vault : mode !== "mock")) return <MissingAccount />;
   const rows = account.history.filter(
     (item) => item.kind === "agent" || item.detail === "Agent request denied",
   );
@@ -23,17 +26,26 @@ export function Agents() {
     setError("");
     try {
       await send();
-      refresh();
+      if (mode === "mock") refresh();
       setAdding(false);
       setMerchant("");
       toast(message);
     } catch (reason) {
-      const report = reason instanceof Error ? reason.message : "Check the mock connection.";
+      const report =
+        reason instanceof Error ? reason.message : "Check the local engine connection.";
       if (adding) setError(report);
       else toast(report);
     } finally {
       setPending(false);
     }
+  }
+  async function deny(id: string) {
+    if (mode === "mock") await mock.resolve(id, "deny");
+    else if (vault) setVault(await vaultApi.deny(vault.revision, id));
+  }
+  async function addMerchant() {
+    if (mode === "mock") await mock.merchant(merchant);
+    else if (vault) setVault(await vaultApi.merchant(vault.revision, merchant.trim()));
   }
   const open = (
     <Button
@@ -76,7 +88,7 @@ export function Agents() {
               ) : null}
               <Button
                 disabled={pending}
-                onClick={() => void act(() => mock.resolve(request.id, "deny"), "Request denied")}
+                onClick={() => void act(() => deny(request.id), "Request denied")}
               >
                 Deny
               </Button>
@@ -106,7 +118,9 @@ export function Agents() {
         </div>
         <p className={s.info}>
           <Icon name="info-circle" size="sm" />
-          Mock approvals count toward the wallet’s daily limit.
+          {replay
+            ? "Signed requests count toward today’s limit. The balance is simulated."
+            : "Mock approvals count toward the wallet’s daily limit."}
         </p>
       </GlassPanel>
       <GlassPanel>
@@ -132,13 +146,19 @@ export function Agents() {
                 <span className="mono-note">{timeOfDay(row.at)}</span>
                 <Icon size="sm" name={row.kind === "agent" ? "check" : "close-circle"} />
                 <span>
-                  {row.kind === "agent" ? "Paid" : "You denied"} {row.party}
+                  {row.kind === "agent" ? (replay ? "Signed for" : "Paid") : "You denied"}{" "}
+                  {row.party}
                 </span>
                 <span>
                   {numeric(row.amount)} {row.asset}
                 </span>
               </div>
             ))}
+            {replay && rows.length > 0 && (
+              <Button icon="history" onClick={() => go("history")}>
+                View history
+              </Button>
+            )}
           </div>
         )}
       </GlassPanel>
@@ -162,7 +182,11 @@ export function Agents() {
             The agent can only pay merchants you add.
           </EmptyState>
         )}
-        {!present && <p className="sub">Unlock to add a merchant</p>}
+        {!present && (
+          <button className={s.unlock} type="button" onClick={unlock}>
+            Unlock to add a merchant
+          </button>
+        )}
       </GlassPanel>
       {adding && (
         <Dialog label="Add merchant" onClose={() => setAdding(false)} locked={pending}>
@@ -171,11 +195,10 @@ export function Agents() {
             className={s.merchant}
             onSubmit={(e) => {
               e.preventDefault();
-              if (merchant.trim() && present && !pending)
-                void act(() => mock.merchant(merchant), "Merchant added");
+              if (merchant.trim() && present && !pending) void act(addMerchant, "Merchant added");
             }}
           >
-            <label htmlFor="merchant-name">Mock merchant name</label>
+            <label htmlFor="merchant-name">{replay ? "Merchant name" : "Mock merchant name"}</label>
             <input
               id="merchant-name"
               maxLength={64}

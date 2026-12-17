@@ -598,3 +598,38 @@
     right: var(--space-4);
   }
 }
+
+.vault-progress {
+  justify-content: center;
+  color: var(--color-eeg-af7);
+}
+.vault-progress .dial strong {
+  color: var(--color-text-primary);
+}
+.vault-tip {
+  margin-top: var(--space-4);
+}
+.spectrum {
+  color: var(--color-band-alpha);
+}
+@media (max-width: 767px) {
+  .replay .vault-progress {
+    order: -1;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+  .replay .dial {
+    width: var(--space-20);
+  }
+  .replay .dial strong {
+    font: var(--text-heading-h2);
+  }
+  .replay .dial p {
+    font: var(--text-label-s);
+  }
+  .vault-tip {
+    margin-top: var(--space-2);
+  }
+}

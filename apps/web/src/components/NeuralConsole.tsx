@@ -2,7 +2,7 @@
 import type { Bands, Frame } from "@noha/protocol";
 import { useEffect, useRef } from "react";
 import { formatAmount } from "@/lib/amount";
-import { channels, useApp } from "@/lib/app";
+import { channels, shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 import { Button, Chip, GlassPanel, Heading, HeartbeatPulse, Icon, useClock } from "./ui";
 
@@ -85,16 +85,58 @@ export function EEGTrace({
     />
   );
 }
+function Spectrum({ channel }: { channel: Channel }) {
+  const { latest } = useApp();
+  const fractions = latest["eeg.alpha"]?.[channel] ?? [];
+  const points = fractions
+    .map((value, i) => `${((i + 30 - fractions.length) * 300) / 29},${42 - 40 * value}`)
+    .join(" ");
+  return (
+    <svg
+      className="trace spectrum"
+      viewBox="0 0 300 44"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={`${channel} alpha power history · raw signal unavailable`}
+    >
+      <path d="M0 42 H300" stroke="var(--color-chart-track)" />
+      {points && (
+        <>
+          <polygon points={`0,42 ${points} 300,42`} fill="currentColor" fillOpacity="0.12" />
+          <polyline
+            points={points}
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            fill="none"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
 function Signal() {
-  const { latest, mode } = useApp();
+  const { latest, mode, vault } = useApp();
   const frame = latest["eeg.frame"],
     quality = latest["eeg.quality"];
   const replay = mode === "replay";
+  const preview = replay && !vault?.local && (!vault || vault.signal === "preview");
+  const recording = preview
+    ? "PhysioNet · T9/T10 proxies"
+    : !vault || vault.signal === "preview"
+      ? "Select a local recording"
+      : (vault.local ? "Local EEG" : "OpenNeuro") +
+        (vault.signal === "enrollment" ? " · Day one" : " · Return visit");
   return (
     <GlassPanel className="signal" data-focus="signal">
       <Heading
         eyebrow="Neural signal"
-        title={`${mode === "mock" ? "Mock EEG" : "Contact quality"} · 4 electrodes`}
+        title={
+          replay
+            ? "Relative alpha power · 30 s"
+            : `${mode === "mock" ? "Mock EEG" : "Contact quality"} · 4 electrodes`
+        }
       />
       <div className="trace-list">
         {channels.map((key) => {
@@ -105,7 +147,7 @@ function Signal() {
               <div>
                 <span className="channel-name">
                   {key}
-                  {replay && key.startsWith("TP") ? " proxy" : ""}
+                  {preview && key.startsWith("TP") ? " proxy" : ""}
                 </span>
                 <span
                   className={`quality ${off ? "bad" : q === undefined || q < 0.7 ? "fair" : ""}`}
@@ -113,7 +155,11 @@ function Signal() {
                   {off ? "No contact" : (q?.toFixed(2) ?? "—")}
                 </span>
               </div>
-              <EEGTrace channel={key} frame={frame} off={off} />
+              {replay ? (
+                <Spectrum channel={key} />
+              ) : (
+                <EEGTrace channel={key} frame={frame} off={off} />
+              )}
             </div>
           );
         })}
@@ -123,7 +169,7 @@ function Signal() {
           {frame
             ? `${frame.fs} Hz · 4 s window`
             : replay
-              ? "Raw signal unavailable in replay · T9/T10 proxies"
+              ? recording
               : "Raw signal stays on the device"}
         </p>
         <Chip icon={replay ? "repeat" : "test-tube"} tone="info">
@@ -163,6 +209,52 @@ function BandBars() {
           );
         })}
       </div>
+    </GlassPanel>
+  );
+}
+function VaultProgress() {
+  const { vault, account, present, unlock, go } = useApp();
+  if (!vault) return <ConfidenceRing />;
+  // Using the final available reading closes the window as the signature completes.
+  const settled = vault.lastProof?.kind === "transfer" || vault.lastProof?.kind === "agent";
+  const completed = settled ? 3 : present ? 2 : account ? 1 : 0;
+  const title = settled ? "Signed" : present ? "Unlocked" : account ? "Enrolled" : "Start here";
+  return (
+    <GlassPanel className="confidence vault-progress" data-focus="match">
+      <div className={`dial ${present || settled ? "pass" : ""}`}>
+        <svg viewBox="0 0 168 168" fill="none" aria-hidden="true">
+          <circle cx="84" cy="84" r="81" stroke="var(--color-chart-track)" />
+          <circle
+            cx="84"
+            cy="84"
+            r="81"
+            pathLength="3"
+            strokeDasharray={`${completed} 3`}
+            stroke="currentColor"
+            transform="rotate(-90 84 84)"
+          />
+        </svg>
+        <div>
+          <strong>
+            {completed}
+            <sup>/3</sup>
+          </strong>
+          <p className="sub">{title}</p>
+        </div>
+      </div>
+      <Button
+        icon={present || settled ? "wallet" : "soundwave"}
+        variant="primary"
+        onClick={() => (settled ? go("history") : present ? go("send") : unlock())}
+      >
+        {settled
+          ? "View activity"
+          : present
+            ? "Sign a payment"
+            : account
+              ? "Unlock with EEG"
+              : "Enroll with EEG"}
+      </Button>
     </GlassPanel>
   );
 }
@@ -210,7 +302,34 @@ function ConfidenceRing() {
   );
 }
 function Liveness() {
-  const { latest, present, mode, unlock, toast } = useApp();
+  const { latest, present, mode, unlock, toast, vault } = useApp();
+  if (mode === "replay" && (vault?.account || vault?.local)) {
+    return (
+      <GlassPanel className="liveness">
+        <Heading
+          eyebrow="EEG vault"
+          title={
+            present
+              ? "Return visit verified"
+              : vault.account
+                ? "Ready to unlock"
+                : "Local recordings"
+          }
+        />
+        <p className="sub">
+          {present
+            ? "Sign with a different reading from the return visit."
+            : vault.account
+              ? "Use a later recording to unlock for 90 seconds."
+              : "Enroll with the first day’s paired readings."}
+        </p>
+        <Chip tone={present ? "present" : "neutral"} icon="lock-keyhole-minimalistic">
+          {vault.local ? "Local files" : `Participant ${vault.owner}`}
+        </Chip>
+        <Button onClick={unlock}>{vault.account ? "Manage vault" : "Open setup"}</Button>
+      </GlassPanel>
+    );
+  }
   const trial = latest["auth.trial"],
     state = latest["presence.state"],
     alert = latest["alertness.state"]?.state;
@@ -219,7 +338,7 @@ function Liveness() {
     <GlassPanel className="liveness">
       <Heading
         eyebrow={mode === "replay" ? "Recorded EEG" : "Liveness"}
-        title={mode === "replay" ? "Local authentication trial" : "Blink challenge"}
+        title={mode === "replay" ? "PhysioNet trial" : "Blink challenge"}
       />
       {mode === "mock" ? (
         <>
@@ -278,41 +397,50 @@ function Liveness() {
   );
 }
 function Window() {
-  const { beats } = useApp();
+  const { beats, mode, vault } = useApp();
   const time = useClock();
   return (
     <GlassPanel className="beat-card" data-focus="heartbeat">
       <HeartbeatPulse />
-      <div className="beat-past">
-        {beats.map((ts) => (
-          <i
-            key={ts}
-            style={{
-              left: `${(1 - (time - ts) / 300000) * 100}%`,
-              width: `${Math.min(30, (time - ts) / 1000) / 3}%`,
-            }}
-          />
-        ))}
-      </div>
-      <div className="spread mono-note">
-        <span>−5 min</span>
-        <span>now</span>
-      </div>
+      {mode === "replay" ? (
+        <p className="mono-note vault-tip">
+          {vault?.unlockedUntil
+            ? "Each payment requires its own EEG check."
+            : "Enroll → Unlock → Sign"}
+        </p>
+      ) : (
+        <>
+          <div className="beat-past">
+            {beats.map((ts) => (
+              <i
+                key={ts}
+                style={{
+                  left: `${(1 - (time - ts) / 300000) * 100}%`,
+                  width: `${Math.min(30, (time - ts) / 1000) / 3}%`,
+                }}
+              />
+            ))}
+          </div>
+          <div className="spread mono-note">
+            <span>−5 min</span>
+            <span>now</span>
+          </div>
+        </>
+      )}
     </GlassPanel>
   );
 }
 function SmartAccount() {
-  const { account, go, present, mode } = useApp();
+  const { account, go, present, mode, unlock } = useApp();
   return (
     <GlassPanel className="smart" data-focus="account">
-      <Heading
-        eyebrow="Smart account"
-        title={mode === "mock" ? "Mock account" : "Stellar testnet"}
-      />
-      <span className="account-id">{account?.credentialId ?? "Account unavailable"}</span>
+      <Heading eyebrow="Smart account" title={mode === "mock" ? "Mock account" : "Local wallet"} />
+      <span className="account-id">
+        {account ? shorten(account.credentialId) : "Enroll to create a signer"}
+      </span>
       <span className="tag quantum">
         <Icon name="atom" size="sm" />
-        {mode === "mock" ? "Simulated" : "Testnet"} <small>ML-DSA</small>
+        {mode === "mock" ? "Simulated" : "Local only"} <small>ML-DSA</small>
       </span>
       <div className="spread">
         <div className="balance-number">
@@ -320,11 +448,11 @@ function SmartAccount() {
         </div>
         <Button
           variant="primary"
-          disabled={mode !== "mock" || !account}
-          onClick={() => go("send")}
+          disabled={!account}
+          onClick={() => (mode === "replay" && !present ? unlock() : go("send"))}
           icon="plain-3"
         >
-          {present || mode !== "mock" ? "Send" : "Prepare send"}
+          {present || !account ? "Send" : mode === "replay" ? "Unlock" : "Prepare send"}
         </Button>
       </div>
     </GlassPanel>
@@ -335,24 +463,21 @@ export function NeuralConsole() {
   return (
     <div className={`console-grid ${mode}`}>
       <Signal />
-      <ConfidenceRing />
+      {mode === "replay" ? <VaultProgress /> : <ConfidenceRing />}
       <BandBars />
       <Liveness />
       <Window />
       <SmartAccount />
-      <Button
-        className="send-mobile"
-        icon="plain-3"
-        variant="primary"
-        disabled={mode !== "mock"}
-        onClick={() => (present ? go("send") : unlock())}
-      >
-        {mode === "mock"
-          ? present
-            ? "Send with your mind"
-            : "Unlock to send"
-          : "Payments unavailable"}
-      </Button>
+      {mode === "mock" && (
+        <Button
+          className="send-mobile"
+          icon="plain-3"
+          variant="primary"
+          onClick={() => (present ? go("send") : unlock())}
+        >
+          {present ? "Send with your mind" : "Unlock to send"}
+        </Button>
+      )}
     </div>
   );
 }

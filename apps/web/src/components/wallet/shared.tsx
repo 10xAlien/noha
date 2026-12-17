@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Button, GlassPanel, Icon } from "@/components/ui";
 import { decimal, stroops } from "@/lib/amount";
 import { useApp } from "@/lib/app";
+import { receiptUrl } from "@/lib/vault";
 import s from "./wallet.module.css";
 
 export const numeric = (value: string) => decimal(stroops(value)).replace(/\.0+$/, "");
@@ -21,6 +22,15 @@ export function ratio(part: bigint, total: bigint) {
 
 export const timeOfDay = (ts: number) =>
   new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+export function ReceiptLink({ id }: { id: string }) {
+  return (
+    <a className={`ui-button secondary ${s.receipt}`} href={receiptUrl(id)} download>
+      <Icon name="download-minimalistic" />
+      Download receipt
+    </a>
+  );
+}
 
 export function EmptyState({
   title,
@@ -44,8 +54,25 @@ export function EmptyState({
 }
 
 export function MissingAccount() {
-  const { mode, refresh } = useApp();
-  const canRetry = mode === "mock";
+  const { mode, vault, refresh, unlock } = useApp();
+  if (mode === "replay" && vault) {
+    return (
+      <GlassPanel>
+        <EmptyState
+          title="Create your local vault"
+          action={
+            <Button variant="primary" icon="fingerprint" onClick={unlock}>
+              Enroll with EEG
+            </Button>
+          }
+        >
+          Enroll from the first visit, then use a later recording to unlock your vault and sign a
+          local payment.
+        </EmptyState>
+      </GlassPanel>
+    );
+  }
+  const canRetry = mode === "mock" || mode === "replay";
   return (
     <GlassPanel>
       <EmptyState
@@ -59,9 +86,9 @@ export function MissingAccount() {
         }
       >
         {mode === "replay"
-          ? "Replay shows EEG measurements. Start make dev to try mock payments."
+          ? "Start make demo to enable cross-day signing, then retry."
           : canRetry
-            ? "Check the mock engine connection."
+            ? "Check the local engine connection."
             : "No connected account."}
       </EmptyState>
     </GlassPanel>

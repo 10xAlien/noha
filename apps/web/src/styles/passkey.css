@@ -1,0 +1,63 @@
+.passkey-enrollment {
+  --dialog-width: calc(15 * var(--space-20));
+  --panel-pad: clamp(var(--space-6), 4vw, calc(var(--space-12) + var(--space-2)));
+  --id-gap: var(--space-6);
+}
+.passkey-enrollment.app-dialog > .glass-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 47%) minmax(0, 1fr);
+  padding: var(--space-2) 0 var(--space-2) var(--space-2);
+  gap: 0;
+  min-height: min(calc(9 * var(--space-20) - var(--space-5)), calc(100dvh - var(--space-8)));
+}
+.passkey-enrollment .id-visual {
+  position: relative;
+  border-radius: var(--radius-full);
+  border: var(--stroke-hairline) dashed var(--color-glass-border-strong);
+}
+.passkey-enrollment .id-visual .orb {
+  position: absolute;
+  top: 12%;
+  right: 9%;
+  width: calc(var(--space-12) + var(--space-2));
+  height: calc(var(--space-12) + var(--space-2));
+  border: var(--glass-line);
+  background: var(--color-bg-raised);
+}
+.passkey-enrollment .id-visual .noha-icon.lg {
+  width: var(--space-6);
+}
+.passkey-enrollment .id-actions a {
+  text-decoration: none;
+}
+.passkey-enrollment .id-body {
+  container-type: inline-size;
+}
+.passkey-factors {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--space-3);
+}
+.passkey-factors .id-point {
+  padding: var(--space-3);
+  gap: var(--space-2);
+  border: var(--stroke-hairline) solid var(--color-glass-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--gradient-panel-sheen);
+}
+.passkey-enrollment .id-detail strong {
+  font: var(--text-mono-m);
+}
+@container (max-width: 480px) {
+  .passkey-factors {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width: 860px) {
+  .passkey-enrollment {--dialog-width:calc(var(--space-20)*7)}
+  .passkey-enrollment.app-dialog > .glass-panel {
+    display: block;
+    padding: 0;
+    min-height: auto;
+  }
+  .passkey-enrollment .id-stage {display:none}
+  .passkey-enrollment .id-body {padding:var(--space-5);gap:var(--space-4)}
+}

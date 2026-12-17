@@ -3,16 +3,27 @@ import type { Account, AgentRequest } from "@noha/protocol";
 import { useCallback, useEffect, useState } from "react";
 import { ApproveModal } from "@/components/ApproveModal";
 import { AttackLab } from "@/components/AttackLab";
+import { CrossDayApproval, CrossDayPanel } from "@/components/CrossDay";
 import { Onboarding, Restore, Security } from "@/components/identity";
 import { JudgeMode } from "@/components/JudgeMode";
 import { NeuralConsole } from "@/components/NeuralConsole";
 import { PresencePanel, PresencePill } from "@/components/Presence";
 import { Transparency } from "@/components/Transparency";
-import { Button, Dialog, GlassPanel, Icon, Logo, Mindprint, ModeChip } from "@/components/ui";
+import {
+  Button,
+  Dialog,
+  GlassPanel,
+  Icon,
+  Logo,
+  Mindprint,
+  ModeChip,
+  useClock,
+} from "@/components/ui";
 import { ActivityHistory, Agents, Wallet } from "@/components/wallet";
 import { Send } from "@/components/wallet/Send";
 import { AppContext, nav, type Payment, type View } from "@/lib/app";
 import { mock, useEngine } from "@/lib/engine";
+import { type VaultSnapshot, vaultApi } from "@/lib/vault";
 import "@/styles/console.css";
 
 const screens: Partial<Record<View, () => React.ReactNode>> = {
@@ -28,6 +39,14 @@ const screens: Partial<Record<View, () => React.ReactNode>> = {
   agents: Agents,
 };
 const main: View[] = ["console", "wallet", "attacks", "security", "agents", "transparency"];
+const replaySubtitles: Partial<Record<View, string>> = {
+  console: "Enroll on day one. Unlock and sign on a later visit.",
+  wallet: "Your local balance, signed activity and spending limit.",
+  send: "Sign a local XLM instruction with a return recording.",
+  agents: "Review local agent requests against the spending limit.",
+  history: "Verified instructions and local wallet activity.",
+  security: "Your EEG vault, passkey and encrypted backup.",
+};
 const tabs = ["Console", "Wallet", "Attacks", "Security"];
 function locationView(): View {
   const view = new URLSearchParams(location.search).get("view");
@@ -45,8 +64,12 @@ export default function Home() {
   const [payment, setPayment] = useState<Payment>();
   const [notice, toast] = useState("");
   const [version, update] = useState(0);
-  const [account, setAccount] = useState<Account>();
-  const [request, setRequest] = useState<AgentRequest>();
+  const [mockAccount, setAccount] = useState<Account>();
+  const [mockRequest, setRequest] = useState<AgentRequest>();
+  const [vault, setVault] = useState<VaultSnapshot>();
+  const now = useClock();
+  const account = mode === "replay" ? (vault?.account ?? undefined) : mockAccount;
+  const request = mode === "replay" ? (vault?.request ?? undefined) : mockRequest;
   const [failed, setFailed] = useState(false);
   const refresh = useCallback(() => update((n) => n + 1), []);
   const unlock = useCallback(() => setOverlay("presence"), []);
@@ -79,13 +102,38 @@ export default function Home() {
   }, [notice]);
   const source = latest["system.mode"];
   const tx = latest["chain.tx"];
+  const revision = latest["vault.state"]?.revision;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new transport ends every in-flight review.
+  useEffect(() => {
+    setVault(undefined);
+    setFailed(false);
+    setOverlay(null);
+    setPayment(undefined);
+    setTour(0);
+  }, [source]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: WebSocket notices and explicit retry refresh the engine snapshot.
+  useEffect(() => {
+    if (source?.mode !== "replay") return;
+    let active = true;
+    vaultApi
+      .state()
+      .then((data) => {
+        if (!active) return;
+        setVault(data);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [source, revision, version]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: edits and transaction events invalidate the wallet snapshot.
   useEffect(() => {
     if (source?.mode !== "mock") {
       setAccount(undefined);
       setRequest(undefined);
-      setPayment(undefined);
-      setOverlay(null);
       return;
     }
     let cancelled = false;
@@ -106,7 +154,10 @@ export default function Home() {
   }, [source, version, tx]);
   const state = latest["presence.state"];
   const alert = latest["alertness.state"]?.state;
-  const present = mode === "mock" && state?.state === "PRESENT" && alert === "awake";
+  const present =
+    mode === "replay"
+      ? (vault?.unlockedUntil ?? 0) > now
+      : mode === "mock" && state?.state === "PRESENT" && alert === "awake";
   useEffect(() => {
     if (state?.reason === "headset_off") toast("Locked · Headset removed");
   }, [state]);
@@ -128,9 +179,10 @@ export default function Home() {
           : tour
             ? "console"
             : view;
-  const Screen = screens[screen];
+  const routedVault = mode === "replay" && (screen === "onboarding" || screen === "restore");
+  const Screen = routedVault ? NeuralConsole : screens[screen];
   const active = screen === "history" || screen === "send" ? "wallet" : screen;
-  const full = screen === "onboarding" || screen === "restore";
+  const full = !routedVault && (screen === "onboarding" || screen === "restore");
   const startTour = () => {
     go("console");
     setTour(1);
@@ -178,6 +230,8 @@ export default function Home() {
         ...engine,
         mode,
         account,
+        vault,
+        setVault,
         request,
         present,
         go,
@@ -205,8 +259,12 @@ export default function Home() {
             <main className="content">
               <header className="topbar">
                 <div>
-                  <h1>{nav[screen][0]}</h1>
-                  <p>{nav[screen][2]}</p>
+                  <h1>{nav[routedVault ? "console" : screen][0]}</h1>
+                  <p>
+                    {mode === "replay"
+                      ? (replaySubtitles[routedVault ? "console" : screen] ?? nav[screen][2])
+                      : nav[screen][2]}
+                  </p>
                 </div>
                 <Logo />
                 <ModeChip />
@@ -234,6 +292,17 @@ export default function Home() {
         )}
         {overlay === "presence" && mode === "mock" && (
           <PresencePanel close={() => setOverlay(null)} />
+        )}
+        {mode === "replay" && !failed && (routedVault || overlay === "presence") && (
+          <CrossDayPanel
+            returnToAgent={screen === "agents"}
+            key={screen}
+            initial={screen === "restore" ? "restore" : undefined}
+            close={() => (routedVault ? go("console") : setOverlay(null))}
+          />
+        )}
+        {payment && mode === "replay" && (
+          <CrossDayApproval payment={payment} close={() => setPayment(undefined)} />
         )}
         {payment && mode === "mock" && (
           <ApproveModal payment={payment} close={() => setPayment(undefined)} />

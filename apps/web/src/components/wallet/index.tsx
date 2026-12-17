@@ -14,11 +14,19 @@ import {
 } from "@/components/ui";
 import { formatAmount, stroops } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
-import { EmptyState, MissingAccount, numeric, ratio, TokenAvatar, timeOfDay } from "./shared";
+import {
+  EmptyState,
+  MissingAccount,
+  numeric,
+  ReceiptLink,
+  ratio,
+  TokenAvatar,
+  timeOfDay,
+} from "./shared";
 import s from "./wallet.module.css";
 
 function Limits({ account }: { account: Account }) {
-  const { latest } = useApp();
+  const { latest, vault } = useApp();
   const beat = latest["chain.heartbeat"];
   const lastPayment = account.history.find((item) => item.kind === "agent");
   return (
@@ -51,8 +59,16 @@ function Limits({ account }: { account: Account }) {
       {lastPayment && stroops(lastPayment.amount) > stroops(account.agentBudget) && (
         <p className="sub">Approved above the agent budget</p>
       )}
+      {account.mode === "replay" && vault?.passkey && (
+        <div className="spread">
+          Passkey required <b>Above 100 XLM</b>
+        </div>
+      )}
       <div className="spread">
-        Heartbeat window <b>{beat ? `${beat.windowSeconds} s` : "Unavailable"}</b>
+        {account.mode === "replay" ? "Vault window" : "Heartbeat window"}
+        <b>
+          {account.mode === "replay" ? "90 s" : beat ? `${beat.windowSeconds} s` : "Unavailable"}
+        </b>
       </div>
     </div>
   );
@@ -90,6 +106,9 @@ function TxRow({ entry, compact = false }: { entry: Activity; compact?: boolean 
   const { kind, asset, party, amount, at, detail, id } = entry;
   const received = kind === "received",
     refused = kind === "refused";
+  const replay = account?.mode === "replay";
+  const signed = replay && (kind === "sent" || kind === "agent");
+  const status = refused ? "Refused" : signed ? "Signed" : "Simulated";
   const contact = account?.contacts.find((c) => c.name === party || c.address === party);
   const recipient = contact?.name ?? shorten(party);
   return (
@@ -100,7 +119,8 @@ function TxRow({ entry, compact = false }: { entry: Activity; compact?: boolean 
         </span>
         <span className={s.lines}>
           <span>
-            {verbs[kind]} {!refused && recipient}
+            {signed ? (kind === "agent" ? "Agent approval for" : "Signed for") : verbs[kind]}{" "}
+            {!refused && recipient}
           </span>
           <span className={refused ? s.error : "sub"}>
             {refused ? (
@@ -119,7 +139,7 @@ function TxRow({ entry, compact = false }: { entry: Activity; compact?: boolean 
         {!compact && (
           <span className={s.details}>
             <Chip tone={refused ? "locked" : "present"} icon={refused ? "close" : "check"}>
-              {refused ? "Refused" : "Simulated"}
+              {status}
             </Chip>
             <Icon name="alt-arrow-right" />
           </span>
@@ -136,8 +156,17 @@ function TxRow({ entry, compact = false }: { entry: Activity; compact?: boolean 
               {formatAmount(amount)} {asset} {received ? "from" : "to"} {recipient}
             </h1>
             <div>
-              <Chip icon="test-tube" tone={refused ? "locked" : "present"}>
-                {refused ? "Mock refusal" : "Mock activity"}
+              <Chip
+                icon={signed ? "shield-check" : "test-tube"}
+                tone={refused ? "locked" : "present"}
+              >
+                {signed
+                  ? "ML-DSA-44 verified"
+                  : replay
+                    ? `Local · ${status}`
+                    : refused
+                      ? "Mock refusal"
+                      : "Mock activity"}
               </Chip>
             </div>
           </div>
@@ -148,14 +177,20 @@ function TxRow({ entry, compact = false }: { entry: Activity; compact?: boolean 
                 <code>{shorten(contact.address)}</code>
               </DetailRow>
             )}
-            <DetailRow label="Account">Mock wallet</DetailRow>
-            <DetailRow label="Activity ID">
+            <DetailRow label="Account">{replay ? "Local wallet" : "Mock wallet"}</DetailRow>
+            {signed && account && (
+              <DetailRow label="Signer">
+                <code>{shorten(account.credentialId)}</code>
+              </DetailRow>
+            )}
+            <DetailRow label={signed ? "Receipt ID" : "Activity ID"}>
               <code>{id}</code>
             </DetailRow>
             <DetailRow label="Result">{detail}</DetailRow>
             <DetailRow label="Network">No submission</DetailRow>
           </div>
           <div className={s.footer}>
+            {signed && <ReceiptLink id={id} />}
             <Button variant="primary" onClick={() => setOpen(false)}>
               Done
             </Button>
@@ -186,32 +221,39 @@ function RoundAction({
 }
 
 function MobilePresence() {
-  const { present, latest, unlock } = useApp();
+  const { present, latest, unlock, mode, vault } = useApp();
   const now = useClock();
   const beat = latest["chain.heartbeat"];
-  const left = beat ? Math.max(0, beat.windowSeconds - Math.floor((now - beat.lastAt) / 1000)) : 0;
+  const replay = mode === "replay";
+  const until = replay ? vault?.unlockedUntil : beat && beat.lastAt + beat.windowSeconds * 1000;
+  const left = until && Math.min(90, Math.max(0, Math.ceil((until - now) / 1000)));
   const alert = latest["alertness.state"]?.state;
   return (
     <button className={s.pill} type="button" onClick={unlock} data-present={present}>
       <Icon name={present ? "check-circle" : "lock-keyhole-minimalistic"} size="sm" />
       <span aria-live="polite">
-        {present
-          ? "Present · spending unlocked"
-          : alert && alert !== "awake"
-            ? `${alert} · spending locked`
-            : "Spending locked"}
+        {replay
+          ? present
+            ? "Vault unlocked"
+            : "Vault locked"
+          : present
+            ? "Present · spending unlocked"
+            : alert && alert !== "awake"
+              ? `${alert} · spending locked`
+              : "Spending locked"}
       </span>
-      <span>{beat && present ? `${left} s` : "Unlock"}</span>
+      <span>{present ? (left ? `${left} s` : "Manage") : "Unlock"}</span>
       <Icon name="heart-pulse" size="sm" />
     </button>
   );
 }
 
 export function Wallet() {
-  const { account, present, go } = useApp();
+  const { account, present, go, unlock } = useApp();
   const [modal, setModal] = useState<"receive" | "limits">();
   const [tab, setTab] = useState<"Assets" | "Activity">("Assets");
   if (!account) return <MissingAccount />;
+  const replay = account.mode === "replay";
   const { balances, history } = account;
   const close = () => setModal(undefined);
   const amount = formatAmount(balances.XLM ?? "0");
@@ -220,27 +262,41 @@ export function Wallet() {
       <div className={s.top}>
         <div className={s.hero}>
           <div className={`flex-line ${s.intro}`}>
-            Mock account <Chip icon="wallet">{shorten(account.credentialId)}</Chip>
+            {replay ? "Local vault" : "Mock account"}{" "}
+            <Chip icon="wallet">{shorten(account.credentialId)}</Chip>
             <span className="tag quantum">
               <Icon name="atom" size="sm" />
-              ML-DSA simulation
+              {replay ? "ML-DSA-44" : "ML-DSA simulation"}
             </span>
           </div>
           <div className={s.balance}>
             <span data-long={amount.length > 8}>{amount}</span> XLM
           </div>
-          <p className={s.note}>Testnet · simulated balance</p>
+          <p className={s.note}>{replay ? "Local" : "Testnet"} · simulated balance</p>
           <div className={s.actions}>
             <RoundAction icon="plain-3" label="Send" onClick={() => go("send")} />
-            <RoundAction icon="arrow-down" label="Receive" onClick={() => setModal("receive")} />
+            {replay ? (
+              <RoundAction icon="lock-keyhole-minimalistic" label="Vault" onClick={unlock} />
+            ) : (
+              <RoundAction icon="arrow-down" label="Receive" onClick={() => setModal("receive")} />
+            )}
             <RoundAction icon="cpu-bolt" label="Agent" onClick={() => go("agents")} />
             <RoundAction icon="history" label="History" onClick={() => go("history")} />
             <RoundAction icon="shield-keyhole" label="Limits" onClick={() => setModal("limits")} />
           </div>
         </div>
         <GlassPanel className={s.presence}>
-          <Heading eyebrow="Presence" title={present ? "Spending unlocked" : "Spending locked"} />
-          <HeartbeatPulse />
+          <Heading
+            eyebrow={replay ? "Local signing" : "Presence"}
+            title={present ? "Spending unlocked" : "Spending locked"}
+          />
+          {replay && !present ? (
+            <Button icon="fingerprint" onClick={unlock}>
+              Unlock with EEG
+            </Button>
+          ) : (
+            <HeartbeatPulse />
+          )}
         </GlassPanel>
         <MobilePresence />
       </div>
@@ -268,7 +324,7 @@ export function Wallet() {
                     <div className={s.lines}>
                       <h3>{asset === "XLM" ? "Stellar Lumens" : "USD Coin"}</h3>
                       <span className="sub">
-                        {asset} · {asset === "XLM" ? "native" : "Circle"}
+                        {asset} · {replay ? "simulated" : asset === "XLM" ? "native" : "Circle"}
                       </span>
                     </div>
                     <h3>
@@ -277,6 +333,8 @@ export function Wallet() {
                   </div>
                 ),
             )
+          ) : replay ? (
+            <EmptyState title="No assets yet">Local balances appear here.</EmptyState>
           ) : (
             <EmptyState
               title="No assets yet"
@@ -291,7 +349,7 @@ export function Wallet() {
           )}
         </GlassPanel>
         <GlassPanel className={s.activity}>
-          <Heading eyebrow="Mock wallet" title="Recent activity" />
+          <Heading eyebrow={replay ? "Local wallet" : "Mock wallet"} title="Recent activity" />
           <div className={s.stack}>
             {history.length ? (
               history.slice(0, 3).map((entry) => <TxRow key={entry.id} entry={entry} compact />)
