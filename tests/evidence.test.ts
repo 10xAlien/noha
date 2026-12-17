@@ -197,3 +197,57 @@ test("only a valid empty replay metrics report counts as missing", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
   expect(await getReplayMetrics()).toEqual(unavailable);
 });
+
+test("status, developer links and UI receipts match the shipped evidence", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const readme = read("README.md");
+  const site = ["kit.tsx", "page.tsx", "pages.tsx", "steps.tsx"]
+    .map((f) => read(`apps/web/src/app/site/${f}`))
+    .join("\n");
+  const docs = `${readme}\n${site}`;
+  const journal = read("docs/TRANSACTIONS.md");
+  const eeg = JSON.parse(read("deployments/eeg.json"));
+  const expiry = JSON.parse(read("deployments/expiry.json"));
+  const contracts: Record<"verifier" | "presence" | "spending", { contractId: string }> =
+    JSON.parse(read("deployments/testnet.json")).contracts;
+  const expected = [
+    eeg.wallet,
+    expiry.wallet,
+    contracts.verifier.contractId,
+    contracts.presence.contractId,
+    contracts.spending.contractId,
+  ];
+  expect(new Set(readme.match(/\bC[A-Z2-7]{55}\b/g))).toEqual(new Set(expected));
+  for (const id of [
+    eeg.receipts.heartbeat.hash,
+    eeg.receipts.payment.hash,
+    expiry.receipts.expired.hash,
+  ]) {
+    expect(readme).toContain(id);
+  }
+  expect(site).toContain(expiry.receipts.invalidSignature.hash);
+  for (const hash of docs.match(/\b[0-9a-f]{64}\b/g) ?? []) expect(journal).toContain(hash);
+  const targets = read("Makefile")
+    .split("\n")
+    .filter((s) => /^[a-z][a-z0-9 -]*:/.test(s))
+    .flatMap((s) => s.split(":")[0]?.split(" ") ?? []);
+  for (const [, name] of docs.matchAll(/\bmake ([a-z]+(?:-[a-z]+)*)\b/g))
+    expect(targets).toContain(name);
+});
+test("public headline rates include other-person verifications from every phase run", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  type Run = { by_minute: Record<string, Record<string, number>> };
+  const study: { runs: Run[] } = JSON.parse(read("ml/metrics/phase.json"));
+  expect(study.runs.length).toBeGreaterThan(0);
+  for (const run of study.runs) {
+    const sum = (key: string) =>
+      Object.values(run.by_minute).reduce((n, x) => n + (x[key] ?? Number.NaN), 0);
+    for (const kind of ["genuine", "different"]) {
+      const numerator = sum(`${kind}_verified`);
+      const denominator = sum(`${kind}_attempts`).toLocaleString("en-US");
+      const ratio = `${numerator}/${denominator}`;
+      expect(read("README.md")).toContain(ratio);
+      expect(read("apps/web/src/app/site/pages.tsx")).toContain(ratio);
+    }
+  }
+});

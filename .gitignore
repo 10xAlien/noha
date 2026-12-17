@@ -45,3 +45,5 @@ deployments/transactions.local.md
 .pnpm-store/
 next-env.d.ts
 apps/web/AGENTS.md
+# Local design workspace. Exported assets live in docs/design and packages/ui.
+/design/

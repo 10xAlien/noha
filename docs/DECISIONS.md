@@ -57,7 +57,6 @@
 - Use one light per presence state behind edge-lit panels. A white pill identifies the primary action.
 - Use Solar Line Duotone icons in a single colour. Their CC BY 4.0 licence requires a credit in the app. Every state carries a word and an icon, so colour never works alone.
 - Keep liquid glass to controls, with a CSS fallback. Panels stay near-black, which keeps text readable over the light and the blur within three layers.
-
 - Show only documented numbers, with their sources, on Transparency and the marketing site. The marketing call to action is "Get started", with a custom video player.
 - Set نُهى in Readex Pro. Phone screens use compact variants rather than scaled desktop components.
 
@@ -66,6 +65,6 @@
 Codex now owns the UI implementation alongside the platform. The [design handoff](design/HANDOFF.md) and [shared tokens](../packages/ui/tokens.css) define the screens. Protocol events and verified receipts determine the values and claims in the running app.
 
 - Keep LIVE, REPLAYED and MOCK distinct. The mode chip expands to show source details. Mark simulated steps and proxy contacts in context.
-- Model Awake, Drowsy and Asleep as explicit mock controls. Drowsy and Asleep stop approval and discard pending requests. Returning to Awake requires a fresh presence check. No sleep classifier runs on personal data.
+- Model Awake, Drowsy and Asleep as explicit mock controls. Drowsy and Asleep stop approval and discard pending payment intents. Returning to Awake requires a fresh presence check. No sleep classifier runs on personal data.
 - Use the handoff’s CSS glass recipes and local font assets. The browser draws synthetic EEG samples on canvas. Recovery rehearsal uses disposable mock metadata.
 - Keep internal planning, briefs and competitive analysis outside the repository. Retain technical evidence and setup instructions.
