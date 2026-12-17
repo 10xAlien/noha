@@ -1,0 +1,131 @@
+import type { ContactQuality } from "@noha/protocol";
+import { Button } from "@/components/ui";
+import { channels as points, useApp } from "@/lib/app";
+import { mock } from "@/lib/engine";
+import { Notice } from "./layout";
+
+const sites = {
+  AF7: "Left forehead",
+  AF8: "Right forehead",
+  TP9: "Behind left ear",
+  TP10: "Behind right ear",
+};
+
+function state(value?: number) {
+  return value === undefined
+    ? "Unavailable"
+    : value < 0.3
+      ? "No contact"
+      : value < 0.7
+        ? "Adjust"
+        : "Good";
+}
+
+function Electrode({ quality }: { quality?: number }) {
+  return <span className="id-electrode" data-state={state(quality)} />;
+}
+
+function HeadMap({ quality }: { quality?: ContactQuality }) {
+  return (
+    <div className="id-head" aria-hidden="true">
+      <span>Front</span>
+      {points.map((key) => (
+        <div key={key} className={key}>
+          <Electrode quality={quality?.[key]} />
+          <div>
+            {key}
+            <small>{quality?.[key].toFixed(2) ?? "—"}</small>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function useSignal() {
+  const { latest } = useApp();
+  const quality = latest["eeg.quality"]?.perChannel;
+  const weak = points.filter((k) => state(quality?.[k]) !== "Good");
+  const locked = latest["presence.state"]?.reason === "headset_off";
+  const valid = weak.length === 0 && !locked && latest["presence.state"]?.reason !== "poor_contact";
+  const stage = {
+    label: "Signal check",
+    meta: "Synthetic contact",
+    visual: <HeadMap quality={quality} />,
+    caption: `${points.length - weak.length} of ${points.length} sensors good`,
+    note: weak.length ? weak.join(" · ") : "Ready to check it’s you",
+  };
+  return { stage, valid };
+}
+
+type Actions = { busy: boolean; run: (cb: () => Promise<unknown>) => void };
+export function Sensors({ busy, run }: Actions) {
+  const { latest } = useApp();
+  const { valid } = useSignal();
+  const q = latest["eeg.quality"]?.perChannel;
+  return (
+    <div className="id-sensors">
+      {points.map((key) => (
+        <div key={key} className="id-sensor">
+          <Electrode quality={q?.[key]} />
+          <span className="id-copy">
+            {key}
+            <small>{sites[key]}</small>
+          </span>
+          {q && <progress aria-label={`${key} contact`} value={q[key]} />}
+          <span>{q?.[key].toFixed(2) ?? "—"}</span>
+          <strong>{state(q?.[key])}</strong>
+        </div>
+      ))}
+      <div className="id-tools">
+        {valid ? (
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => run(mock.poor)}>
+              Test weak contact
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => run(mock.remove)}>
+              Disconnect
+            </Button>
+          </>
+        ) : (
+          <>
+            <Notice>Adjust the band at each weak contact.</Notice>
+            <Button disabled={busy} onClick={() => run(mock.challenge)}>
+              Reconnect
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Trace({ samples }: { samples: number[] }) {
+  const scale = Math.max(...samples.map(Math.abs), 1);
+  return (
+    <svg aria-hidden="true" viewBox="0 0 360 42" preserveAspectRatio="none">
+      <polyline
+        points={samples
+          .map((y, i) => `${(360 * i) / Math.max(1, samples.length - 1)},${21 + (12 * y) / scale}`)
+          .join(" ")}
+        fill="none"
+        stroke="currentColor"
+      />
+    </svg>
+  );
+}
+
+export function Preview({ frontal = false }: { frontal?: boolean }) {
+  const { latest } = useApp();
+  const frame = latest["eeg.frame"];
+  return (
+    <div className="id-preview">
+      {(frontal ? points.slice(0, 2) : points).map((key) => (
+        <div key={key}>
+          {key}
+          <Trace samples={frame?.channels[key] ?? []} />
+        </div>
+      ))}
+    </div>
+  );
+}
