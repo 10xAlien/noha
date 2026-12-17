@@ -92,3 +92,13 @@ The browser suite verified the landing page, research cards, onboarding, 20-of-3
 | 2026-12-17T09:26:15.228Z | mock-intent-14 | sent | 25.00 XLM | Ada | Mock payment |
 | 2026-12-17T09:26:51.822Z | mock-agent-32 | agent | 86.00 XLM | Northwind Air | Mock payment |
 | 2026-12-17T09:26:52.871Z | demo-order | refused | 86.00 XLM | Northwind Air | Agent request denied |
+
+## Muse v3 browser regression
+
+The [public replay journal](MUSE_TRANSACTIONS.md#muse-v3-in-chrome) lists the two EEG payments, unlocks, refusal and restore. The separate 19-test browser suite recorded these in-memory mock events on 17 December 2026.
+
+| UTC | Activity | Result | Amount | Party | Details |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-17T11:19:08.134Z | mock-intent-14 | sent | 25.00 XLM | Ada | Mock payment |
+| 2026-12-17T11:19:41.252Z | mock-agent-32 | agent | 86.00 XLM | Northwind Air | Mock payment |
+| 2026-12-17T11:19:41.995Z | demo-order | refused | 86.00 XLM | Northwind Air | Agent request denied |

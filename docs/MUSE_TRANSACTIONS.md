@@ -2,6 +2,81 @@
 
 On 17 December 2026 the [wallet study](../ml/eval/muse_wallet.py) exercised every available return visit. The [browser test](../tests/muse.spec.ts) separately replayed guided setup, a wrong-person attempt and local transfers to Ada. Each enrollment starts a fresh simulated 500 XLM balance. The digest identifies the signed instruction. **No submissions to Stellar** occurred in these runs. The [EEG comparison studies](../ml/MUSE.md) use random challenges or disposable words without payment instructions.
 
+## Muse v3 wallet API
+
+All 12 wallets enrolled on visit 2. Each session lists visit 4 first and visit 5 after restore where available. Twelve of the 20 unlocks verified and each led to a verified 1.00 local XLM payment. Eight refusals left balances unchanged. Session numbers follow randomized test order.
+
+| Session | UTC | Operation | Local XLM | Outcome | Authorization digest |
+| --- | --- | --- | ---: | --- | --- |
+| 1 | 11:16:03.277 | enroll | — | Completed | — |
+| 1 | 11:16:06.449 | unlock | — | Verified | `2dc2d6354e24005b7050d9a0caae45caacf5aacdb60dd942c8623512bfd52f37` |
+| 1 | 11:16:06.809 | sign | 1.00 | Verified | `79670a67ccbd2db74414714823be10202c9aa09575efd76ff2298635c5c8a379` |
+| 2 | 11:16:08.136 | enroll | — | Completed | — |
+| 2 | 11:16:08.448 | unlock | — | Refused (403) | — |
+| 3 | 11:16:09.765 | enroll | — | Completed | — |
+| 3 | 11:16:10.171 | unlock | — | Verified | `f40282d30b763f3b88456a0690dff3035ac2387f18389dcb850657ae03c3c631` |
+| 3 | 11:16:10.571 | sign | 1.00 | Verified | `e3c95d31e7f81433c05a3503b1c43f849e85b5b264a72e22756bde6ea9ca4310` |
+| 3 | 11:16:10.580 | restore | — | Completed | — |
+| 3 | 11:16:10.956 | unlock | — | Verified | `0cbf1e35dc304fe076cdda3f45554e6c537781b777b28b85cd9571d14be55462` |
+| 3 | 11:16:11.309 | sign | 1.00 | Verified | `319292f1bbe59d8e31679051eb4fbab9720ab91a9f692bd14e81526df98c678e` |
+| 4 | 11:16:12.738 | enroll | — | Completed | — |
+| 4 | 11:16:13.140 | unlock | — | Verified | `393594d24835b53f96305acae6ef619d99c3bec4c5e6ac1e5d08b19475bffb29` |
+| 4 | 11:16:13.577 | sign | 1.00 | Verified | `b76b31a50bce76e207794e32d32f1a4f3a9bfbb7943cf02b4f70e23bedbacf38` |
+| 4 | 11:16:13.586 | restore | — | Completed | — |
+| 4 | 11:16:14.020 | unlock | — | Verified | `3fab3ec5c3e11b3fc355ab1758791a4d12a934274e3691b3902e360bf9e4cd36` |
+| 4 | 11:16:14.461 | sign | 1.00 | Verified | `09f9462041302567a0640a20ec71da2a4da3df8a9fcabc3f17a459797fe01906` |
+| 5 | 11:16:16.049 | enroll | — | Completed | — |
+| 5 | 11:16:16.540 | unlock | — | Verified | `30bc066063769b7bf8e3cc282600ab4cedc9506923137524f83a818d1afcbe2b` |
+| 5 | 11:16:16.990 | sign | 1.00 | Verified | `5a3830167768205aa4fd93a06fe9743ab83dd0eda3490ed0abed4acb4184759f` |
+| 5 | 11:16:17.000 | restore | — | Completed | — |
+| 5 | 11:16:17.348 | unlock | — | Refused (403) | — |
+| 6 | 11:16:18.884 | enroll | — | Completed | — |
+| 6 | 11:16:19.203 | unlock | — | Verified | `0ba1d933ed517aaebe04fdaae944ad14f20f62d381ac670427534455cf159d2f` |
+| 6 | 11:16:19.516 | sign | 1.00 | Verified | `a39ef7887f88dd283f343f8c771969c93a260b6f293354f22904c0c939e0bf2b` |
+| 6 | 11:16:19.522 | restore | — | Completed | — |
+| 6 | 11:16:19.855 | unlock | — | Verified | `54f58cbcf47e39f20c448d9fd860a376d9808a38747e21d38eae11a6ac6a6185` |
+| 6 | 11:16:20.181 | sign | 1.00 | Verified | `bc8b1403bb68ffaeeb1d1b115aa6830b0790267abb6f0cc17db52b5dc8f7fc2b` |
+| 7 | 11:16:21.252 | enroll | — | Completed | — |
+| 7 | 11:16:21.507 | unlock | — | Refused (403) | — |
+| 7 | 11:16:21.513 | restore | — | Completed | — |
+| 7 | 11:16:21.748 | unlock | — | Refused (403) | — |
+| 8 | 11:16:22.934 | enroll | — | Completed | — |
+| 8 | 11:16:23.253 | unlock | — | Verified | `c998657c2ff47db1bcf5878cbe96ec577148d228b9db022a795a91c27d058040` |
+| 8 | 11:16:23.571 | sign | 1.00 | Verified | `f4f48b597f8bb159b860b94312877fad1c3ede73a46119e3be324b03c53e887e` |
+| 9 | 11:16:24.660 | enroll | — | Completed | — |
+| 9 | 11:16:24.834 | unlock | — | Refused (403) | — |
+| 9 | 11:16:24.843 | restore | — | Completed | — |
+| 9 | 11:16:25.618 | unlock | — | Refused (403) | — |
+| 10 | 11:16:27.107 | enroll | — | Completed | — |
+| 10 | 11:16:27.471 | unlock | — | Refused (403) | — |
+| 11 | 11:16:29.169 | enroll | — | Completed | — |
+| 11 | 11:16:29.515 | unlock | — | Verified | `ca4b5030336496537ae3e5781ce3007cbfb2815efc605297e3826b3091c25450` |
+| 11 | 11:16:29.949 | sign | 1.00 | Verified | `9aa0e1161b54bdb8b658563d34f3cce3ec89ec4d1c7793ad490c4b2b242e5300` |
+| 11 | 11:16:29.956 | restore | — | Completed | — |
+| 11 | 11:16:30.496 | unlock | — | Verified | `dd6fcfbe4f6f3209f325619047fd4a49fe37a06f3db5eebcfd3ef535abfe56ca` |
+| 11 | 11:16:30.903 | sign | 1.00 | Verified | `0249ef8d1ead6487ea4e01873a6df83b1c674d5f274871c930b4f336d316ed66` |
+| 12 | 11:16:32.418 | enroll | — | Completed | — |
+| 12 | 11:16:32.781 | unlock | — | Refused (403) | — |
+| 12 | 11:16:32.790 | restore | — | Completed | — |
+| 12 | 11:16:33.182 | unlock | — | Verified | `18ace0efdb889b2883d9430eff589968c595e0f3a629945af0ea9a583db95f18` |
+| 12 | 11:16:33.587 | sign | 1.00 | Verified | `91bde95d34a69cd39f4b2b7c59f1e768ca37426d3aaa5b202b187d6171581dc9` |
+
+## Muse v3 in Chrome
+
+Participant 5 enrolled. Participant 6 supplied the refused unlock. The desktop session used visit 4 A to unlock and B to sign 25.00 local XLM. After restore, the mobile layout used visit 5 A to unlock and B to sign 2.00 local XLM. Both receipts verified under the original signer.
+
+| Session | UTC | Operation | Local XLM | Outcome | Authorization digest |
+| --- | --- | --- | ---: | --- | --- |
+| 1 | 11:18:28.682 | enroll | — | Completed | — |
+| 1 | 11:18:29.623 | unlock | — | Refused (403) | — |
+| 1 | 11:18:31.746 | unlock | — | Verified | `71e5e56b98c0bef176c74c7503dd66a5032d5f6760adc500f3974d5ead7435bf` |
+| 1 | 11:18:33.108 | sign | 25.00 | Verified | `9064665c3dff26e23407d5e01f866038b83c976dda4e274d54689309b1cfebc7` |
+| 1 | 11:18:34.143 | restore | — | Completed | — |
+| 1 | 11:18:34.632 | unlock | — | Verified | `7c944c9babe3dffdee9ce9aaf049297b0933be2e987d8d352a7be3e38bdc4016` |
+| 1 | 11:18:35.592 | sign | 2.00 | Verified | `d90fa4b8fca988aea5298efd61d7cf4ad43ba91fc75a1f50e7379c827e11a011` |
+
+## Previous guard study
+
 The guarded API verified eight payments on 20 visits and refused 12 unlocks. All eight successful unlocks led to a verified payment for the same signer using the other set of EEG intervals. Before the fifth visit, the API restored the backup and checked the original commitment. The guarded browser runs also checked two receipts on different return dates after enrolling with participant 5. Both browser runs used the same public recordings and independently generated accounts.
 
 ## Guarded wallet API
