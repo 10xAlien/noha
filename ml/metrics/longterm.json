@@ -1,0 +1,146 @@
+{
+  "mode": "replay",
+  "scope": "External four-visit lab-cap replay. No live challenge, accounts or ledger.",
+  "source_dataset": "OpenNeuro ds004148",
+  "external_dataset": "OpenNeuro ds007176 v1.0.2",
+  "training_subjects": 32,
+  "calibration_subjects": 12,
+  "external_subjects": 16,
+  "model": "JointEncoder",
+  "channels": [
+    "AF3",
+    "AF4",
+    "TP7",
+    "TP8"
+  ],
+  "reference": "FCz",
+  "conditions": [
+    "eyes open",
+    "eyes closed"
+  ],
+  "seconds_per_condition": 60,
+  "minimum_clean_four_second_windows": 10,
+  "enrollment_visit_ordinals": [
+    1,
+    2
+  ],
+  "probe_visit_ordinals": [
+    3,
+    4
+  ],
+  "restore_before_visit_ordinal": 4,
+  "calibration_target_far": 0.01,
+  "calibration": {
+    "cutoff": 1.0899510816921079,
+    "draws": 5,
+    "comparisons": 660,
+    "accepted": 6
+  },
+  "runs": [
+    {
+      "enrollment_attempts": 16,
+      "enrolled": 16,
+      "enrollment_unusable": 0,
+      "enrollment_gate_failures": 0,
+      "by_visit_ordinal": {
+        "3": {
+          "genuine": {
+            "attempts": 16,
+            "unusable": 0,
+            "verified": 16
+          },
+          "different": {
+            "attempts": 240,
+            "unusable": 0,
+            "verified": 32
+          }
+        },
+        "4": {
+          "genuine": {
+            "attempts": 16,
+            "unusable": 0,
+            "verified": 16
+          },
+          "different": {
+            "attempts": 240,
+            "unusable": 0,
+            "verified": 32
+          }
+        }
+      },
+      "verified_both_returns": 16,
+      "genuine_verified_including_failed_enrollments": 32,
+      "genuine_opportunities_including_failed_enrollments": 32
+    },
+    {
+      "enrollment_attempts": 16,
+      "enrolled": 16,
+      "enrollment_unusable": 0,
+      "enrollment_gate_failures": 0,
+      "by_visit_ordinal": {
+        "3": {
+          "genuine": {
+            "attempts": 16,
+            "unusable": 0,
+            "verified": 16
+          },
+          "different": {
+            "attempts": 240,
+            "unusable": 0,
+            "verified": 32
+          }
+        },
+        "4": {
+          "genuine": {
+            "attempts": 16,
+            "unusable": 0,
+            "verified": 16
+          },
+          "different": {
+            "attempts": 240,
+            "unusable": 0,
+            "verified": 33
+          }
+        }
+      },
+      "verified_both_returns": 16,
+      "genuine_verified_including_failed_enrollments": 32,
+      "genuine_opportunities_including_failed_enrollments": 32
+    },
+    {
+      "enrollment_attempts": 16,
+      "enrolled": 16,
+      "enrollment_unusable": 0,
+      "enrollment_gate_failures": 0,
+      "by_visit_ordinal": {
+        "3": {
+          "genuine": {
+            "attempts": 16,
+            "unusable": 0,
+            "verified": 16
+          },
+          "different": {
+            "attempts": 240,
+            "unusable": 0,
+            "verified": 32
+          }
+        },
+        "4": {
+          "genuine": {
+            "attempts": 16,
+            "unusable": 0,
+            "verified": 16
+          },
+          "different": {
+            "attempts": 240,
+            "unusable": 0,
+            "verified": 32
+          }
+        }
+      },
+      "verified_both_returns": 16,
+      "genuine_verified_including_failed_enrollments": 32,
+      "genuine_opportunities_including_failed_enrollments": 32
+    }
+  ]
+}
