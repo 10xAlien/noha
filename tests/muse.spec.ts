@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import type { LocalProof, VaultSnapshot } from "../packages/protocol/index";
 import { engineUrl, localUrl } from "./loopback";
 
-test("HEROIC Muse 2 rejects another participant and signs locally with separate return EEG", async ({
+test("Public Muse replay rejects another participant and signs locally with separate return EEG", async ({
   page,
   request,
 }, info) => {
@@ -41,6 +41,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     )
     .toBe(true);
   const fresh = await state();
+  const v6 = process.env.NOHA_MUSE_V6 === "1";
   const v5 = process.env.NOHA_MUSE_V5 === "1";
   expect(fresh).toMatchObject({
     mode: "replay",
@@ -48,44 +49,59 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     local: false,
     owner: null,
     persistent: false,
-    museProfile: v5 ? "v5" : process.env.NOHA_MUSE_V4 === "1" ? "v4.2" : "v3.1",
+    museProfile: v6 ? "v6" : v5 ? "v5" : process.env.NOHA_MUSE_V4 === "1" ? "v4.2" : "v3.1",
     testnet: false,
     passkey: false,
   });
   expect((await request.get(`${vault}/testnet`, { headers })).status()).toBe(404);
   const owner = Number(process.env.NOHA_TEST_WEARER ?? fresh.defaultPerson);
-  const other = (owner % 12) + 1;
+  const other = v6 ? (owner === 101 ? 117 : 101) : (owner % 12) + 1;
+  const label = v6 ? "UNIVERSE · Muse S" : "HEROIC · Muse 2";
   const oneReturn = process.env.NOHA_TEST_VISIT;
   if (oneReturn && !["4", "5"].includes(oneReturn)) throw Error("Select Visit 4 or Visit 5");
-  const visit = oneReturn ?? "4";
+  const visit = v6 ? "4" : (oneReturn ?? "4");
+  const returnLabel = v6 ? "Field" : `Visit ${visit}`;
   const unlockSlot = visit === "4" ? 1 : 3;
   const signSlot = unlockSlot + 1;
   await page.setViewportSize({ width: 1440, height: 900 });
   const capture = async (step: string) => {
     if (process.env.NOHA_SCREENSHOTS === "1")
-      await page.screenshot({ path: `.cache/ui/muse-${step}.png`, fullPage: step !== "landing" });
+      await page.screenshot({
+        path: `.cache/ui/${v6 ? "field" : "muse"}-${step}.png`,
+        fullPage: step !== "landing",
+      });
   };
   await page.goto(`${localUrl}/?view=transparency`);
-  const singleDay = v5 || fresh.museProfile === "v4.2";
+  const singleDay = v6 || v5 || fresh.museProfile === "v4.2";
   const results = page.locator(".measures");
-  await expect(results).toContainText(`HEROIC · Muse 2 · ${fresh.museProfile}`);
-  await expect(results).toContainText(singleDay ? "only Visit 2" : "visits 2 and 3");
-  const filename = `muse-${fresh.museProfile}.json`;
+  await expect(results).toContainText(`${label} · ${fresh.museProfile}`);
+  await expect(results).toContainText(v6 ? "Lab 1" : singleDay ? "only Visit 2" : "visits 2 and 3");
+  const filename = v6 ? "muse-v6-guard.json" : `muse-${fresh.museProfile}.json`;
   const archived = JSON.parse(readFileSync(`ml/metrics/${filename}`, "utf8"));
-  const { people_at_least_once, both_on_return_days } = archived.same_returns_every_run;
-  await expect(results).toContainText(`${people_at_least_once} of ${archived.enrolled} wearers`);
-  await expect(results).toContainText(
-    `both checks passed on ${both_on_return_days} of ${archived.return_days} visits`,
-    { ignoreCase: true },
-  );
-  await expect(results).toContainText("0 of 440 other-person attempts verified");
-  const clips = Object.values<Record<string, { other_attempts: number }>>(archived.controls)
-    .flatMap((group) => Object.entries(group))
-    .reduce((n, [width, row]) => n + (width === "full" ? 0 : row.other_attempts), 0);
-  expect(clips).toBeGreaterThan(0);
-  await expect(results).toContainText(
-    `0 of ${clips.toLocaleString("en-US")} other-person attempts`,
-  );
+  if (v6) {
+    expect(fresh.people).toHaveLength(22);
+    expect(fresh.people).not.toContain(103);
+    expect(fresh.people).not.toContain(120);
+    expect(archived.field.verified_pairs_every_run).toContain(owner);
+    await expect(results).toContainText(`${archived.field.verified_pairs_every_run.length} of 22`);
+    await expect(results).toContainText("0 of 882");
+    await expect(results).toContainText("0 of 840");
+  } else {
+    const { people_at_least_once, both_on_return_days } = archived.same_returns_every_run;
+    await expect(results).toContainText(`${people_at_least_once} of ${archived.enrolled} wearers`);
+    await expect(results).toContainText(
+      `both checks passed on ${both_on_return_days} of ${archived.return_days} visits`,
+      { ignoreCase: true },
+    );
+    await expect(results).toContainText("0 of 440 other-person attempts verified");
+    const clips = Object.values<Record<string, { other_attempts: number }>>(archived.controls)
+      .flatMap((group) => Object.entries(group))
+      .reduce((n, [width, row]) => n + (width === "full" ? 0 : row.other_attempts), 0);
+    expect(clips).toBeGreaterThan(0);
+    await expect(results).toContainText(
+      `0 of ${clips.toLocaleString("en-US")} other-person attempts`,
+    );
+  }
   const evidence = `/evidence/${filename}`;
   await expect(results.getByRole("link", { name: /measurements/ })).toHaveAttribute(
     "href",
@@ -94,7 +110,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   const report = await request.get(`${localUrl}${evidence}`);
   expect(report.ok()).toBe(true);
   expect(await report.json()).toEqual(archived);
-  if (singleDay) {
+  if (singleDay && !v6) {
     const secondVisit = archived.runs[0].visits["5"].readings.A.owner_attempts;
     await expect(results).toContainText(
       `${archived.same_returns_every_run.people_both_days} of ${secondVisit} wearers`,
@@ -133,7 +149,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     }
     expect(archived.verified_pairs_every_run).toContainEqual([Number(visit), owner]);
     if (!oneReturn) expect(archived.verified_pairs_every_run).toContainEqual([5, owner]);
-  } else if (singleDay) {
+  } else if (singleDay && !v6) {
     for (const suffix of ["universe", "universe-extended", "universe-interleaved"]) {
       const path = `muse-v4.2-${suffix}.json`;
       const url = `/evidence/${path}`;
@@ -162,7 +178,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await button("Go to console").click();
   await expect(button("Open setup")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("REPLAYED", { exact: true })).toBeVisible();
-  await expect(page.locator(".liveness")).toContainText(`HEROIC · Muse 2 ${fresh.museProfile}`);
+  await expect(page.locator(".liveness")).toContainText(`${label} ${fresh.museProfile}`);
   await expect(page.locator(".topbar")).toContainText("Local signatures only");
   await expect(page.locator(".trial")).toHaveCount(0);
   await expect(page.locator(".signal polyline")).toHaveCount(4);
@@ -175,12 +191,29 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await button("Get started").click();
   await screen("Choose a signal source");
   await expect(field("Enrollment recording")).toHaveValue(String(fresh.defaultPerson));
-  if (singleDay) await expect(auth).toContainText(`Muse 2 ${fresh.museProfile}`);
+  if (singleDay) await expect(auth).toContainText(v6 ? "Muse S v6" : `Muse 2 ${fresh.museProfile}`);
   if (v5) await expect(auth).toContainText("both return dates");
+  if (v6) {
+    await expect(auth).toContainText("Unlocked and signed with field EEG");
+    await expect(button(`Participant ${fresh.defaultPerson}`)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  }
   if (owner !== fresh.defaultPerson)
     await field("Enrollment recording").selectOption(String(owner));
-  await expect(field("Enrollment recording").locator("option")).toHaveCount(12);
-  await expect(page.getByText("Visit 2 · Recordings A and B", { exact: false })).toBeVisible();
+  await expect(field("Enrollment recording").locator("option")).toHaveCount(v6 ? 22 : 12);
+  await expect(
+    page.getByText(v6 ? "Lab 1 · Recordings A and B" : "Visit 2 · Recordings A and B", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  if (v6) {
+    await capture("participants");
+    await expect(auth.getByRole("button", { name: /^Participant [0-9]+$/ })).toHaveCount(
+      archived.field.verified_pairs_every_run.length,
+    );
+  }
   await button("Check signal").click();
   await screen("Check the signal");
   await expect(page.getByRole("progressbar", { name: /usable intervals/ })).toHaveCount(4);
@@ -202,7 +235,12 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await capture("authentication-unlock");
   const reading = field("Reading");
   await expect(reading.locator("option")).toHaveText(
-    ["Visit 4 · A", "Visit 4 · B", "Visit 5 · A", "Visit 5 · B"].slice(0, enrolled.minutes.length),
+    v6
+      ? ["Field · A"]
+      : ["Visit 4 · A", "Visit 4 · B", "Visit 5 · A", "Visit 5 · B"].slice(
+          0,
+          enrolled.minutes.length,
+        ),
   );
   await expect(reading).toHaveValue("1");
   await expect(page.locator(".id-body")).not.toContainText(/eyes open|minute|month apart/i);
@@ -275,7 +313,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await page.getByLabel("You send").fill("25");
   await button("Review").click();
   const approval = page.getByRole("dialog", { name: "Approve with your mind" });
-  await expect(approval).toContainText(`Visit ${visit} · A used for unlock`);
+  await expect(approval).toContainText(`${returnLabel} · A used for unlock`);
   await expect(field("Signing recording")).toHaveValue(String(owner));
   await expect(reading).toHaveValue(String(signSlot));
   await expect(reading.locator(`option[value="${unlockSlot}"]`)).toHaveCount(0);
@@ -290,7 +328,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await capture("approve");
   await button("Approve with your mind").click();
   await screen("Signature verified");
-  await expect(approval).toContainText(`Visit ${visit} · B`);
+  await expect(approval).toContainText(`${returnLabel} · B`);
   await expect(approval).toContainText("No XLM moved on Stellar");
   await capture("receipt");
   const paid = await state();
@@ -324,6 +362,18 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(markdown).toContain(`| unlock | — | Verified | ${unlock.digest} |`);
   expect(markdown).toContain(`| sign | 25.00 | Verified | ${transfer.digest} |`);
   console.log(`Local authorization journal: ${journal}/${run}`);
+  if (v6) {
+    expect(writes).toEqual(
+      ["preview", "enroll", "unlock", "unlock", "sign"].map((op) => `${vault}/${op}`),
+    );
+    await button("Done").click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${localUrl}/?view=security`);
+    await expect(button("Restore backup")).toBeVisible();
+    await capture("security-mobile");
+    expect(errors).toEqual([]);
+    return;
+  }
   if (oneReturn) {
     await button("Done").click();
     expect(errors).toEqual([]);

@@ -12,8 +12,14 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] },
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    },
     "allowJs": true
   },
   "include": [
@@ -21,7 +27,9 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".cache/preview-next/types/**/*.ts",
+    ".cache/preview-next/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

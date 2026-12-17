@@ -17,6 +17,9 @@ import interleaved from "../../../../ml/metrics/muse-v4.2-universe-interleaved.j
 import v4 from "../../../../ml/metrics/muse-v4.json";
 import v5 from "../../../../ml/metrics/muse-v5.json";
 import transfer from "../../../../ml/metrics/muse-v5-transfer.json";
+import v6 from "../../../../ml/metrics/muse-v6.json";
+import guarded from "../../../../ml/metrics/muse-v6-guard.json";
+import individual from "../../../../ml/metrics/muse-v6-personal.json";
 import { readingName } from "./CrossDay";
 import { ScoreCurves } from "./ScoreCurves";
 import { Button, GlassPanel, Heading, Icon } from "./ui";
@@ -297,9 +300,83 @@ function PortableMuseResults() {
   );
 }
 
+function FieldResults({ vault }: { vault: VaultSnapshot }) {
+  const { go } = useApp();
+  return (
+    <GlassPanel className="measures">
+      <Heading eyebrow="UNIVERSE · Muse S · v6" title="From the lab to the field" />
+      <p>
+        Lab 1 supplied the enrollment and calibration recordings. On a later date, the first half of
+        the clean EEG unlocked the vault. The second half signed a fresh challenge after a backup
+        restore.
+      </p>
+      <div className="facts">
+        {[
+          { name: "Field", trial: v6.field, model: guarded.field },
+          { name: "Lab", trial: v6.lab, model: guarded.lab },
+        ].map(({ name, trial, model }) => {
+          const wrong = runRange(
+            model.runs.map(({ readings: { A, B } }) => A.other_verified + B.other_verified),
+          );
+          const { A, B } = model.runs[0].readings;
+          return (
+            <div className="fact" key={name}>
+              <span>
+                {name} · {trial.days.join("–")} days later
+              </span>
+              <span>
+                {model.verified_pairs_every_run.length} of {trial.people} completed both steps in
+                all {trial.runs.length} runs
+              </span>
+              <span className="sub">
+                {trial.enrolled} enrolled. {trial.eligible} had enough clean EEG for both steps. The
+                first v6 study reserved {trial.held_out} wearers, of whom {trial.held_out_verified}{" "}
+                completed both. Wrong signatures per run · {wrong} of{" "}
+                {A.other_attempts + B.other_attempts} attempts ({A.other_usable + B.other_usable}{" "}
+                with usable EEG).
+              </span>
+            </div>
+          );
+        })}
+        {vault.lastProof && (
+          <div className="fact">
+            <span>Last signature</span>
+            <span>{readingName(vault, vault.lastProof.minute)}</span>
+            <span className="sub">Verified locally</span>
+          </div>
+        )}
+      </div>
+      <p className="sub">
+        The original model matched a missing wearer in each study. A stricter spectrum check
+        rejected those matches and all tested recordings from HEROIC and Ahn. The same public
+        recordings informed this change.
+      </p>
+      <p className="sub">
+        One new enrollment at a time with fixed references ·{" "}
+        {individual.field.verified_pairs_every_run.length} of {individual.field.people} field
+        wearers and {individual.lab.verified_pairs_every_run.length} of {individual.lab.people} lab
+        wearers completed both steps. This separate experiment stays outside the live headset.
+      </p>
+      <Button onClick={() => go(vault.account ? "security" : "onboarding")}>
+        {vault.account ? "Review in Security" : "Open setup"}
+      </Button>
+      <a className="mono-note" href="/evidence/muse-v6-guard.json" download>
+        Download v6 measurements
+      </a>
+      <a className="mono-note" href="/evidence/muse-v6.json" download>
+        Original study
+      </a>
+      <a className="mono-note" href="/evidence/muse-v6-personal.json" download>
+        One-at-a-time study
+      </a>
+    </GlassPanel>
+  );
+}
+
 function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
   const { go } = useApp();
   const profile = vault.museProfile;
+  if (profile === "v6") return <FieldResults vault={vault} />;
   if (!profile || !Object.hasOwn(museStudies, profile))
     return (
       <GlassPanel className="measures">
@@ -510,7 +587,9 @@ export function Transparency() {
   const { mode, vault } = useApp();
   const facts = vault?.muse
     ? [
-        ["Signal", "HEROIC", "Public Muse 2 EEG"],
+        vault.museProfile === "v6"
+          ? ["Signal", "UNIVERSE", "Public Muse S EEG"]
+          : ["Signal", "HEROIC", "Public Muse 2 EEG"],
         ["Channels", "Four", "AF7 / AF8 / TP9 / TP10"],
         ["Signature", "Local", "ML-DSA-44"],
         ["Unlock", "90 seconds", "A separate recording signs each payment"],

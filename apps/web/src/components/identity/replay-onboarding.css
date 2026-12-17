@@ -7,6 +7,45 @@
 .id-replay .id-sensors {
   gap: var(--space-2);
 }
+.id-examples {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+.id-examples strong {
+  font: var(--text-label-m);
+}
+.id-examples p {
+  font: var(--text-body-s);
+  color: var(--color-text-secondary);
+}
+.id-example-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.id-example-options button {
+  flex: 1 0 auto;
+  padding-inline: var(--space-3);
+  min-height: var(--size-control-md);
+  border: var(--glass-line);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  background: var(--color-glass-sheen);
+  font: var(--text-label-s);
+}
+.id-example-options:has(> :nth-child(6)) button {
+  flex-basis: calc((100% - 2 * var(--space-2)) / 3);
+  min-width: max-content;
+}
+.id-example-options button:hover {
+  background: var(--color-glass-hover);
+}
+.id-example-options [aria-pressed="true"] {
+  border-color: var(--color-status-present-border);
+  background: var(--color-status-present-bg);
+  color: var(--color-status-present-text);
+}
 .id-recording-summary {
   display: grid;
   gap: var(--space-3);

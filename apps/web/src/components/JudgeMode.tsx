@@ -1,38 +1,48 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp, type View } from "@/lib/app";
+import { museSource } from "@/lib/muse";
 import { ApproveModal } from "./ApproveModal";
 import { Button, Chip, GlassPanel, Icon } from "./ui";
 import "@/styles/tour.css";
 
-const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
+const guide = (
+  replay: boolean,
+  testnet: boolean,
+  muse: boolean,
+  source: ReturnType<typeof museSource>,
+) =>
   [
     [
       "Meet Noha",
       muse
-        ? "Follow a payment from a public Muse 2 recording to a verified ML-DSA signature. The vault checks a separate recording for each step."
+        ? `Follow a payment from a public ${source.headset} recording to a verified ML-DSA signature. The vault checks a separate recording for each step.`
         : "Follow a payment from the EEG signal to a Stellar smart account. The signer checks a fresh reading. The account checks the signer, the spending limit and the last heartbeat.",
       "",
     ],
     [
       "Choose a source",
-      muse
-        ? "This session replays public HEROIC recordings. Each participant wore a Muse 2 headband at home. The mode chip shows the source and where signing happens."
-        : "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. Run make live to connect a named LSL stream.",
+      source.field
+        ? "UNIVERSE replays public Muse S recordings from the lab and a later day in the field. Every signature stays on this device."
+        : muse
+          ? "This session replays public HEROIC recordings. Each participant wore a Muse 2 headband at home. The mode chip shows the source and where signing happens."
+          : "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. Run make live to connect a named LSL stream.",
       "mode",
     ],
     [
       "Signal check",
       muse
-        ? "Choose Open setup to check AF7, AF8, TP9 and TP10. Both Visit 2 recordings need enough clean intervals across all four channels."
+        ? `Choose Open setup to check AF7, AF8, TP9 and TP10. Both ${source.first} readings need enough clean intervals across all four channels.`
         : "Check the four contact indicators first. Mock draws each synthetic channel. Replay shows band power and contact estimates, keeping the raw recording on this device.",
       "signal",
     ],
     [
       "Enroll",
-      muse
-        ? "Visit 2, the first home visit, seals the key. Choose recording A from a later visit to unlock it. The engine verifies a new challenge against the enrolled signer."
-        : "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
+      source.field
+        ? "The first and second halves of Lab 1 seal the key. Field A from a later date must recover it and verify a fresh challenge."
+        : muse
+          ? "Visit 2, the first home visit, seals the key. Choose recording A from a later visit to unlock it. The engine verifies a new challenge against the enrolled signer."
+          : "Enrollment builds a reference from earlier recordings. Later readings must match it. In replay, choose Enroll with EEG. Day-one recordings seal the key. Use a later visit to unlock it.",
       "match",
     ],
     [
@@ -48,11 +58,13 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
       "Approve a payment with your mind",
       testnet
         ? "Review the recipient and amount. Check the separate payment reading, then select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
-        : muse && !testnet
-          ? "Choose Sign a payment, review the amount and recipient, then approve with recording B. The engine signs this instruction with a separate set of EEG intervals."
-          : replay
-            ? "Choose Sign a payment. Review the amount and recipient. A second reading signs that exact instruction with ML-DSA. The transfer stays local."
-            : "Review the recipient and amount. The mock engine simulates a blink response before recording a local payment. The tour leaves the balance unchanged.",
+        : source.field
+          ? "Choose Sign a payment and review the amount and recipient. Field B signs the local instruction. Field A stays reserved for unlock."
+          : muse && !testnet
+            ? "Choose Sign a payment, review the amount and recipient, then approve with recording B. The engine signs this instruction with a separate set of EEG intervals."
+            : replay
+              ? "Choose Sign a payment. Review the amount and recipient. A second reading signs that exact instruction with ML-DSA. The transfer stays local."
+              : "Review the recipient and amount. The mock engine simulates a blink response before recording a local payment. The tour leaves the balance unchanged.",
       "",
     ],
     [
@@ -94,7 +106,7 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
     [
       "Transparency",
       muse
-        ? "Check which HEROIC recordings took part in the replay. The metrics report covers separate studies. Download a local receipt from Security to inspect the signature."
+        ? `Check which ${source.study} recordings took part in the replay. The metrics report covers separate studies. Download a local receipt from Security to inspect the signature.`
         : "Compare genuine and other-person results, enrollment failures and the cost of signature checks. Use make demo to inspect the recorded cross-day measurements.",
       "evidence",
     ],
@@ -103,7 +115,12 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
 export function JudgeMode({ step, setStep }: { step: number; setStep: (value: number) => void }) {
   const { account, request, mode, vault, go } = useApp();
   const replay = mode === "replay";
-  const captions = guide(replay, replay && !!vault?.testnet, !!vault?.muse);
+  const captions = guide(
+    replay,
+    replay && !!vault?.testnet,
+    !!vault?.muse,
+    museSource(vault?.museProfile),
+  );
   const [title, text, target] = captions[step - 1];
   const links: Record<number, [string, View]> = {
     2: ["Open setup", "onboarding"],

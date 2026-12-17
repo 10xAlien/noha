@@ -3,17 +3,20 @@ import { useState } from "react";
 import {
   CrossDayPanel,
   firstReading,
+  ReadingPlan,
   ReadingRetry,
   RecordingFields,
   readingName,
   Signer,
   signingReading,
+  unlockReadings,
   unusedReadings,
 } from "@/components/CrossDay";
 import { AddPasskey } from "@/components/LocalPasskey";
 import { Button, Chip, HeartbeatPulse, Icon } from "@/components/ui";
 import { formatAmount } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
+import { fieldExamples, fieldRuns, museSource } from "@/lib/muse";
 import { receiptUrl, vaultApi } from "@/lib/vault";
 import v5 from "../../../../../ml/metrics/muse-v5.json";
 import { useAction } from "./hooks";
@@ -31,23 +34,62 @@ function verifiedVisits(person: number) {
     .map(([visit]) => visit);
 }
 
-function v5EnrollmentTip() {
-  const examples = v5.verified_pairs_every_run
-    .filter(([visit, person]) => visit === 4 && verifiedVisits(person).includes(5))
-    .slice(0, 3)
-    .map(([, person]) => `Participant ${person}`);
-  const intro = "Muse 2 v5 uses only Visit 2 for calibration and enrollment.";
-  if (!examples.length) return intro;
-  const choices = new Intl.ListFormat("en", { type: "disjunction" }).format(examples);
-  return `${intro} Try ${choices} to unlock and sign on both return dates.`;
-}
-
 function v5ReturnTip(person: number) {
   const visits = verifiedVisits(person).map((visit) => `Visit ${visit}`);
-  const result = visits.length
+  return visits.length
     ? `Participant ${person} passed both checks on ${new Intl.ListFormat("en").format(visits)} in all ${v5.protocol.runs} runs.`
     : `No return visit for Participant ${person} passed both checks in every run.`;
-  return `Use A to unlock and B to sign. ${result}`;
+}
+
+const bothVisits = [...new Set(v5.verified_pairs_every_run.map(([, person]) => person))].filter(
+  (person) => v5.protocol.evaluate.every((visit) => verifiedVisits(person).includes(visit)),
+);
+
+function fieldTip(person: number) {
+  return fieldExamples.includes(person)
+    ? `Participant ${person} unlocked with Field A and signed with Field B in all ${fieldRuns} runs.`
+    : `Participant ${person} did not complete both field checks in every run. You can still check the Lab 1 signal.`;
+}
+
+function MuseExamples({
+  vault,
+  person,
+  select,
+}: {
+  vault: VaultSnapshot;
+  person: number;
+  select: (id: number) => void;
+}) {
+  const field = vault.museProfile === "v6";
+  const verified = field ? fieldExamples : bothVisits;
+  const roster = vault.people?.length ? vault.people : [vault.defaultPerson];
+  const examples = roster.filter((id) => verified.includes(id));
+  return (
+    <div className="id-examples">
+      {examples.length > 0 && (
+        <>
+          <strong>
+            {field
+              ? "Unlocked and signed with field EEG"
+              : "Unlocked and signed on both return dates"}
+          </strong>
+          <div className="id-example-options">
+            {examples.map((id) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={person === id}
+                onClick={() => select(id)}
+              >
+                Participant {id}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <p role="status">{field ? fieldTip(person) : v5ReturnTip(person)}</p>
+    </div>
+  );
 }
 
 export function ReplayOnboarding() {
@@ -95,6 +137,9 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
   const [signer, pin] = useState(account?.credentialId);
   const [adding, showPasskey] = useState(false);
   const source = local ? "Local EEG" : `Participant ${person}`;
+  const study = museSource(vault.museProfile);
+  const fieldTrial = study.field && !fieldExamples.includes(person);
+  const first = muse ? study.first : "Day one";
   const other = muse && probe !== person;
   const warning = other && (
     <Notice error>
@@ -108,6 +153,12 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
   function move(next: number) {
     setError("");
     setStep(next);
+  }
+
+  function selectEnrollment(id: number) {
+    choose(id);
+    report(undefined);
+    setError("");
   }
 
   function resume(next: VaultSnapshot) {
@@ -214,11 +265,13 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         eyebrow="Authentication"
         title="Your mind is the key."
         body={
-          muse
-            ? "Replay public Muse 2 EEG from the HEROIC study. Enroll, unlock and sign on this device without a headset."
-            : local
-              ? "Use your two recorded visits to set up a vault and sign with EEG on this device."
-              : "Try Noha with real EEG recordings from two visits a month apart. You can start without a headset."
+          study.field
+            ? "Replay public Muse S EEG from UNIVERSE. Enroll with Lab 1 and use two readings from a later field recording to unlock and sign locally."
+            : muse
+              ? "Replay public Muse 2 EEG from the HEROIC study. Enroll, unlock and sign on this device without a headset."
+              : local
+                ? "Use your two recorded visits to set up a vault and sign with EEG on this device."
+                : "Try Noha with real EEG recordings from two visits a month apart. You can start without a headset."
         }
         stage={{
           label: "Noha",
@@ -246,29 +299,37 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         <div className="id-features">
           <Point
             icon="soundwave"
-            title={muse ? "Enroll on Visit 2" : "Enroll on day one"}
+            title={
+              study.field ? "Enroll with Lab 1" : muse ? "Enroll on Visit 2" : "Enroll on day one"
+            }
             detail={
-              muse
-                ? "Two recordings from the first home visit seal a signing key."
-                : "Two recordings seal a signing key on this device."
+              study.field
+                ? "Two non-overlapping halves of one lab recording seal the signing key."
+                : muse
+                  ? "Two recordings from the first home visit seal a signing key."
+                  : "Two recordings seal a signing key on this device."
             }
           />
           <Point
             icon="lock-keyhole-minimalistic-unlocked"
             title="Unlock on a later visit"
             detail={
-              muse
-                ? "Use recording A from a later visit to recover the key."
-                : "A return reading must recover the same key."
+              study.field
+                ? "Field A must recover the Lab 1 signing key."
+                : muse
+                  ? "Use recording A from a later visit to recover the key."
+                  : "A return reading must recover the same key."
             }
           />
           <Point
             icon="shield-keyhole"
             title="Approve with your mind"
             detail={
-              muse
-                ? "Sign a local payment with recording B and ML-DSA."
-                : "Another reading signs the exact payment with ML-DSA."
+              study.field
+                ? "Field B signs the reviewed instruction on this device."
+                : muse
+                  ? "Sign a local payment with recording B and ML-DSA."
+                  : "Another reading signs the exact payment with ML-DSA."
             }
           />
         </div>
@@ -281,28 +342,26 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         {...shared}
         title="Choose a signal source"
         body={
-          vault.museProfile === "v5"
-            ? v5EnrollmentTip()
-            : vault.museProfile === "v4.2"
-              ? "Muse 2 v4.2 uses Visit 2 for calibration and enrollment. Try participant 2, 5 or 11 to unlock and sign on both later dates."
-              : vault.museProfile === "v4.1"
-                ? "Try participant 2, 5 or 11 to unlock and sign on two later visits. Muse 2 v4.1 uses only Visit 2 for calibration and enrollment."
-                : muse
-                  ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
-                  : local
-                    ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
-                    : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
+          study.field
+            ? "Muse S v6 uses Lab 1 for enrollment. Choose a UNIVERSE participant to check both halves of their first recording."
+            : vault.museProfile === "v5"
+              ? "Muse 2 v5 uses only Visit 2 for calibration and enrollment. Choose any participant or try a measured example."
+              : vault.museProfile === "v4.2"
+                ? "Muse 2 v4.2 uses Visit 2 for calibration and enrollment. Try participant 2, 5 or 11 to unlock and sign on both later dates."
+                : vault.museProfile === "v4.1"
+                  ? "Try participant 2, 5 or 11 to unlock and sign on two later visits. Muse 2 v4.1 uses only Visit 2 for calibration and enrollment."
+                  : muse
+                    ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
+                    : local
+                      ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
+                      : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
         }
         stage={{
           label: "Recording layout",
           meta: "4 channels",
           visual: <HeadMap />,
           caption: source,
-          note: muse
-            ? "HEROIC · Muse 2"
-            : local
-              ? "Configured local files"
-              : "OpenNeuro · ds004148",
+          note: muse ? study.label : local ? "Configured local files" : "OpenNeuro · ds004148",
         }}
         footer={
           <>
@@ -319,42 +378,50 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             label="Enrollment recording"
             person={person}
             minute={minute}
-            choose={(id) => {
-              choose(id);
-              setError("");
-            }}
+            choose={selectEnrollment}
           />
+          {(vault.museProfile === "v5" || study.field) && (
+            <MuseExamples vault={vault} person={person} select={selectEnrollment} />
+          )}
         </fieldset>
         <div className="id-features">
           <Point
             icon={muse ? "soundwave" : "eye"}
-            title={muse ? "Visit 2 · Recordings A and B" : "Two first-day readings"}
+            title={muse ? `${first} · Recordings A and B` : "Two first-day readings"}
             detail={
-              muse
-                ? "A and B use separate sets of four-second EEG intervals."
-                : local
-                  ? "Each pairs open and closed rest from your FCz-referenced cap. Noha checks both recordings."
-                  : "Each pairs 120 s eyes open with 120 s eyes closed. Eight minutes total."
+              study.field
+                ? "A uses the earlier half of the clean intervals. B uses the later half. They share no samples."
+                : muse
+                  ? "A and B use separate sets of four-second EEG intervals."
+                  : local
+                    ? "Each pairs open and closed rest from your FCz-referenced cap. Noha checks both recordings."
+                    : "Each pairs 120 s eyes open with 120 s eyes closed. Eight minutes total."
             }
           />
-          <Point
-            icon="database"
-            title={
-              muse ? "Public home recordings" : local ? "Local recordings" : "Public lab recordings"
-            }
-            detail={
-              muse
-                ? "The engine checks all four channels locally. Raw EEG stays on this device."
-                : local
-                  ? "No raw samples enter the browser."
-                  : "First download ≈ 60 MB. Noha verifies the files before use."
-            }
-          />
+          {vault.museProfile !== "v5" && !study.field && (
+            <Point
+              icon="database"
+              title={
+                muse
+                  ? "Public home recordings"
+                  : local
+                    ? "Local recordings"
+                    : "Public lab recordings"
+              }
+              detail={
+                muse
+                  ? "The engine checks all four channels locally. Raw EEG stays on this device."
+                  : local
+                    ? "No raw samples enter the browser."
+                    : "First download ≈ 60 MB. Noha verifies the files before use."
+              }
+            />
+          )}
         </div>
         {busy && (
           <p className="day-progress" role="status">
             {muse
-              ? "Checking both Visit 2 recordings…"
+              ? `Checking both ${first} readings…`
               : "Reading day one and checking all four channels…"}
           </p>
         )}
@@ -377,7 +444,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           meta: source,
           visual: <HeadMap check={check} />,
           caption: good ? "Both readings passed" : "Too few clean intervals",
-          note: muse ? "Visit 2 · usable intervals" : "Day one · usable intervals",
+          note: `${first} · usable intervals`,
         }}
         footer={
           <>
@@ -401,7 +468,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         title="Enroll your vault"
         body={
           muse
-            ? "Noha uses Visit 2 recordings A and B and a device key to seal the signer. EEG from later visits stays separate."
+            ? `Noha uses ${first} readings A and B and a device key to seal the signer. EEG from later visits stays separate.`
             : "Noha learns from both first-day readings and seals a new key with your EEG and a device key. The return visit stays separate."
         }
         stage={{
@@ -409,28 +476,51 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           meta: source,
           visual: <Visual paused={!!error} />,
           caption: busy ? "Learning your signal" : error ? "Enrollment stopped" : "Ready to enroll",
-          note: muse ? "Visit 2 · ML-DSA-44" : "Day one · ML-DSA-44",
+          note: `${first} · ML-DSA-44`,
         }}
         footer={
           <>
             {back}
+            {fieldTrial && (
+              <Button disabled={busy} onClick={() => move(1)}>
+                Change participant
+              </Button>
+            )}
             <Button variant="primary" disabled={busy} onClick={enroll}>
               {busy ? "Enrolling…" : "Enroll vault"}
             </Button>
           </>
         }
       >
+        {fieldTrial && (
+          <Notice>
+            Lab 1 passed the signal check. Participant {person} did not complete both field checks
+            in every run. Replacing this vault requires a successful unlock.
+          </Notice>
+        )}
         <div className="id-lines">
           <ProgressLine
             done
             title={muse ? "Recording A" : "First reading"}
-            detail={muse ? "Visit 2 · First set" : "Eyes open and closed"}
+            detail={
+              study.field
+                ? "Lab 1 · Earlier half"
+                : muse
+                  ? "Visit 2 · First set"
+                  : "Eyes open and closed"
+            }
             value={`${check.first}/${check.total} clean`}
           />
           <ProgressLine
             done
             title={muse ? "Recording B" : "Second reading"}
-            detail={muse ? "Visit 2 · Separate intervals" : "Separate first-day recording"}
+            detail={
+              study.field
+                ? "Lab 1 · Later half"
+                : muse
+                  ? "Visit 2 · Separate intervals"
+                  : "Separate first-day recording"
+            }
             value={`${check.second}/${check.total} clean`}
           />
           <ProgressLine title="Seal the signer" detail="Keep the raw recording on this device" />
@@ -444,9 +534,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           />
         </div>
         {busy && (
-          <p role="status">
-            Encoding {muse ? "Visit 2" : "day one"} and creating an encrypted backup…
-          </p>
+          <p role="status">Encoding {muse ? first : "day one"} and creating an encrypted backup…</p>
         )}
       </Flow>
     );
@@ -516,12 +604,14 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         body={
           expired
             ? "The signing window closed. Verify a return reading to continue."
-            : muse
-              ? "Choose recording A from a later visit. The engine checks it against the Visit 2 signer and opens a 90-second signing window on success."
-              : "The engine checks a fresh challenge against the day-one signer. A successful check opens a 90-second signing window."
+            : study.field
+              ? "Field A comes from a later date. A successful check against the Lab 1 signer opens a 90-second window to sign with Field B."
+              : muse
+                ? "Choose recording A from a later visit. The engine checks it against the Visit 2 signer and opens a 90-second signing window on success."
+                : "The engine checks a fresh challenge against the day-one signer. A successful check opens a 90-second signing window."
         }
         stage={{
-          label: local || muse ? "Return visit" : "A month later",
+          label: study.field ? "Field recording" : local || muse ? "Return visit" : "A month later",
           meta: source,
           visual: <AccountCard account={account} />,
           caption: busy ? "Verifying the return reading" : "Vault locked",
@@ -548,7 +638,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             <Button
               variant="primary"
               icon="lock-keyhole-minimalistic-unlocked"
-              disabled={busy || !vault.minutes.includes(minute)}
+              disabled={busy || !unlockReadings(vault).includes(minute)}
               onClick={() => open("unlock")}
             >
               {busy ? "Checking…" : "Unlock vault"}
@@ -575,19 +665,24 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
               setError("");
             }}
           />
+          {!other && <ReadingPlan vault={vault} minute={minute} />}
         </fieldset>
         <Notice>
           {other
             ? `This recording belongs to a different person. Noha will check it against Participant ${person}’s vault.`
-            : muse
-              ? vault.museProfile === "v5"
-                ? v5ReturnTip(person)
-                : vault.museProfile === "v4.2"
-                  ? "Use A to unlock and B to sign. In testing, participants 2, 5 and 11 passed both visits, 3, 6 and 7 passed Visit 4, and 4 and 12 passed Visit 5."
-                  : "Recordings A and B use separate intervals. Keep the other recording for approval."
-              : local
-                ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
-                : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}
+            : study.field
+              ? error.includes("did not unlock")
+                ? "Field A did not recover this signer. Field B is reserved for signing. Review the enrolled participant in Security."
+                : "The field recording is split in time. Its two readings share no EEG samples."
+              : muse
+                ? vault.museProfile === "v5"
+                  ? v5ReturnTip(person)
+                  : vault.museProfile === "v4.2"
+                    ? "Use A to unlock and B to sign. In testing, participants 2, 5 and 11 passed both visits, 3, 6 and 7 passed Visit 4, and 4 and 12 passed Visit 5."
+                    : "Recordings A and B use separate intervals. Keep the other recording for approval."
+                : local
+                  ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
+                  : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}
         </Notice>
         {!returning && (
           <div>
@@ -634,7 +729,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           <div className="id-lines">
             <ProgressLine
               done
-              title={muse ? "Visit 2 signer" : "Day-one signer"}
+              title={muse ? `${first} signer` : "Day-one signer"}
               detail={shorten(signer)}
             />
             <ProgressLine

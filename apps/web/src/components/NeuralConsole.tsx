@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { formatAmount } from "@/lib/amount";
 import { channels, shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
+import { museSource } from "@/lib/muse";
 import { Button, Chip, GlassPanel, Heading, HeartbeatPulse, Icon, useClock } from "./ui";
 
 type Channel = (typeof channels)[number];
@@ -122,13 +123,14 @@ function Signal() {
     quality = latest["eeg.quality"];
   const replay = mode === "replay";
   const preview = replay && !vault?.muse && !vault?.local && (!vault || vault.signal === "preview");
+  const source = museSource(vault?.museProfile);
   const recording = vault?.muse
-    ? "HEROIC · Muse 2" +
+    ? source.label +
       (vault.signal === "enrollment"
-        ? " · Visit 2"
+        ? ` · ${source.first}`
         : vault.signal === "return"
-          ? " · Return visit"
-          : ` · Visit 2 preview · Participant ${vault.owner ?? vault.defaultPerson}`)
+          ? ` · ${source.later}`
+          : ` · ${source.first} preview · Participant ${vault.owner ?? vault.defaultPerson}`)
     : preview
       ? "PhysioNet · T9/T10 proxies"
       : !vault || vault.signal === "preview"
@@ -314,10 +316,11 @@ function ConfidenceRing() {
 function Liveness() {
   const { latest, present, mode, unlock, toast, vault, go } = useApp();
   if (mode === "replay" && vault?.muse) {
+    const source = museSource(vault.museProfile);
     return (
       <GlassPanel className="liveness">
         <Heading
-          eyebrow={`HEROIC · Muse 2 ${vault.museProfile ?? ""}`.trim()}
+          eyebrow={`${source.label} ${vault.museProfile ?? ""}`.trim()}
           title={
             present
               ? "Return visit verified"
@@ -327,11 +330,17 @@ function Liveness() {
           }
         />
         <p className="sub">
-          {present
-            ? "Use a separate return recording to sign your payment."
-            : vault.account
-              ? "Unlock the Visit 2 signer with a later recording."
-              : "Enroll with two sets of EEG intervals from Visit 2."}
+          {source.field
+            ? present
+              ? "Use Field B to sign a local payment."
+              : vault.account
+                ? "Unlock the Lab 1 signer with Field A from a later date."
+                : "Enroll with two separate halves of the Lab 1 recording."
+            : present
+              ? "Use a separate return recording to sign your payment."
+              : vault.account
+                ? "Unlock the Visit 2 signer with a later recording."
+                : "Enroll with two sets of EEG intervals from Visit 2."}
         </p>
         <Chip tone={present ? "present" : "neutral"} icon="repeat">
           {vault.account

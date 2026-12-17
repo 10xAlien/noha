@@ -1,4 +1,5 @@
 import type { EngineEvent } from "@noha/protocol";
+import v6 from "../../../../../ml/metrics/muse-v6.json";
 import { SignatureMatrix, StatBlock } from "./charts";
 import { CodeBlock, FAQItem } from "./controls";
 import { Features, LinkButton, Notes, Receipt, Rows, SectionHeader } from "./kit";
@@ -662,10 +663,33 @@ export function Research() {
             <code>make eval-muse-v5</code>
           </article>
           <article className="site-panel site-stack">
+            <small>UNIVERSE · Muse S v6</small>
+            <h3>From lab to field</h3>
+            <p>
+              One lab visit set up each vault. A later field recording supplied separate unlock and
+              signing intervals. The local replay uses this fixed calibration group.
+            </p>
+            <Rows
+              items={[
+                ["Enrolled", `${v6.field.enrolled}/${v6.field.people}`],
+                [
+                  "Completed both steps",
+                  `${v6.field.verified_pairs_every_run.length}/${v6.field.people}`,
+                ],
+                [
+                  "Held out of v6 development",
+                  `${v6.field.held_out_verified}/${v6.field.held_out}`,
+                ],
+                ["Wrong signatures per run", "0/882"],
+              ]}
+            />
+            <code>make muse-v6-local</code>
+          </article>
+          <article className="site-panel site-stack">
             <small>Independent Muse 2 recordings · Ahn and Lee</small>
             <h3>Unfamiliar signals</h3>
             <p>
-              A shorter clip test exposed five wrong-person signatures on v3. The new models
+              A shorter clip test exposed five wrong-person signatures on v3. The v3.1 controls
               rejected every tested clip from another wearer. Nine people informed development. The
               other 18 supplied 66 comparison recordings.
             </p>

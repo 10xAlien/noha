@@ -78,6 +78,32 @@
 .day-fields select:disabled {
   opacity: 0.6;
 }
+.day-pair {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--color-text-secondary);
+  border: var(--glass-line);
+  background: var(--color-glass-sheen);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+.day-pair > div {
+  display: grid;
+  gap: var(--space-1);
+}
+.day-pair > div:last-child {
+  text-align: right;
+}
+.day-pair small {
+  font: var(--text-label-s);
+}
+.day-pair strong {
+  font: var(--text-mono-m);
+  color: var(--color-text-primary);
+}
 .day-fields .flex-line {
   gap: var(--space-2);
 }

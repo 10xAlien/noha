@@ -136,13 +136,15 @@ export function Stellar() {
         <Icon name="global" size="lg" />
         <h2>{vault?.testnet ? "Enroll your signer" : "Stellar testnet is off"}</h2>
         <p>
-          {vault?.testnet
-            ? "Set up your EEG vault before creating a testnet account."
-            : vault?.muse
-              ? "Start with NOHA_MUSE=1 NOHA_TESTNET=1 make demo to review a public Muse 2 payment."
-              : mode === "mock"
-                ? "Run make demo to use the testnet wallet."
-                : "Start the engine with NOHA_TESTNET=1 make demo to enable testnet review."}
+          {vault?.museProfile === "v6"
+            ? "The UNIVERSE replay verifies signatures on this device. Open your local wallet to sign a simulated payment."
+            : vault?.testnet
+              ? "Set up your EEG vault before creating a testnet account."
+              : vault?.muse
+                ? "Start with NOHA_MUSE=1 NOHA_TESTNET=1 make demo to review a public Muse 2 payment."
+                : mode === "mock"
+                  ? "Run make demo to use the testnet wallet."
+                  : "Start the engine with NOHA_TESTNET=1 make demo to enable testnet review."}
         </p>
         <Button variant="primary" onClick={() => go(vault?.testnet ? "onboarding" : "console")}>
           {vault?.testnet ? "Get started" : "Neural Console"}

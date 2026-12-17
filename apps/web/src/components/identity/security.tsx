@@ -7,6 +7,7 @@ import { MissingAccount, ReceiptLink } from "@/components/wallet/shared";
 import { stroops } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
+import { museSource } from "@/lib/muse";
 import { useAction, useChallenge } from "./hooks";
 import { date, SaveKit } from "./kit";
 import { Detail, Notice, Path, Point, Visual } from "./layout";
@@ -159,6 +160,7 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
     if (action === "unlock-passkey" && present) setAction("passkey");
   }, [action, present]);
   const proof = vault.lastProof;
+  const source = museSource(vault.museProfile);
   return (
     <div className="id-security">
       <GlassPanel data-focus="credential">
@@ -170,7 +172,7 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
             detail={
               vault.local
                 ? "Local recording pair"
-                : `${vault.muse ? "HEROIC · Muse 2" : "OpenNeuro"} · Participant ${vault.owner}`
+                : `${vault.muse ? source.label : "OpenNeuro"} · Participant ${vault.owner}`
             }
           >
             <Icon name={present ? "check-circle" : "lock-keyhole-minimalistic"} size="sm" />
@@ -180,8 +182,14 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
             Enrolled
           </Point>
           {vault.muse ? (
-            <Point icon="repeat" title="Recording" detail="Public EEG · First home visit">
-              Visit 2
+            <Point
+              icon="repeat"
+              title="Recording"
+              detail={
+                source.field ? "Public EEG · First lab visit" : "Public EEG · First home visit"
+              }
+            >
+              {source.first}
             </Point>
           ) : (
             <Point icon="shield-keyhole" title="Passkey" detail="Second factor above 100 XLM">

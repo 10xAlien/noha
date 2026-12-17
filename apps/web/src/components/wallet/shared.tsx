@@ -66,9 +66,11 @@ export function MissingAccount() {
             </Button>
           }
         >
-          {vault.muse
-            ? "Enroll with Muse 2 EEG from Visit 2, then use separate recordings from a later visit to unlock and sign locally."
-            : "Enroll from the first visit, then use a later recording to unlock your vault and sign a local payment."}
+          {vault.museProfile === "v6"
+            ? "Enroll with a Muse S recording from Lab 1. On a later date, use Field A to unlock and Field B to sign locally."
+            : vault.muse
+              ? "Enroll with Muse 2 EEG from Visit 2, then use separate recordings from a later visit to unlock and sign locally."
+              : "Enroll from the first visit, then use a later recording to unlock your vault and sign a local payment."}
         </EmptyState>
       </GlassPanel>
     );

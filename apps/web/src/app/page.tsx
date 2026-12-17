@@ -24,6 +24,7 @@ import { ActivityHistory, Agents, Wallet } from "@/components/wallet";
 import { Send } from "@/components/wallet/Send";
 import { AppContext, nav, type Payment, type View } from "@/lib/app";
 import { mock, useEngine } from "@/lib/engine";
+import { museSource } from "@/lib/muse";
 import { type VaultSnapshot, vaultApi } from "@/lib/vault";
 import "@/styles/console.css";
 
@@ -60,8 +61,6 @@ const replaySubtitles: Partial<Record<View, string>> = {
 };
 const museSubtitles: Partial<Record<View, string>> = {
   ...replaySubtitles,
-  security: "Your Muse 2 EEG vault and encrypted local backup.",
-  send: "Sign a local XLM instruction with a separate Muse 2 recording.",
   attacks: "Run local checks or inspect archived evidence.",
 };
 const tabs = ["Console", "Auth", "Wallet", "Security"];
@@ -207,10 +206,13 @@ export default function Home() {
     setTour(1);
   };
   const routes: View[] = vault?.testnet ? [...main, "testnet"] : main;
+  const study = museSource(vault?.museProfile);
   const subtitles: Partial<Record<View, string>> = vault?.muse
     ? {
         ...museSubtitles,
-        console: `HEROIC · Muse 2 ${vault.museProfile ?? "replay"} · ${vault.testnet ? "Local signing and Stellar testnet" : "Local signatures only"}`,
+        console: `${study.label} ${vault.museProfile ?? "replay"} · ${vault.testnet ? "Local signing and Stellar testnet" : "Local signatures only"}`,
+        security: `Your ${study.headset} EEG vault and encrypted local backup.`,
+        send: `Sign a local XLM instruction with a separate ${study.headset} recording.`,
       }
     : replaySubtitles;
   const links = routes.map((key, i) => (

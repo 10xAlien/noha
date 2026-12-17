@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode } f
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { channels, useApp } from "@/lib/app";
 import { animateContours, contour, sampleContour } from "@/lib/contours";
+import { museSource } from "@/lib/muse";
 
 type Tone = "present" | "challenge" | "locked" | "info" | "neutral";
 export function Icon({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
@@ -92,7 +93,7 @@ export function ModeChip({ testnet = false }: { testnet?: boolean }) {
       {show && (
         <span className="mode-info">
           {vault?.muse
-            ? `HEROIC · Public Muse 2 recordings · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
+            ? `${museSource(vault.museProfile).label} · Public recordings · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
             : vault && (testnet || vault.signal !== "preview")
               ? `${vault.local ? "Your local recordings" : "OpenNeuro ds004148"} · AF7 / AF8 / TP9 / TP10 · ${testnet ? "Stellar testnet signatures" : "Local signatures"}`
               : latest["system.mode"]?.labels.join(" · ") || "Waiting for the engine"}
