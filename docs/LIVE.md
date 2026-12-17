@@ -1,6 +1,18 @@
-# Experimental local EEG input
+# Local headset proof
 
-This adapter has passed synthetic loopback tests only. It has no recording, signing or outbound sample API. Do not use these experimental signals to protect funds. An LSL outlet can forge timestamps, samples and metadata. A successful capture establishes neither identity nor liveness.
+Noha reads one explicitly selected LSL stream and verifies a one-time local ML-DSA-44 proof. Raw EEG stays in the engine process. The browser can request one fixed local review. The headset path has no network payment operation.
+
+An LSL publisher can forge timestamps, samples and metadata. The [wake estimates](../ml/AWAKE.md) use labeled public recordings. The acquisition and signing flow has synthetic device tests. Physical Muse S Athena behavior remains unmeasured. Keep this experiment isolated from funds.
+
+## Awake to sign
+
+1. With consent, connect a local outlet. Wait for good contact at AF7, AF8, TP9 and TP10. Start enrollment and rest with eyes open for 60 seconds. Noha builds a session-only reference, a device factor and a sealed credential from this reading.
+2. Every two seconds, the monitor checks two distinct 30-second windows of frontal EEG. Both must indicate wakefulness. A drowsy, asleep or uncertain estimate blocks enrollment completion and cancels a pending approval. Signal quality and identity still require all four channels.
+3. Review the local intent. The monitor collects 20 new seconds of EEG, comparing the latest 12 seconds at seconds 16, 18 and 20 and the full 20 seconds at the final check. These correlated comparisons form a single identity decision. The live encoder uses the local same-session protocol. Public cross-day replay uses separate encoders.
+4. Follow three consecutive 1.5-second cues. Blink once or twice as shown. The response must match the random pattern and the current request within six seconds. Deliberate blink samples stay out of the identity and wake windows. Three failed challenges trigger a 30-second cooldown.
+5. Confirm within 60 seconds. Confirmation consumes the candidate once, recovers the signing key inside the vault and verifies the signature against the enrolled public-key commitment. Cancellation, expiry or a wrong digest clears the pending candidate. Continued identity and wake checks can shorten this interval.
+
+Stop clears the in-memory session. The monitor checks signal quality every half second and revokes the session on lost contact during enrollment or approval, stream failure, repeated sample blocks or 1.25 seconds without a fresh block. A locked session needs a new connection. The repeated-block guard catches literal copies within a session. A changed replay can evade it.
 
 ## Verify without a headset
 
@@ -8,11 +20,11 @@ From the repository root, install the optional dependency group and run the test
 
 ```sh
 uv sync --frozen --group replay --group live
-.venv/bin/pytest -q services/neuro/tests/test_live.py
+.venv/bin/pytest -q services/neuro/tests/{test_live,test_live_api,test_awake}.py
 PYTHONPATH=services/neuro .venv/bin/python services/neuro/tests/test_live.py
 ```
 
-Pytest uses only a fake inlet. The last command explicitly opens a synthetic outlet on the local machine. A random session and source name isolate the fixture. Its inlet guard checks the exact source and outlet UID before connecting. The test exercises three continuous 1.5-second reads of simulated 256 Hz waves. It requires local socket access and saves no samples.
+Pytest uses fake inlets and optional local public datasets. The last command explicitly opens a synthetic outlet on the local machine. A random session and source name isolate the fixture. Its inlet guard checks the exact source and outlet UID before connecting. The test exercises three continuous 1.5-second reads of simulated 256 Hz waves. It requires local socket access and saves no samples.
 
 ## Before any live session
 
@@ -42,8 +54,16 @@ with open_stream(selected_name) as stream:
 
 The [MNE-LSL inlet](https://mne.tools/mne-lsl/stable/generated/api/mne_lsl.lsl.StreamInlet.html) provides raw chunks with their timestamps. The adapter copies selected channels and applies [polyphase resampling](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.resample_poly.html) independently to each completed block. Check edge artifacts and contact thresholds with consented hardware before drawing any performance conclusions.
 
-## Local proof
+## Separate terminal identity experiment
 
 Run `make auth-live` in a terminal. This installs the pinned optional dependencies if needed. Consent and the exact outlet name are required before discovery. Rest with eyes open for a 60-second enrollment. Press Enter for a separate 20-second verification, then follow three consecutive 1.5-second blink prompts. The acquisition process rejects gaps and delayed input. A successful trial verifies a one-time local ML-DSA proof against the enrollment commitment and terminates. It never sends this proof or any readings to Stellar. The device factor, template, and signing credential exist only for this process. There is no saved identity to recover or delete afterward.
 
-The detector has no headset validation. A live capture can fail even on the correct wearer. No test of the public dataset establishes who is on the other side of an LSL outlet.
+The terminal trial checks identity and blink response. Use the browser flow for the additional wake gate and explicit final confirmation.
+
+## Browser session
+
+From the repository root run `make live` or choose a free pair of ports with `NOHA_INSTANCE=7 make live`. The latter opens [the headset console](http://localhost:3007/live). The service binds to IPv4 loopback and starts with discovery off. Enter the exact outlet name, read the consent notice and select **Connect headset**. Follow the contact indicators and the enrollment, verification and blink prompts. Choose **Sign 1.00 local XLM** to confirm the fixed Ada instruction once. No testnet account is connected in this mode.
+
+The [loopback service](../services/neuro/noha/live_api.py) requires a local origin and a random tab identifier. A second tab cannot access the active session. The page stops on visibility loss or navigation. The service expires an abandoned session after five seconds without a poll. Explicit stop clears the session. Run in a trusted browser on a trusted device. Origin checks and a tab identifier do not authenticate local processes.
+
+The journal at `.cache/live/transactions.md` records request time, fixed local amount, outcome and digest. The API accepts neither a caller-selected digest nor arbitrary recipient details. The server checks the enrolled commitment and ML-DSA signature over the reviewed instruction plus a fresh nonce. The browser receives the public digest after verification.

@@ -27,8 +27,8 @@ def main() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     mode = sys.argv[1]
-    if mode not in ("mock", "replay"):
-        raise SystemExit("Choose mock or replay")
+    if mode not in ("mock", "replay", "headset"):
+        raise SystemExit("Choose mock, replay or headset")
     os.environ["PORT"] = str(WEB_PORT)
     for port in [WEB_PORT, ENGINE_PORT]:
         with socket.socket() as probe:
@@ -67,6 +67,8 @@ def main() -> None:
                 time.sleep(0.3)
         # WebAuthn uses a domain for its relying party. Both services still bind to IPv4 loopback.
         location = ORIGIN if mode == "replay" else WEB
+        if mode == "headset":
+            location = ORIGIN + "/live"
         print(f"Noha · {mode.upper()} · {location} · Ctrl-C to stop", flush=True)
         if os.environ.get("NOHA_OPEN", "1") == "1" and not os.environ.get("CI"):
             webbrowser.open(location)
