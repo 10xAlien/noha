@@ -14,6 +14,8 @@ _CONTEXT = b"noha:auth:v1"
 class Proof(TypedDict):
     wallet: str
     payer: str
+    recipient: str
+    amount: str
     rule: int
     nonce: str
     expires: int
@@ -31,7 +33,13 @@ def verify(proof: Proof) -> None:
     else:
         raise ValueError("Unexpected authorization step")
     digest = testnet_digest(
-        proof["wallet"], proof["payer"], rule, int(proof["nonce"]), proof["expires"]
+        proof["wallet"],
+        proof["payer"],
+        rule,
+        int(proof["nonce"]),
+        proof["expires"],
+        recipient=proof["recipient"],
+        amount=proof["amount"],
     )
     if proof["rule"] != rule or proof["digest"] != digest.hex():
         raise ValueError("Unexpected authorization digest")

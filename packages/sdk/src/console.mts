@@ -1,6 +1,7 @@
 /** Private IPC with the replay engine. The disposable payer lives only in this process. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
+import { checkedTransfer } from "./transfer.ts";
 
 export class ConsoleSession {
   private readonly lines = createInterface({ input: process.stdin })[Symbol.asyncIterator]();
@@ -19,7 +20,12 @@ export class ConsoleSession {
 
   async start(payer: string) {
     this.send({ kind: "payer", payer });
-    return this.receive(64);
+    const line = await this.lines.next();
+    if (line.done || line.value.length > 256) throw Error("Missing account review");
+    const setup = JSON.parse(line.value);
+    if (typeof setup?.commitment !== "string" || !/^[a-f0-9]{64}$/.test(setup.commitment))
+      throw Error("Invalid commitment");
+    return { commitment: Buffer.from(setup.commitment, "hex"), transfer: checkedTransfer(setup) };
   }
 
   async review(wallet: string) {

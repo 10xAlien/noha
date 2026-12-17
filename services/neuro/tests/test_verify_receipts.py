@@ -15,6 +15,8 @@ def payment() -> Proof:
     return {
         "wallet": "CAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC526",
         "payer": "GABAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEJXA",
+        "recipient": "GABAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEJXA",
+        "amount": "1.00",
         "step": "payment",
         "nonce": "-1234567890123456789",
         "expires": 6287351,
@@ -49,6 +51,8 @@ def test_only_expected_invalid_signature_is_accepted(payment: Proof) -> None:
 
 
 def test_mislabeled_authorization_rejected(payment: Proof) -> None:
+    with pytest.raises(ValueError):
+        verify({**payment, "amount": "0.99"})
     with pytest.raises(ValueError):
         verify({**payment, "nonce": "1"})
     with pytest.raises(ValueError):

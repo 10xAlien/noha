@@ -19,6 +19,7 @@ import {
 import { ConsoleSession } from "./console.mts";
 import { authorizeTestnet, type NeuralSigner } from "./index.ts";
 import { testnetJournal } from "./journal.mjs";
+import { toStroops } from "./transfer.ts";
 
 const network = Networks.TESTNET;
 const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 30000 });
@@ -134,7 +135,9 @@ async function main() {
       ? "REPLAYED PhysioNet EEGMMIDB, separate enrollment and verification runs, simulated blink responses, disposable vault"
       : "Disposable vault with synthetic embeddings, no EEG";
   if (!pipe) console.log(simulation);
-  const initialBalance = eeg ? unit : 2n * unit;
+  const recipient = bound?.transfer.recipient ?? sender;
+  const payment = bound ? toStroops(bound.transfer) : unit;
+  const initialBalance = eeg ? payment : 2n * unit;
   const manifest = JSON.parse(readFileSync("deployments/testnet.json", "utf8"));
   const { presence, spending, verifier, account } = manifest.contracts;
   const info = await server.getNetwork();
@@ -151,6 +154,10 @@ async function main() {
         Buffer.from(executable.value.value).toString("hex") === record.wasmHash,
       "Unexpected shared Wasm",
     );
+  }
+  if (recipient !== sender) {
+    stage = "recipient lookup";
+    await server.getAccount(recipient);
   }
   stage = "Friendbot";
   const funding = await journal.friendbot(
@@ -181,7 +188,7 @@ async function main() {
     return Buffer.from(line.value, "hex");
   }
   try {
-    const commitment = bound ?? (await read(32));
+    const commitment = bound?.commitment ?? (await read(32));
     const fields: Record<string, xdr.ScVal> = {
       commitment: xdr.ScVal.scvBytes(commitment),
       limit: amount(5n * unit),
@@ -242,7 +249,7 @@ async function main() {
           : {
               contract: token,
               function: "transfer",
-              args: [address(wallet), address(sender), amount(unit)],
+              args: [address(wallet), address(recipient), amount(payment)],
             };
       const { invocation, sim } = await simulate(invoke(call), "record");
       const [entry] = invocation.auth;
@@ -309,8 +316,8 @@ async function main() {
     await authorized(0, "heartbeat");
     await authorized(1, "payment");
     ensure(
-      (await balance()) === initialBalance - unit,
-      "Payment did not debit exactly one test XLM",
+      (await balance()) === initialBalance - payment,
+      "Payment did not debit the reviewed amount",
     );
     if (!eeg) {
       await authorized(1, "invalidSignature", true);
@@ -328,6 +335,7 @@ async function main() {
       wallet,
       payer: sender,
       token,
+      transfer: bound?.transfer,
       commitment: commitment.toString("hex"),
       simulation,
       receipts,

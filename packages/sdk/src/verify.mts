@@ -14,6 +14,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { authDigest, authPayload } from "./index.ts";
+import { checkedTransfer, toStroops } from "./transfer.ts";
 
 type Receipt = {
   hash: string;
@@ -29,6 +30,7 @@ type Report = {
   payer: string;
   token: string;
   commitment: string;
+  transfer: ReturnType<typeof checkedTransfer>;
   receipts: Record<string, Receipt>;
 };
 
@@ -82,7 +84,8 @@ const deployment = JSON.parse(manifest.toString("utf8"));
 const { account, verifier, spending, presence } = deployment.contracts;
 const token = Asset.native().contractId(Networks.TESTNET);
 const address = (id: string) => Address.fromString(id).toScVal();
-const amount = (xlm: bigint) => nativeToScVal(xlm * 10_000_000n, { type: "i128" });
+const stroops = (value: bigint) => nativeToScVal(value, { type: "i128" });
+const amount = (xlm: bigint) => stroops(xlm * 10_000_000n);
 const hex = (value: Uint8Array) => Buffer.from(value).toString("hex");
 
 function check(value: unknown, reason: string): asserts value {
@@ -182,6 +185,7 @@ function verifyAuthorization(
   return {
     wallet: report.wallet,
     payer: report.payer,
+    ...report.transfer,
     step,
     rule,
     nonce: nonce.toString(),
@@ -224,6 +228,7 @@ function verifyOperation(
 
   const wallet = address(report.wallet);
   const payer = address(report.payer);
+  const debit = stroops(toStroops(report.transfer));
   const heartbeat = step === "heartbeat" || step === "renewal";
   const expected = new xdr.InvokeContractArgs({
     contractAddress: Address.fromString(heartbeat ? presence.contractId : token).toScAddress(),
@@ -231,8 +236,8 @@ function verifyOperation(
     args: heartbeat
       ? [wallet, xdr.ScVal.scvU32(1)]
       : step === "fund"
-        ? [payer, wallet, amount(funding)]
-        : [wallet, payer, amount(1n)],
+        ? [payer, wallet, supplied ? debit : amount(funding)]
+        : [wallet, address(report.transfer.recipient), debit],
   });
   check(
     op.func.type === "hostFunctionTypeInvokeContract" &&
@@ -275,6 +280,12 @@ const envelopes: Record<string, string> = {};
 const proofs = [];
 for (const { file, steps, funding, raw } of snapshots) {
   const report = JSON.parse(raw.toString("utf8")) as Report;
+  // The original signed archives use a fixed return to the transaction source.
+  report.transfer = checkedTransfer(
+    supplied && report.transfer !== undefined
+      ? report.transfer
+      : { recipient: report.payer, amount: "1.00" },
+  );
   check(
     report.network === "testnet" &&
       report.token === token &&
