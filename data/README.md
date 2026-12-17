@@ -52,3 +52,8 @@ The [cross-day study](../ml/CROSSDAY.md) adds eyes-closed rest, using the same c
 | Session 3, minutes 4 and 5 | 45–60 | Return after discarding enrollment embeddings | [final readings](visits_return.sha256) |
 
 A suffix such as `.m2` is a cache label. The loader requests bytes 7,320,000 through 14,639,999 of the original object, checks the exact Content-Range and digest and resamples only those bytes. The pins are local integrity checks, independent of the recording labels. Every signal segment has a distinct digest. Downloads go to the ignored research cache. No recordings, individualized scores or enrollment material belong in version control.
+### Four separate visits
+
+[OpenNeuro ds007176 v1.0.2](https://doi.org/10.18112/openneuro.ds007176.v1.0.2) provides the [initial external cohort](../ml/LONGTERM.md) and [13 reserved participants](../ml/HOLDOUT.md). Separate manifests pin headers, source byte ranges and compact four-position signals. The two cohorts use 232 one-minute excerpts, about 3.34 GB of transfer and 223 MB of retained cache in addition to the original training data. These experiments use AF3, AF4, TP7 and TP8, referenced to FCz. Published visit labels determine enrollment order. A separate `.venv/bin/python -m data.chronology` audit checks available scan dates only. Most intervals lack complete dates.
+
+For the [sequential experiment](../docs/PROOF.md), `prepare_return` populates checksum-verified cache entries before the timing test. It never decodes the probe. The short reader checks the cached bytes again, crops the leading 20 seconds at the native 500 Hz and then resamples that prefix. No resampling filter can read the remainder of the minute.

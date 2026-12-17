@@ -159,9 +159,9 @@ def repeat(
     )
 
 
-def _minute(
-    prefix: str, minute: int, full: bool, closed: bool, *, extra: Path | None = None
-) -> NDArray[np.float64]:
+def _verified_source(
+    prefix: str, minute: int, closed: bool, extra: Path | None
+) -> tuple[bytes, bytes]:
     manifest = CLOSED_MANIFEST if closed else MANIFEST
     hashes = dict(line.split()[::-1] for line in manifest.read_text().splitlines())
     if extra:
@@ -198,8 +198,30 @@ def _minute(
             stage.replace(path)
         return contents
 
-    indices = positions(checked("channels.tsv"), full=full)
-    raw = np.frombuffer(checked("eeg.eeg", SIZE), dtype="<f4").reshape(60 * 500, 61)
+    return checked("channels.tsv"), checked("eeg.eeg", SIZE)
+
+
+def prepare_return(minutes: tuple[int, ...]) -> None:
+    """Cache authenticated bytes without decoding or embedding future probe data."""
+    if not minutes or not set(minutes).issubset(range(1, 6)):
+        raise ValueError("Invalid return minutes")
+
+    def prepare(person: int) -> None:
+        for minute in minutes:
+            extra = None if minute == 1 else (REPEATS if minute < 4 else RETURN)
+            for closed in (False, True):
+                _verified_source(stem(person, 3, closed=closed), minute, closed, extra)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(prepare, range(45, 61)))
+
+
+def _minute(
+    prefix: str, minute: int, full: bool, closed: bool, *, extra: Path | None = None
+) -> NDArray[np.float64]:
+    table, contents = _verified_source(prefix, minute, closed, extra)
+    indices = positions(table, full=full)
+    raw = np.frombuffer(contents, dtype="<f4").reshape(60 * 500, 61)
     samples = raw[:, indices].T.astype(np.float64) * 1e-6
     if not np.isfinite(samples).all():
         raise ValueError("Nonfinite signal")

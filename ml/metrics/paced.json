@@ -1,0 +1,181 @@
+{
+  "mode": "replay",
+  "scope": "Reused public EEG. Simulated timing across separate eye conditions. No liveness or ledger.",
+  "dataset": "OpenNeuro ds004148",
+  "model": "PhaseEncoder",
+  "training_subjects": 32,
+  "calibration_subjects": 12,
+  "evaluation_subjects": 16,
+  "fixed_full_read_cutoff": 0.8375191198884061,
+  "issuances_per_owner": 1,
+  "enrollment_sessions": [
+    1,
+    2
+  ],
+  "return_session": 3,
+  "conditions": [
+    "eyes open",
+    "eyes closed"
+  ],
+  "short_seconds_per_condition": 20,
+  "minimum_clean_short_epochs": 4,
+  "heartbeat_seconds_per_condition": 60,
+  "minimum_clean_heartbeat_epochs": 10,
+  "short_minutes": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "heartbeat_minute": 4,
+  "restored_probe_minute": 5,
+  "enrollment_attempts": 16,
+  "enrolled": 15,
+  "enrollment_failures": 1,
+  "short_by_minute": {
+    "1": {
+      "genuine": {
+        "attempts": 15,
+        "unusable": 4,
+        "verified": 8,
+        "failed": 7
+      },
+      "different": {
+        "attempts": 225,
+        "unusable": 56,
+        "verified": 0,
+        "failed": 225
+      }
+    },
+    "2": {
+      "genuine": {
+        "attempts": 15,
+        "unusable": 1,
+        "verified": 11,
+        "failed": 4
+      },
+      "different": {
+        "attempts": 225,
+        "unusable": 14,
+        "verified": 0,
+        "failed": 225
+      }
+    },
+    "3": {
+      "genuine": {
+        "attempts": 15,
+        "unusable": 0,
+        "verified": 11,
+        "failed": 4
+      },
+      "different": {
+        "attempts": 225,
+        "unusable": 0,
+        "verified": 0,
+        "failed": 225
+      }
+    },
+    "4": {
+      "genuine": {
+        "attempts": 15,
+        "unusable": 2,
+        "verified": 8,
+        "failed": 7
+      },
+      "different": {
+        "attempts": 225,
+        "unusable": 28,
+        "verified": 0,
+        "failed": 225
+      }
+    },
+    "5": {
+      "genuine": {
+        "attempts": 15,
+        "unusable": 1,
+        "verified": 6,
+        "failed": 9
+      },
+      "different": {
+        "attempts": 225,
+        "unusable": 14,
+        "verified": 1,
+        "failed": 224
+      }
+    }
+  },
+  "short_total": {
+    "genuine": {
+      "attempts": 75,
+      "unusable": 8,
+      "verified": 44,
+      "failed": 31
+    },
+    "different": {
+      "attempts": 1125,
+      "unusable": 112,
+      "verified": 1,
+      "failed": 1124
+    }
+  },
+  "genuine_every_short_read": 4,
+  "heartbeat": {
+    "genuine": {
+      "attempts": 15,
+      "unusable": 0,
+      "verified": 11,
+      "failed": 4
+    },
+    "different": {
+      "attempts": 225,
+      "unusable": 0,
+      "verified": 0,
+      "failed": 225
+    }
+  },
+  "restored_probe": {
+    "genuine": {
+      "attempts": 15,
+      "unusable": 1,
+      "verified": 6,
+      "failed": 9
+    },
+    "different": {
+      "attempts": 225,
+      "unusable": 14,
+      "verified": 1,
+      "failed": 224
+    }
+  },
+  "same_claimant_pair": {
+    "genuine": {
+      "attempts": 15,
+      "either_unusable": 1,
+      "heartbeat_only": 5,
+      "probe_only": 0,
+      "both_verified": 6,
+      "neither_verified": 4,
+      "failed": 9
+    },
+    "different": {
+      "attempts": 225,
+      "either_unusable": 14,
+      "heartbeat_only": 0,
+      "probe_only": 1,
+      "both_verified": 0,
+      "neither_verified": 224,
+      "failed": 225
+    }
+  },
+  "genuine_including_enrollment_failures": {
+    "short_opportunities": 80,
+    "short_failed": 36,
+    "heartbeat_opportunities": 16,
+    "heartbeat_failed": 5,
+    "restored_probe_opportunities": 16,
+    "restored_probe_failed": 10,
+    "paired_opportunities": 16,
+    "paired_failed": 10
+  }
+}

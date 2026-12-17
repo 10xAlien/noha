@@ -123,3 +123,26 @@ def test_full_cap_contains_unchanged_four_positions(monkeypatch):
     x = visits.repeat(45, 3, 2, closed=True, full=True)
     assert x.shape == (61, 9600)
     np.testing.assert_array_equal(x[[2, 34, 21, 52]], visits.repeat(45, 3, 2, closed=True))
+
+
+def test_paced_prefetch_only_checks_pinned_source_bytes(monkeypatch):
+    seen = []
+
+    def checked(prefix, minute, closed, extra):
+        seen.append((prefix, minute, closed, extra))
+        return b"table", b"no decoding allowed"
+
+    monkeypatch.setattr(visits, "_verified_source", checked)
+    visits.prepare_return((1, 2, 3, 4, 5))
+    assert len(seen) == 16 * 2 * 5
+    assert set(seen) == {
+        (visits.stem(person, 3, closed=closed), minute, closed, extra)
+        for person in range(45, 61)
+        for closed in (True, False)
+        for minute, extra in enumerate(
+            (None, visits.REPEATS, visits.REPEATS, visits.RETURN, visits.RETURN), start=1
+        )
+    }
+    for bad in [(), (0,), (6,)]:
+        with pytest.raises(ValueError):
+            visits.prepare_return(bad)

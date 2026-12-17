@@ -23,3 +23,8 @@ The [Braindecode EEGNet experiment](deep/README.md) has a separate pinned CPU en
 ## Repeated verification after one month
 
 Run `make auth-crossday` for a fresh offline verification with a backup restore. Run `make eval-crossday` to compare repeated signatures, wrong-person controls and longer readings with fresh projections. See the [protocol and recorded results](CROSSDAY.md). The [four-position encoder](LONGITUDINAL.md), [joint encoder](JOINT.md), [lab-cap encoder](CAP.md) and [vault profiles](DRIFT.md) have separate development notes. The [replay API](../docs/CROSSDAY_METRICS.md) shows checked-in historical counts only.
+## Further tests
+
+- `make eval-phase` verifies the [shape and phase encoder](PHASE.md) with five readings after enrollment. `make eval-paced` compares [short checks](PACED.md) and the same-claimant pair. `make eval-consensus` evaluates [robust pooling](CONSENSUS.md) under the earlier encoder.
+- `make eval-longterm` tests [transfer to a separate study](LONGTERM.md). `make eval-holdout` applies one [frozen adjustment](HOLDOUT.md) on a reserved group. Run `make eval-storage` afterward for a genuine-only [encrypted file exercise](../docs/LOCAL_VAULT.md). These experiments use different montages and cohorts. Avoid combining their counts.
+- New measurements stay in ignored `*.local.json` files. Each randomized issuance can change decisions. Historical snapshots are kept for reproducibility.
