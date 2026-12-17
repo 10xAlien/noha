@@ -2,16 +2,20 @@
 
 import argparse
 import json
+from collections import Counter
+from enum import Enum
 from hashlib import sha256
 from pathlib import Path
 from secrets import token_bytes
+from typing import Any
 
-from noha import muse_guard
+from noha import muse_consensus, muse_guard
+from noha.encoder import Matrix
 from noha.muse import AGREEMENT, CUTOFF, MIN_CLEAN, WIDTH, MuseEncoder, public_model
 from noha.vault.drift import DayProfile
 from noha.vault.gate import Credential
 
-from data import heroic, muse
+from data import ahn, heroic, muse, muse_capture
 from ml.eval.recovery import recover_probe
 from ml.eval.sealed import Local
 
@@ -22,8 +26,12 @@ PEOPLE = tuple(range(1, 13))
 RETURNS = (4, 5)
 RUNS = 5
 
+type Model = MuseEncoder | muse_guard.GuardedMuse | muse_consensus.ConsensusMuse
+type Probes = dict[int, dict[int, list[Matrix | None]]]
+type Roster = set[tuple[int, int]]
 
-def protocol() -> dict:
+
+def protocol() -> dict[str, object]:
     return {
         "dataset_sha256": heroic.SHA256,
         "development": [1, 2, 3],
@@ -48,31 +56,148 @@ def protocol() -> dict:
     }
 
 
+def guard_protocol() -> dict[str, object]:
+    return {
+        "base": sha256(LOCK.read_bytes()).hexdigest(),
+        "guard": sha256((ROOT / "services/neuro/noha/muse_guard.py").read_bytes()).hexdigest(),
+        "max_residual": muse_guard.MAX_RESIDUAL,
+        "min_support": muse_guard.MIN_SUPPORT,
+        "control_split": "First 9 by sha256(noha/muse-v2/{person:02}) for development, remaining 18 for confirmation",
+    }
+
+
+def consensus_protocol() -> dict[str, object]:
+    """Bind the new capture and encoder to both archived studies and the control set."""
+    return {
+        "dataset_sha256": heroic.SHA256,
+        "fit": [2, 3],
+        "enroll": 2,
+        "evaluate": list(RETURNS),
+        "restore_before": 5,
+        "runs": RUNS,
+        "width": WIDTH,
+        "minimum_clean_epochs": muse_capture.MIN_CLEAN,
+        "minimum_agreement": AGREEMENT,
+        "sealed_cutoff": muse_consensus.CUTOFF,
+        "control_split": guard_protocol()["control_split"],
+        "source_manifest_sha256": ahn.MANIFEST_SHA256,
+        "sha256": {
+            name: sha256((ROOT / name).read_bytes()).hexdigest()
+            for name in (
+                "ml/models/muse-v1.json",
+                "ml/models/muse-v2.json",
+                "data/ahn.py",
+                "data/muse_capture.py",
+                "services/neuro/noha/muse_consensus.py",
+            )
+        },
+    }
+
+
+class Version(Enum):
+    """Each archived study keeps its capture, cutoff and report filename together."""
+
+    ORIGINAL = "muse-v1"
+    PREVIOUS = "muse"
+    CONSENSUS = "muse-v3"
+
+    def check(self) -> None:
+        if json.loads(LOCK.read_text()) != protocol():
+            raise ValueError("Restore the pinned Muse protocol")
+        if self is not Version.ORIGINAL and (
+            json.loads(LOCK.with_name("muse-v2.json").read_text()) != guard_protocol()
+        ):
+            raise ValueError("Restore the pinned Muse signal guard")
+        if self is Version.CONSENSUS and (
+            json.loads(LOCK.with_name("muse-v3.json").read_text()) != consensus_protocol()
+        ):
+            raise ValueError("Restore the pinned Muse consensus model")
+        if heroic.participants() != PEOPLE:
+            raise ValueError("Expected the complete Muse roster")
+
+    def checked_model(self) -> Model:
+        self.check()
+        if self is Version.CONSENSUS:
+            return muse_consensus.public_model()
+        return muse_guard.public_model() if self is Version.PREVIOUS else public_model()
+
+    def control_protocol(self) -> dict[str, object]:
+        if self is Version.CONSENSUS:
+            return {"protocol": consensus_protocol()}
+        return {"guard": guard_protocol() if self is Version.PREVIOUS else None}
+
+    def load(self, person: int, visit: int) -> tuple[Matrix, Matrix]:
+        if self is Version.CONSENSUS:
+            return muse_capture.load(person, visit)
+        return muse.load(person, visit)
+
+    def output(self, suffix: str = "") -> Path:
+        return OUTPUT.with_name(f"{self.value}{suffix}.local.json")
+
+
+def parse_study(
+    description: str | None, *, allow_paired: bool = False, argv: list[str] | None = None
+) -> tuple[Version, bool]:
+    parser = argparse.ArgumentParser(description=description)
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--original", action="store_true", help="Use the unguarded v1 study")
+    choice.add_argument("--previous", action="store_true", help="Use the guarded v2 study")
+    if allow_paired:
+        parser.add_argument("--paired", action="store_true", help="Enroll on visits 2 and 3")
+    args = parser.parse_args(argv)
+    paired = allow_paired and bool(args.paired)
+    if args.original:
+        return Version.ORIGINAL, paired
+    return (Version.PREVIOUS if args.previous or paired else Version.CONSENSUS), paired
+
+
+def probe(model: Model, x: Matrix, reasons: Counter[str] | None = None) -> Matrix | None:
+    try:
+        return model.probe(x)
+    except ValueError as exc:
+        if str(exc) not in (
+            "Insufficient clean Muse EEG",
+            "Inconsistent Muse signal",
+            "Outside Muse signal support",
+        ):
+            raise
+        if reasons is not None:
+            reasons[str(exc)] += 1
+        return None
+
+
+def issue(version: Version, sessions: Matrix) -> Local:
+    device = token_bytes(32)
+    cutoff = muse_consensus.CUTOFF if version is Version.CONSENSUS else CUTOFF
+    credential = Credential.enroll(sessions, device, profile=DayProfile(cutoff))
+    return Local(device, credential.commitment, credential.sealed)
+
+
 def enroll(
-    model: MuseEncoder | muse_guard.GuardedMuse, people: tuple[int, ...], *, paired: bool
+    version: Version, model: Model, people: tuple[int, ...], *, paired: bool = False
 ) -> list[dict[int, Local]]:
+    if paired and version is Version.CONSENSUS:
+        raise ValueError("Consensus enrollment uses visit 2 only")
     galleries: list[dict[int, Local]] = [{} for _ in range(RUNS)]
     captures = dict(zip(PEOPLE, muse.development(), strict=True)) if paired else {}
     for person in people:
         # The protocol requires complete enrollment. A failure stops the study.
-        sessions = model.enroll(captures[person] if paired else muse.load(person, 2))
+        sessions = model.enroll(captures[person] if paired else version.load(person, 2))
         for gallery in galleries:
-            device = token_bytes(32)
-            credential = Credential.enroll(sessions, device, profile=DayProfile(CUTOFF))
-            gallery[person] = Local(device, credential.commitment, credential.sealed)
+            gallery[person] = issue(version, sessions)
     return galleries
 
 
-def verify(gallery: dict[int, Local], probes: dict) -> tuple[dict, set]:
+def verify(gallery: dict[int, Local], probes: Probes) -> tuple[dict[str, Any], Roster]:
     """Check B even when A failed. Neither phase can conceal an incorrect verification."""
-    visits = {}
-    verified = set()
+    visits: dict[str, Any] = {}
+    verified: Roster = set()
     for day, readings in probes.items():
         current = {i: row.restore() if day == 5 else row for i, row in gallery.items()}
-        hits = []
-        slots = {}
+        hits: list[set[int]] = []
+        slots: dict[str, dict[str, int]] = {}
         for k, slot in enumerate(("A", "B")):
-            owners = set()
+            owners: set[int] = set()
             different = refused = 0
             for person, pair in readings.items():
                 sample = pair[k]
@@ -100,7 +225,7 @@ def verify(gallery: dict[int, Local], probes: dict) -> tuple[dict, set]:
     return visits, verified
 
 
-def totals(passed: set, roster: set) -> dict:
+def totals(passed: Roster, roster: Roster) -> dict[str, int]:
     return {
         "both_on_return_days": len(passed),
         "people_at_least_once": len({person for _, person in passed}),
@@ -109,52 +234,21 @@ def totals(passed: set, roster: set) -> dict:
     }
 
 
-def guard_protocol() -> dict:
-    return {
-        "base": sha256(LOCK.read_bytes()).hexdigest(),
-        "guard": sha256((ROOT / "services/neuro/noha/muse_guard.py").read_bytes()).hexdigest(),
-        "max_residual": muse_guard.MAX_RESIDUAL,
-        "min_support": muse_guard.MIN_SUPPORT,
-        "control_split": "First 9 by sha256(noha/muse-v2/{person:02}) for development, remaining 18 for confirmation",
-    }
-
-
-def checked_model(guarded: bool) -> MuseEncoder | muse_guard.GuardedMuse:
-    if json.loads(LOCK.read_text()) != protocol() or heroic.participants() != PEOPLE:
-        raise ValueError("Restore the pinned Muse protocol and complete roster")
-    if not guarded:
-        return public_model()
-    if json.loads(LOCK.with_name("muse-v2.json").read_text()) != guard_protocol():
-        raise ValueError("Restore the pinned Muse signal guard")
-    return muse_guard.public_model()
-
-
-def report(*, paired: bool = False, guarded: bool = True) -> dict:
-    spec = protocol()
-    model = checked_model(guarded)
-    if guarded:
+def report(*, paired: bool = False, version: Version | None = None) -> dict[str, Any]:
+    version = version or (Version.PREVIOUS if paired else Version.CONSENSUS)
+    model = version.checked_model()
+    spec = consensus_protocol() if version is Version.CONSENSUS else protocol()
+    if version is Version.PREVIOUS:
         spec["guard"] = guard_protocol()
-    galleries = enroll(model, PEOPLE, paired=paired)
+    galleries = enroll(version, model, PEOPLE, paired=paired)
     roster = {(d, i) for i in PEOPLE for d in RETURNS if len(heroic.days(i)) >= d}
     if [sum(day == d for day, _ in roster) for d in RETURNS] != [12, 8]:
         raise ValueError("Unexpected return roster")
-    probes: dict = {day: {} for day in RETURNS}
+    probes: Probes = {day: {} for day in RETURNS}
     for day, i in sorted(roster):
-        pair = []
-        for x in muse.load(i, day):
-            try:
-                pair.append(model.probe(x))
-            except ValueError as exc:
-                if str(exc) not in (
-                    "Insufficient clean Muse EEG",
-                    "Inconsistent Muse signal",
-                    "Outside Muse signal support",
-                ):
-                    raise
-                pair.append(None)
-        probes[day][i] = pair
+        probes[day][i] = [probe(model, x) for x in version.load(i, day)]
     stable = roster.copy()
-    runs = []
+    runs: list[dict[str, object]] = []
     for gallery in galleries:
         visits, passed = verify(gallery, probes)
         runs.append({"visits": visits, **totals(passed, roster)})
@@ -178,19 +272,9 @@ def report(*, paired: bool = False, guarded: bool = True) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--paired", action="store_true", help="Use two home visits for enrollment"
-    )
-    parser.add_argument(
-        "--original",
-        action="store_true",
-        help="Reproduce the original study without the signal guard",
-    )
-    args = parser.parse_args()
-    result = report(paired=args.paired, guarded=not args.original)
-    stem = "muse-v1" if args.original else "muse"
-    output = OUTPUT.with_name(stem + ("-paired" if args.paired else "") + ".local.json")
+    study, paired = parse_study(__doc__, allow_paired=True)
+    result = report(paired=paired, version=study)
+    output = study.output("-paired" if paired else "")
     output.write_text(json.dumps(result, indent=2) + "\n")
     print(output)
     print(result["same_returns_every_run"])
