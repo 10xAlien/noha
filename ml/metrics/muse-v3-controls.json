@@ -1,0 +1,68 @@
+{
+  "dataset": "10.6084/m9.figshare.30162868.v1",
+  "source_manifest_sha256": "c82ae37c8e7025f62afb983fdd1d6ab72a6aacb160e106399241091659347250",
+  "protocol": {
+    "dataset_sha256": "f2a54d6ee413aaf5b9ad8027c83f28a1c04384d5e3581c19cc9e4e1c3849be22",
+    "fit": [
+      2,
+      3
+    ],
+    "enroll": 2,
+    "evaluate": [
+      4,
+      5
+    ],
+    "restore_before": 5,
+    "runs": 5,
+    "width": 576,
+    "minimum_clean_epochs": 12,
+    "minimum_agreement": 0.4,
+    "sealed_cutoff": 1.7,
+    "control_split": "First 9 by sha256(noha/muse-v2/{person:02}) for development, remaining 18 for confirmation",
+    "source_manifest_sha256": "c82ae37c8e7025f62afb983fdd1d6ab72a6aacb160e106399241091659347250",
+    "sha256": {
+      "ml/models/muse-v1.json": "0fd4a1a0639881614df155a37169c48b36a472be23359447515e52f21a03c0d7",
+      "ml/models/muse-v2.json": "648abde45f5a5cd118f5702d7faa153ec55894c8b67cef8c09d59174b1f78111",
+      "data/ahn.py": "aac479f84222dbdd9473bbf2cb4469fdaa890bd20066a3a7132e7be02b9ef1ec",
+      "data/muse_capture.py": "fb13e1c5dcda64107f70c5a6d9dcea679748bea8916024a03d7589c1e3e1b8e1",
+      "services/neuro/noha/muse_consensus.py": "45bac90a59f1fb343072cfe7cf5ebd4c63f30135fcaac34bfe0f8b62fd86d70a"
+    }
+  },
+  "positive_signatures_per_run": 12,
+  "scope": "Wrong-person controls on the same external recordings. Each fresh signer first verifies an offline challenge using its first enrollment embedding.",
+  "sets": {
+    "development": {
+      "people": 9,
+      "recordings": 36,
+      "early_rejections": {
+        "Outside Muse signal support": 33,
+        "Insufficient clean Muse EEG": 3
+      },
+      "comparisons_per_run": 432,
+      "reaching_gate_per_run": 0,
+      "other_verified": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "confirmation": {
+      "people": 18,
+      "recordings": 66,
+      "early_rejections": {
+        "Outside Muse signal support": 66
+      },
+      "comparisons_per_run": 792,
+      "reaching_gate_per_run": 0,
+      "other_verified": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}
