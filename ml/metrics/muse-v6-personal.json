@@ -1,0 +1,108 @@
+{
+  "scope": "Exploratory after first v6 results. One enrollment at a time with fixed public references.",
+  "sha256": "1b1d735d8842bfb09447c80325f66f36c658573ab8d4079367efa1d772c6a58d",
+  "references": {
+    "UNIVERSE_Lab1": 9,
+    "HEROIC_Visit2": 12
+  },
+  "controls": {
+    "heroic_other_visits": {
+      "recordings": 88,
+      "usable_comparisons": 840,
+      "wrong_matches": 0
+    },
+    "ahn": {
+      "recordings": 102,
+      "usable_comparisons": 1140,
+      "wrong_matches": 0
+    }
+  },
+  "lab": {
+    "people": 11,
+    "enrolled": 11,
+    "eligible": 11,
+    "wrong_comparisons": 462,
+    "wrong_matches": 0,
+    "verified_pairs_every_run": [
+      115,
+      117,
+      122
+    ],
+    "runs": [
+      {
+        "A": 8,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 8,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 8,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 8,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 8,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      }
+    ]
+  },
+  "field": {
+    "people": 12,
+    "enrolled": 12,
+    "eligible": 10,
+    "wrong_comparisons": 412,
+    "wrong_matches": 0,
+    "verified_pairs_every_run": [
+      112,
+      117,
+      123
+    ],
+    "runs": [
+      {
+        "A": 5,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 5,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 5,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 5,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      },
+      {
+        "A": 5,
+        "B": 3,
+        "both": 3,
+        "other_verified": 0
+      }
+    ]
+  }
+}

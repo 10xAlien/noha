@@ -1,0 +1,332 @@
+{
+  "scope": "Post-study rejection check. All groups have already been inspected.",
+  "sha256": {
+    "ml/eval/muse_v6_guard.py": "084971245aca9343a2813915094f0e4b06d77d60ba7836c929a4c3207610e201",
+    "services/neuro/noha/muse_v6_guard.py": "a2fe6ab08033a44d54f90517d511b3296e9732b3c9ace1d19f0a386d34d17d3c",
+    "ml/eval/muse_v6.py": "017ca964bc33eac1e54f1fa569d321374f6b69b585998d7f7e40ae3b4b346a38",
+    "ml/eval/muse_v6_personal.py": "1b1d735d8842bfb09447c80325f66f36c658573ab8d4079367efa1d772c6a58d",
+    "ml/models/muse-v6.json": "b579c3908c55cbd3715f4a2258a429b36c99647beff9db75a40936b615317142"
+  },
+  "lab": {
+    "people": 22,
+    "enrolled": 20,
+    "verified_pairs_every_run": [
+      101,
+      110,
+      117,
+      122
+    ],
+    "external_screen": {
+      "heroic": {
+        "readings": 112,
+        "usable": 94,
+        "original": 3,
+        "guarded": 0
+      },
+      "ahn": {
+        "readings": 102,
+        "usable": 95,
+        "original": 0,
+        "guarded": 0
+      }
+    },
+    "omitted_screen": {
+      "comparisons": 760,
+      "matches": 0
+    },
+    "runs": [
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 20,
+            "owner_verified": 10,
+            "owner_usable": 20,
+            "owner_at_gate": 10,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 190
+          },
+          "B": {
+            "owner_attempts": 20,
+            "owner_verified": 6,
+            "owner_usable": 20,
+            "owner_at_gate": 6,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 114
+          }
+        },
+        "both": 4,
+        "held_out_both": 2
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 20,
+            "owner_verified": 10,
+            "owner_usable": 20,
+            "owner_at_gate": 10,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 190
+          },
+          "B": {
+            "owner_attempts": 20,
+            "owner_verified": 6,
+            "owner_usable": 20,
+            "owner_at_gate": 6,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 114
+          }
+        },
+        "both": 4,
+        "held_out_both": 2
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 20,
+            "owner_verified": 10,
+            "owner_usable": 20,
+            "owner_at_gate": 10,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 190
+          },
+          "B": {
+            "owner_attempts": 20,
+            "owner_verified": 6,
+            "owner_usable": 20,
+            "owner_at_gate": 6,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 114
+          }
+        },
+        "both": 4,
+        "held_out_both": 2
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 20,
+            "owner_verified": 10,
+            "owner_usable": 20,
+            "owner_at_gate": 10,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 190
+          },
+          "B": {
+            "owner_attempts": 20,
+            "owner_verified": 6,
+            "owner_usable": 20,
+            "owner_at_gate": 6,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 114
+          }
+        },
+        "both": 4,
+        "held_out_both": 2
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 20,
+            "owner_verified": 10,
+            "owner_usable": 20,
+            "owner_at_gate": 10,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 190
+          },
+          "B": {
+            "owner_attempts": 20,
+            "owner_verified": 6,
+            "owner_usable": 20,
+            "owner_at_gate": 6,
+            "other_attempts": 420,
+            "other_verified": 0,
+            "other_usable": 420,
+            "other_at_gate": 114
+          }
+        },
+        "both": 4,
+        "held_out_both": 2
+      }
+    ]
+  },
+  "field": {
+    "people": 22,
+    "enrolled": 21,
+    "verified_pairs_every_run": [
+      101,
+      102,
+      108,
+      112,
+      117,
+      124
+    ],
+    "external_screen": {
+      "heroic": {
+        "readings": 112,
+        "usable": 94,
+        "original": 3,
+        "guarded": 0
+      },
+      "ahn": {
+        "readings": 102,
+        "usable": 95,
+        "original": 0,
+        "guarded": 0
+      }
+    },
+    "omitted_screen": {
+      "comparisons": 680,
+      "matches": 0
+    },
+    "runs": [
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 21,
+            "owner_verified": 8,
+            "owner_usable": 17,
+            "owner_at_gate": 8,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 160
+          },
+          "B": {
+            "owner_attempts": 21,
+            "owner_verified": 6,
+            "owner_usable": 17,
+            "owner_at_gate": 6,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 120
+          }
+        },
+        "both": 6,
+        "held_out_both": 3
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 21,
+            "owner_verified": 8,
+            "owner_usable": 17,
+            "owner_at_gate": 8,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 160
+          },
+          "B": {
+            "owner_attempts": 21,
+            "owner_verified": 6,
+            "owner_usable": 17,
+            "owner_at_gate": 6,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 120
+          }
+        },
+        "both": 6,
+        "held_out_both": 3
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 21,
+            "owner_verified": 8,
+            "owner_usable": 17,
+            "owner_at_gate": 8,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 160
+          },
+          "B": {
+            "owner_attempts": 21,
+            "owner_verified": 6,
+            "owner_usable": 17,
+            "owner_at_gate": 6,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 120
+          }
+        },
+        "both": 6,
+        "held_out_both": 3
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 21,
+            "owner_verified": 8,
+            "owner_usable": 17,
+            "owner_at_gate": 8,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 160
+          },
+          "B": {
+            "owner_attempts": 21,
+            "owner_verified": 6,
+            "owner_usable": 17,
+            "owner_at_gate": 6,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 120
+          }
+        },
+        "both": 6,
+        "held_out_both": 3
+      },
+      {
+        "readings": {
+          "A": {
+            "owner_attempts": 21,
+            "owner_verified": 8,
+            "owner_usable": 17,
+            "owner_at_gate": 8,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 160
+          },
+          "B": {
+            "owner_attempts": 21,
+            "owner_verified": 6,
+            "owner_usable": 17,
+            "owner_at_gate": 6,
+            "other_attempts": 441,
+            "other_verified": 0,
+            "other_usable": 361,
+            "other_at_gate": 120
+          }
+        },
+        "both": 6,
+        "held_out_both": 3
+      }
+    ]
+  }
+}

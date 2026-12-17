@@ -26,6 +26,7 @@ from noha import protocol as p
 from noha.history import external_history, historical, study
 from services.attacks import load_controls
 
+from . import muse_field
 from .loopback import ORIGINS
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -185,6 +186,7 @@ async def _trial() -> p.Trial:
 
 def create_app() -> FastAPI:
     """Prepare aggregate events before serving to keep the raw recording out of handlers."""
+    field = muse_field.enabled()
     muse = os.getenv("NOHA_MUSE") == "1"
     interactive = muse or os.getenv("NOHA_TRIAL") == "1"
     personal = interactive and "NOHA_RECORDINGS" in os.environ
@@ -207,7 +209,9 @@ def create_app() -> FastAPI:
             else "Signal variation only • no authentication or chain activity",
         ]
     )
-    if muse:
+    if field:
+        labels = ["REPLAYED • UNIVERSE Muse S • Lab1 to Wild • offline signing only"]
+    elif muse:
         destination = "optional Stellar testnet" if testnet_enabled else "offline signing only"
         labels = [f"REPLAYED • HEROIC Muse 2 • full-session recordings • {destination}"]
     elif testnet_enabled:
@@ -251,13 +255,13 @@ def create_app() -> FastAPI:
 
             recordings = MuseRecordings()
         vault = attach(app, ROOT / ".cache" / "replay-transactions", recordings)
-        if vault.muse != muse:
+        if vault.muse != muse or vault.field != field:
             raise ValueError("The configured replay source does not match the vault.")
         if recordings is not None:
             summaries = recordings.preview_signal(
                 vault.active.owner if vault.active else vault.default_person
             )
-            if os.getenv("NOHA_OFFLINE") == "1" and not vault.active:
+            if field or (os.getenv("NOHA_OFFLINE") == "1" and not vault.active):
                 recordings.prepare_calibration()
         if testnet_enabled:
             if muse and vault.snapshot().museProfile == "v5":

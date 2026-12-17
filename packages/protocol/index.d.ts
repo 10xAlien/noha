@@ -502,6 +502,7 @@ export interface VaultSnapshot {
   local: boolean;
   muse: boolean;
   museProfile?: string | null;
+  people?: number[];
   defaultPerson: number;
   owner: number | null;
   account: Account | null;

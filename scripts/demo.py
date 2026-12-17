@@ -16,6 +16,32 @@ from noha.loopback import API, ENGINE_PORT, ORIGIN, WEB, WEB_PORT
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _prepare_source(mode: str) -> None:
+    if os.getenv("NOHA_MUSE_V6", "0") != "0":
+        from noha import muse_field
+
+        try:
+            if mode != "replay" or not muse_field.enabled():
+                raise ValueError("Use Muse v6 only with the local replay launcher.")
+            muse_field.verify_cache()
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
+        os.environ["NOHA_OFFLINE"] = "1"
+        return
+    if mode == "replay" and os.getenv("NOHA_MUSE") == "1":
+        if "NOHA_RECORDINGS" in os.environ:
+            raise SystemExit("Choose one source, NOHA_MUSE or NOHA_RECORDINGS.")
+        from data import heroic
+
+        if not (heroic.CACHE / heroic.FILENAME).is_file():
+            if os.getenv("NOHA_OFFLINE") == "1":
+                raise SystemExit(
+                    "Place the verified HEROIC archive in data/cache/heroic first."
+                )
+            print("Downloading the public HEROIC Muse 2 archive (86 MB)…", flush=True)
+            heroic.participants()
+
+
 def main() -> None:
     stopping = False
 
@@ -34,19 +60,7 @@ def main() -> None:
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
                 raise SystemExit(f"Port {port} is in use. Stop the local server and retry.")
-    if mode == "replay" and os.getenv("NOHA_MUSE") == "1":
-        if "NOHA_RECORDINGS" in os.environ:
-            raise SystemExit("Choose one source, NOHA_MUSE or NOHA_RECORDINGS.")
-        from data import heroic
-
-        # Fetch the public archive before the local server readiness timer starts.
-        if not (heroic.CACHE / heroic.FILENAME).is_file():
-            if os.getenv("NOHA_OFFLINE") == "1":
-                raise SystemExit(
-                    "Place the verified HEROIC archive in data/cache/heroic first."
-                )
-            print("Downloading the public HEROIC Muse 2 archive (86 MB)…", flush=True)
-            heroic.participants()
+    _prepare_source(mode)
     processes: list[subprocess.Popen[bytes]] = []
     try:
         for name in (mode, "web"):

@@ -28,6 +28,8 @@ from .allowance import (
     allow_payment,
 )
 from .intent import testnet_digest
+from .muse_field import DEFAULT as FIELD_DEFAULT
+from .muse_field import PEOPLE as FIELD_PEOPLE
 from .passkey import Assertion, Passkey, creation
 from .receipt import Instruction, Receipt
 from .recordings import Recordings, RecordingsError
@@ -131,10 +133,14 @@ class ReplayVault:
         self.registration: bytes | None = None
         self.prepared: tuple[p.LocalTransfer, Instruction] | None = None
         self.muse = getattr(recordings, "muse", False) is True
+        self.field = self.muse and getattr(recordings, "field", False) is True
         if self.muse:
             if recordings.local:
                 raise ValueError("Choose one recording source for this vault.")
-            self.default_person, self.people = 5, range(1, 13)
+            if self.field:
+                self.default_person, self.people = FIELD_DEFAULT, FIELD_PEOPLE
+            else:
+                self.default_person, self.people = 5, range(1, 13)
         elif recordings.local:
             self.default_person, self.people = 0, range(1)
         else:
@@ -150,9 +156,17 @@ class ReplayVault:
             self.active.owner if self.active else self.default_person
         )
 
-    def _check_source(self, record: Stored) -> None:
+    def _check_source(self, record: Stored, *, importing: bool = False) -> None:
         if record.muse != self.muse or record.owner not in self.people:
             raise ValueError("Use a separate vault directory for each recording source.")
+        if self.muse and not importing:
+            # The outer participant label alone cannot select a sealed profile.
+            name = getattr(self.readings, "profile_name", None)
+            try:
+                if name and (name(record.credential, record.device) == "v6") != self.field:
+                    raise ValueError("Use the vault's original Muse recording source.")
+            except UnlockError:
+                raise ValueError("Use the vault's original Muse recording source.") from None
 
     def _available(self, person: int) -> list[int]:
         if not self.muse:
@@ -171,6 +185,10 @@ class ReplayVault:
         if isinstance(body, p.ReadingMinute):
             if body.minute not in self.minutes:
                 raise HTTPException(422, "Choose an available return reading.")
+            if self.field and body.minute != (2 if isinstance(body, p.LocalTransfer) else 1):
+                raise HTTPException(
+                    422, "Use Field A to unlock or reissue and Field B to sign."
+                )
             if self.muse and isinstance(body, p.ReturnReading):
                 try:
                     available = self._available(body.person)
@@ -209,6 +227,7 @@ class ReplayVault:
             if profile
             else None,
             defaultPerson=self.default_person,
+            people=list(self.people),
             owner=active.owner if active else None,
             account=wallet,
             request=active.pending if active else None,
@@ -284,7 +303,7 @@ class ReplayVault:
             self._lock.release()
 
     def check_review(self, body: p.TestnetReview) -> Stored:
-        if not self.testnet:
+        if self.field or not self.testnet:
             raise HTTPException(403, "This vault is configured for offline signing only.")
         record = self.active
         if (
@@ -675,7 +694,7 @@ class ReplayVault:
         try:
             data = portable.open_kit(body.archive, body.code)
             record = Stored.model_validate_json(data)
-            self._check_source(record)
+            self._check_source(record, importing=True)
             if (
                 record.device
                 or record.sealed
@@ -684,6 +703,7 @@ class ReplayVault:
             ):
                 raise ValueError
             self._mutate("restore", body, record)
+            self._check_source(record)
             if self.testnet and self.muse:
                 name = getattr(self.readings, "profile_name", None)
                 if name and name(record.credential, record.device) == "v5":

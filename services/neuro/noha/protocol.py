@@ -375,6 +375,7 @@ class VaultSnapshot(Wire):
     local: bool
     muse: bool
     museProfile: str | None = None
+    people: list[int] = Field(default_factory=list[int])
     defaultPerson: int
     owner: int | None
     account: Account | None
@@ -400,7 +401,7 @@ class Registration(VaultChange):
 
 
 class DayOne(VaultChange):
-    person: Annotated[int, Field(ge=0, le=60)]
+    person: Annotated[int, Field(ge=0, le=124)]
 
 
 class ReadingMinute(VaultChange):

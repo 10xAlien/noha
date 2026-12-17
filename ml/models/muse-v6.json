@@ -1,0 +1,28 @@
+{
+  "fit": "Lab1",
+  "probe": [
+    "Lab2",
+    "Wild"
+  ],
+  "last_development_id": 111,
+  "minimum_clean_epochs": 24,
+  "sealed_cutoff": 1.97,
+  "runs": 5,
+  "restore_before": "B",
+  "reference": "Eligible development Lab1 enrollments plus a single held-out enrollment",
+  "checks": [
+    "cohort",
+    "withheld_wearers",
+    "individual",
+    "omitted_owner"
+  ],
+  "sha256": {
+    "services/neuro/noha/muse_v6.py": "1615b92610bcbef3537c03ed25807a9da1be9e0ffaca5d61318a88a44d670ccd",
+    "ml/models/muse-v5.json": "10ce31e9e86a71cbeacdd8a1f6dca6903202c43d99c0f113ab8e2e6d60d59901",
+    "data/universe.py": "8ea298f2f1f8610e740e00acab42b772089689078673610bafd8ee7d21fba90f",
+    "data/universe_wild.py": "514d52d89d6af05a78cbe1d2224bb17ec424df3c727d832b2bb6c963063cd315",
+    "data/universe.json": "5fd52ba0ffc1f503b3b7a3ea672ea500acb23e50d2de843a242637c2978e50c5",
+    "data/universe_wild.json": "39f410af1fd445bcf6612e56d8372769a861d785f4b0b7f09eadd8edd3337075",
+    "ml/eval/wearable_dates.py": "10738d3454cc0553fbd7ac1f5207939ee54d96209f29bef535b66abbef5c52e1"
+  }
+}
