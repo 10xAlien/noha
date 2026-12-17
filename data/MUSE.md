@@ -42,3 +42,9 @@ These counts cover the first three chronological visits of all 12 retained peopl
 | 3 | 666 | 561 | 559 | 12/12 |
 
 One first visit yielded zero windows passing on all four channels. Visits 2 and 3 provided at least 18 clean epochs per set for every participant. These counts measure available signal. Recognition results require separate comparisons between people and across days.
+
+## Selecting complete readings for Muse v3
+
+The [capture loader](muse_capture.py) first checks the two fixed sets above. When both have at least 12 clean epochs, it keeps both unchanged. If either falls short, the loader discards both sets before encoding. It scans the same native samples starting with A. A failed clock or quality check advances by 128 samples and keeps the same slot. A pass consumes all 1,024 samples and switches slots. The process never retries a refused match. Both sets still require the original clock, amplitude and contact checks and at least 48 clean seconds each.
+
+Of 56 public recordings, 52 had sufficient fixed sets and retained identical samples. Among the 20 later visits, this recovered one pair with 12 clean windows per set, bringing usable pairs from 18 to 19. The other short visit lasts 95.3 seconds, below the 96 seconds required for two readings. All visits stay in the signature counts. Run `.venv/bin/python -m pytest -q data/test_muse_capture.py` to check source indices, gaps and the minimum duration.
