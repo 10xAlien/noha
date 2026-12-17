@@ -4,6 +4,10 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 
 ## Wearable and wallet integration
 
+- [x] [Paired local wallet](UNIFIED_WALLET.md) completed Lab 1 enrollment, wrong-wearer refusal, two return dates, backup recovery, Guarded Wasm payments, local freeze, resume and attack rechecks. A separate virtual passkey test crossed 100 simulated XLM. [Receipts](UNIFIED_TRANSACTIONS.md)
+- [x] [Muse v7](../ml/MUSE_V7.md) verified 8/22 field and 7/22 lab wearers with individual enrollment. Three of 21 completed both dates with the same signer. The transfer test identified 10 HEROIC screening errors and keeps v7 enrollment restricted to UNIVERSE.
+- [x] [Live approvals](LIVE.md) bind a chosen amount and recipient, recheck wake evidence through confirmation and issue local receipts. Checks used synthetic streams and public data. Physical headset validation remains open.
+
 - [x] [Muse S v6](../ml/MUSE_V6.md) enrolls with Lab 1, unlocks with Field A and signs locally with Field B. Six of 22 field and four of 22 lab wearers completed both steps. [Local receipts](MUSE_V6_TRANSACTIONS.md) cover browser checks.
 - [x] The [headset check](LIVE.md) validates dependencies, model hashes and the sample reader offline. The live console shows electrode position, contact history and capture progress.
 

@@ -5,9 +5,9 @@ Noha unlocks a local signing key with EEG recorded on a different day from enrol
 ## Status
 
 - **Network** · Stellar testnet. The Muse browser signed payments of [0.25 test XLM with v3](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) and [0.10 with v4](https://stellar.expert/explorer/testnet/tx/61b970e27a0a4e40cb508218e7b75220caf74db2fb2fc14dc54384e5d26e5a6f). The expiry test [rejected a late payment](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). Guarded [revoked its agent](https://stellar.expert/explorer/testnet/tx/44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d) with software credentials. [All 58 transactions](docs/TRANSACTIONS.md)
-- **Demo mode** · Enroll with public EEG, unlock a month later and choose a local instruction or a testnet payment. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make live-local` with live dependencies installed. Synthetic inlet checks passed. A physical Athena session remains unverified.
-- **Attack Lab** · The quantum break of the fee-payer key is simulated. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
-- **Metrics** · [Muse S v6](ml/MUSE_V6.md) verified both steps for 6/22 field and 4/22 lab wearers with 0/882 and 0/840 wrong signatures per run on fixed rosters. An added spectral check rejected the false matches seen when a wearer was removed from calibration. The [weighted cap model](docs/metrics.md) verified 65–67/75 owner and 0/1,125 other-person readings per run.
+- **Demo mode** · Replay public EEG to enroll on one day, unlock on a later date and sign locally. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make live-local` with live dependencies installed. Synthetic inlet checks passed. A physical Athena session remains unverified.
+- **Attack Lab** · The quantum break of the fee-payer key is simulated. The [paired wallet](docs/UNIFIED_WALLET.md) checks a signed payment against four refusal cases in a local Stellar contract. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
+- **Metrics** · [Muse S v7](ml/MUSE_V7.md) verified both readings for 8/22 field and 7/22 lab wearers. The model matched 0/722 usable wrong-person field readings and 0/840 lab readings. Three of 21 completed both dates. The [weighted cap model](ml/WEIGHTED.md) verified 65–67/75 owner and 0/1,125 other-person readings per run. [Development results and transfer tests](docs/metrics.md)
 - **Security** · [Unaudited, testnet only](docs/SECURITY.md).
 
 | Contract | Testnet ID |
@@ -24,7 +24,14 @@ Noha unlocks a local signing key with EEG recorded on a different day from enrol
 
 ## Local Muse authentication
 
-Run `make muse-v6-local` with the [UNIVERSE Lab 1 and Wild recordings](ml/MUSE_V6.md) cached. Open **Authentication**, choose participant **117**, and select **Check signal → Continue → Enroll vault**. Unlock with **Field A**, then choose **Sign a local payment** and approve with **Field B**. The [journal](docs/MUSE_V6_TRANSACTIONS.md) records each simulated instruction. This profile accepts only pinned public recordings and keeps Stellar disabled.
+Run **`make wallet-local`** with [dependencies and UNIVERSE recordings](docs/UNIFIED_WALLET.md) cached. The launcher opens a private Authentication tab on localhost. The paired wallet uses an isolated Stellar ledger and simulated XLM.
+
+1. Choose participant **117**. Check the signal and enroll from **Lab 1**.
+2. Unlock with **Field A**, review a payment and approve with **Field B**.
+3. In **Security**, restore the backup. Unlock with **Lab 2 A** and sign again with **Lab 2 B**. Both dates use the same signer.
+4. In **Attack Lab**, select **Run contract checks**. [Local transaction journal](docs/UNIFIED_TRANSACTIONS.md)
+
+Use `make muse-v7-local` for standalone replay or `make muse-v6-local` for the [earlier roster model](ml/MUSE_V6.md).
 
 For a physical headband, run `make live-check` with the live dependencies installed, then `make live-local`. The [headset console](docs/LIVE.md) checks electrode contact and requires fresh EEG. It uses a separate live model.
 
@@ -74,6 +81,11 @@ For simulated headset and blink controls, stop replay with Ctrl-C and run `make 
 | `make eval-weighted` | Verify the public replay encoder on [month-apart recordings](ml/WEIGHTED.md) |
 | `make eval-stability` | Check whether [the same owners pass](docs/metrics.md#did-the-same-owners-pass-every-time) with ten new credentials each |
 | `make eval-muse-v3-1`, `make eval-muse-v4`, `make eval-muse-v4-1`, `make eval-muse-v4-2` | Repeat five credential sets and the full and shortened signal checks |
+| `make eval-muse-v7`, `make eval-muse-v7-repeat` | Verify one-wearer enrollment, external probes and the same signer on two later dates |
+| `make test-wallet-local` | Check paired Authentication, two visits, local Guarded payments, freeze and recovery |
+| `make build && make test-wallet-passkey` | Check a virtual passkey and EEG over the cumulative 100 XLM threshold in Chrome |
+| `make guarded-lifecycle` | Exercise the compiled account with disposable local recovery, revocation and freeze fixtures |
+| `make eval-awake-local` | Measure [rolling wake checks](ml/AWAKE.md) on cached recordings |
 | `make eval-muse-v6` | Verify the Muse S lab and field rosters with five fresh credential sets |
 | `make test-muse-v6` | Test local enrollment, refusal, unlock and signing in Chrome or Playwright Chromium |
 | `make eval-muse-v5` | Verify the cohort replay, independent lab and field transfer, and every contiguous control window |

@@ -6,6 +6,14 @@ The [independent tests](../ml/INDEPENDENT.md) use a stricter cutoff set on a sep
 
 ## Muse S replay
 
+[Muse v7](../ml/MUSE_V7.md) builds one credential at a time from Lab 1. Five independent issuances verified both later challenges for **8/22 field wearers** and **7/22 lab wearers**. Outside the reference group, the results were 4/12 and 5/11 respectively. The rule rejected every usable other-person comparison against those credentials in field (722), lab (840), enrollment (840), HEROIC (1,974) and Ahn (1,995) tests. These counts measure different comparisons, including repeated people.
+
+The [two-date test](../ml/metrics/muse-v7-repeat.json) required four signatures with a backup restore between dates. Three of 21 completed every challenge in all five runs, including 3/15 with distinct dates and enough clean EEG. All 1,528 usable other-person readings were rejected. The study reuses the earlier visits.
+
+Using the same rule for **new HEROIC enrollments** admitted 10/330 usable other-person readings at the screening step. The evaluator stopped before signing. That enrollment route stays disabled. A stricter experimental rule removed the observed matches with 5/22 field, 5/22 lab and 8/20 HEROIC visits verified. Both studies informed calibration. Neither estimates the error rate for future wearers.
+
+[Awake-to-sign](../ml/AWAKE.md) reports separate rolling signal checks. Both policies blocked all 3,505 and 8,415 reviewed starts containing non-wake labels on two cached nights. The deployed policy admitted 82/2,591 and 528/32,391 awake starts. Overlapping windows on two people cannot establish performance across new wearers.
+
 [Muse v6](../ml/MUSE_V6.md) uses only Lab 1 to calibrate the public UNIVERSE group. The same **6/22 field** and **4/22 lab** wearers completed both steps in all five runs, up from 4 and 2 with v5. The 12 field and 11 lab wearers reserved from v6 development contributed 3 and 2 of these successes. Earlier research had used their recordings.
 
 The [guarded replay](../ml/metrics/muse-v6-guard.json) recorded 0/882 wrong field signatures (722 comparisons with usable signals), and 0/840 wrong lab signatures per run. Removing the owner produced one wrong match per setting in the [first test](../ml/metrics/muse-v6.json). A stricter spectrum check removed those matches while preserving all completed pairs. It used the same data. The [single-enrollment follow-up](../ml/metrics/muse-v6-personal.json) verified both steps for 3/12 field and 3/11 lab wearers using two fixed reference groups, with zero observed wrong matches in 412 and 462 usable comparisons. The full-roster replay accepts only pinned public recordings. Live authentication uses its own model.

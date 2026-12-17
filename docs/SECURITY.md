@@ -20,9 +20,19 @@ subject to the spending cap. Retire the account after any suspected compromise.
   authorization still discloses the public key and signature, and heartbeat
   timing can reveal usage patterns.
 
+## Live headset sessions
+
+The [headset wallet](LIVE.md) signs a local instruction for a selected recipient and amount. It starts with 100.00 simulated XLM per connection. No funds move on Stellar. Each signed receipt binds the address, amount, signer, timestamp and nonce. Verify the downloaded file against the signer commitment copied at enrollment. Keep the journal and receipts private.
+
+Require the wearer's consent before connecting to the named local LSL stream. Saving a new encrypted enrollment requires a separate choice. Keep the headset computer isolated and restrict the publisher. A local process can fabricate stream metadata, timestamps and EEG samples. Hardware validation remains open.
+
+The standalone console uses an allowed local origin and a random session identifier. The paired launcher, `make wallet-local`, also requires its private pairing value for headset requests. Keep the launch URL and terminal private. Pairing controls access to the service. The browser, local processes and publisher remain trusted. Hiding the tab requests a stop. Five seconds without a poll ends the session.
+
+Both 30-second windows must indicate wakefulness. The monitor rechecks every two seconds during the identity reading and every half second throughout the random blink prompts and final confirmation. A drowsy, asleep or unknown reading cancels a pending review. A wake estimate alone cannot establish consent. An approval requires fresh EEG, the correct blink response and explicit confirmation.
+
 ## Before a testnet account receives assets
 
-The separate [live monitor](LIVE.md) signs only a local synthetic payment review. Keep the headset computer isolated and restrict the LSL publisher. [Portable files](PORTABLE.md) and their codes restore an EEG-protected snapshot. Keep them separately. Prior exports survive local deletion and can restore older local counters.
+[Portable files](PORTABLE.md) and their codes restore an EEG-protected snapshot. Keep them separately. On the same installation, signer checkpoints block stale and retired archives. A fresh installation or a restarted memory-only engine has no previous checkpoint. Exported files survive local deletion.
 
 
 1. Check the testnet passphrase, protocol support, reviewed dependency revision
@@ -37,7 +47,7 @@ The separate [live monitor](LIVE.md) signs only a local synthetic payment review
 
 ## Local research limitations
 
-- The [local experiment](AUTHENTICATION.md) keeps both factors in one process. A live inlet requires explicit consent. It has no payment capability. Publisher network isolation remains the operator's responsibility.
+- The separate [terminal trial](AUTHENTICATION.md) keeps both factors in one process. It requires consent before opening a live inlet and verifies a one-time local identity proof. The browser adds the wake checks, payment review and final confirmation.
 - The [measured results](../ml/RECOVERY.md) include successful unlocks by other participants. Do not treat repeated scores, BCH and a simulated blink as independent authentication factors.
 - The [EEG testnet integration](INTENT.md) binds its two signatures to fixed calls. The SDK supplies the initial wallet, payer and ledger context. Browser review assumes a trusted host and browser. The engine checks the exact digests again.
 

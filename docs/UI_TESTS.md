@@ -2,6 +2,10 @@
 
 On 17 December 2026 the browser tests used a local mock account and public EEG replay. The opt-in [browser run](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) added five confirmed testnet transactions to the 34 earlier records. The [replay journal](REPLAY_TRANSACTIONS.md#guided-setup-and-wallet-regression) records local enrollments, recoveries, unlocks, signed instructions and refusals. The [local contract journal](LOCAL_TRANSACTIONS.md) covers Wasm calls.
 
+## Paired wallet
+
+`NOHA_PRODUCTION=1 NOHA_BROWSER=chrome make test-wallet-local` after `make build` verifies the private launcher, headset navigation, Lab 1, two return visits, local receipts, recovery and contract controls. The [transaction journal](UNIFIED_TRANSACTIONS.md) covers Chrome on participants 117 and 123 and virtual passkey verification with `NOHA_BROWSER=chrome make test-wallet-passkey`. The [fixture record](UNIFIED_FIXTURES.md) lists simulated browser payments and headset responses.
+
 ## Local Authentication and motion
 
 Both local production runs passed all 25 Chrome tests. The [v4.1 Muse flow](../tests/muse.spec.ts) also passed separately for participants 2, 5 and 11. Each enrolled on Visit 2, authorized a payment on Visit 4, restored the original signer and authorized a second payment on Visit 5. All six local payment receipts verified. No testnet operations ran during this update.

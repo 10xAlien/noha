@@ -32,6 +32,12 @@ flowchart LR
 
 The browser connects to one loopback engine. `make dev` serves [mock wallet operations and local checks](../apps/mock/README.md). `make demo` serves a local replay wallet and [historical evidence](CONTROLS.md). The public preview starts an independent PhysioNet signature trial with simulated blinks. Configuring private files skips that trial.
 
+## Paired local wallet
+
+[`make wallet-local`](UNIFIED_WALLET.md) opens one browser origin and one loopback API. A launch capability protects the replay vault, evidence stream and mounted headset API. The headset session has its own consent token, balance, classifier and key. Neither mode can submit a payment to a network.
+
+The public Muse S profile verifies its manifest and source ranges, excludes the enrollment owner from the fixed reference panel and accepts chronological halves of the same return visit for unlocking and signing. Each approval runs [Guarded V2 Wasm](GUARDED_LOCAL.md) on an isolated host. The wallet binds the opening counters to the signed review and updates local history only after success. A [checkpoint](PORTABLE.md) tracks archive freshness in the same installation.
+
 ## Cross-day browser approval
 
 1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer with a BCH helper and device key. New public enrollments use [Weighted](../ml/WEIGHTED.md). Imported cap recordings use [Margin with short or extended enrollment](../ml/INDEPENDENT.md). Existing credentials retain their original encoder. Raw EEG stays local. The browser receives variation and band power.

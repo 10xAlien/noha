@@ -140,3 +140,9 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Keep the UNIVERSE replay on its own sealed profile. Accept only the fixed recordings and use a distinct credential cutoff of 1.97. The replay engine enforces Field A for unlocking and Field B for signing. The browser receives the active roster and recording names. Measured examples guide selection and have no role in authentication.
 - Fit the field and lab cohorts separately on Lab 1. Report people held out of v6 development separately and count short readings as refusals. The observed errors with a missing wearer rule out live use of this group classifier.
 - Run the offline headset preflight before connecting. Display contact history from received observations, leaving gaps blank. Reject cumulative clock drift and samples reused across prompts. Hardware validation remains open.
+
+## 2026-12-17 · Paired wallet, Muse S v7 and wake checks
+
+- Default the [local wallet](UNIFIED_WALLET.md) to one-wearer Muse S enrollment. Restrict v7 to pinned UNIVERSE replay. Return challenges are disjoint chronological halves. A different date needs a new unlock. Report cross-device false matches alongside the [development results](metrics.md).
+- Use a launch secret, separate consent for LSL and independent credentials for replay and the headset. Preserve pairing and Guarded requirements on backup restore. Keep the heartbeat and transfer checks in compiled Stellar contracts on isolated local ledgers.
+- Keep the trained wake threshold. Recheck every half second during prompts and confirmation. The more permissive rolling rule remains a measured experiment. Headset approvals bind the reviewed recipient, amount, signer and nonce. Explicit confirmation consumes the proof once.

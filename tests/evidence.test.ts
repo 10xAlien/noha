@@ -288,3 +288,27 @@ test("public headlines include every replay run and research retains earlier fal
     expect(research).toContain(rates.every);
   }
 });
+
+test("v7 reports distinguish cross-day replay, two-date repeats and transfer errors", () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const report = JSON.parse(read("ml/metrics/muse-v7.json"));
+  const repeat = JSON.parse(read("ml/metrics/muse-v7-repeat.json"));
+  const headline = read("README.md");
+  const details = read("docs/metrics.md");
+  for (const key of ["lab", "field"]) {
+    const row = report[key];
+    expect(row.verified_pairs_every_run.length).toBe(row.stable_people);
+    expect(row.wrong_matches).toBe(0);
+    expect(headline).toContain(`${row.stable_people}/${row.people}`);
+    expect(headline).toContain(`${row.wrong_matches}/${row.wrong_usable}`);
+  }
+  for (const key of ["universe_other_lab1", "universe_against_heroic", "universe_against_ahn"]) {
+    expect(report.checks[key].replay_matches).toBe(0);
+  }
+  expect(repeat.wrong_matches).toBe(0);
+  expect(details).toContain(`${repeat.stable_people}/${repeat.eligible}`);
+  const transfer = report.checks.heroic;
+  expect(details).toContain(`${transfer.replay_matches}/${transfer.wrong_usable}`);
+  for (const file of ["muse-v7.json", "muse-v7-repeat.json"])
+    expect(read(`apps/web/public/evidence/${file}`)).toBe(read(`ml/metrics/${file}`));
+});

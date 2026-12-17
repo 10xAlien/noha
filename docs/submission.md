@@ -6,7 +6,7 @@ Noha uses a brain recording to unlock a signing key on your device. A Stellar sm
 
 ## Try the demo
 
-With dependencies installed and the HEROIC archive cached, run `make muse-local`. Open **Authentication** and choose public Muse 2 participant 5. Enroll on Visit 2. Test the backup, then try a different participant for the return reading. The vault stays locked. Return to participant 5, unlock with Visit 4 A and sign a local payment with Visit 4 B. In Security, restore the backup and repeat both checks on Visit 5. [Local receipts](MUSE_V4_1_TRANSACTIONS.md) document these checks.
+Run [`make wallet-local`](UNIFIED_WALLET.md) with the local caches prepared. Enroll 117 from Lab 1. Try 101 for the return reading, then use 117 to unlock with Field A and approve with Field B. Restore in Security and sign again with Lab 2. In Attack Lab, run the contract checks on that receipt. The [journal](UNIFIED_TRANSACTIONS.md) records the simulated payments and refusals.
 
 Judge mode walks through the product. Attack Lab pairs local checks with actual failed authorizations. Transparency separates signal matching from end-to-end key recovery. The two-minute story is available on the landing page.
 

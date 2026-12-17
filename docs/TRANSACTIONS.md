@@ -1,5 +1,7 @@
 # Noha test transactions
 
+The [local wallet journal](UNIFIED_TRANSACTIONS.md) records offline Muse v7 and Guarded V2 approvals. The testnet counts below cover earlier public ledger runs.
+
 **58 Stellar testnet transactions** across 9 disposable accounts. 54 succeeded and 4 failed as expected. All amounts are test assets. Failed transfers moved no XLM to the recipient and still incurred fees.
 
 The test payers incurred 316,570,051 stroops. The 9 Friendbot creation transactions incurred another 900 stroops. Total fees were 316,570,951 stroops.
