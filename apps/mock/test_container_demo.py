@@ -54,3 +54,27 @@ def test_friendbot_unreachable_and_explicit_mock(
     assert "Mock requested" in (demo.prepare() or "")
     assert probe.call_count == 3
     run.assert_not_called()
+
+
+def test_interrupted_download_recovers_without_repeating_deployment(
+    startup: tuple[Mock, Mock],
+) -> None:
+    _, run = startup
+    interrupted = subprocess.CalledProcessError(1, "download")
+    run.side_effect = [interrupted, None, interrupted, None, None]
+    assert demo.prepare() is None
+    commands = [call.args[0] for call in run.call_args_list]
+    assert commands[0] == commands[1]
+    assert commands[2] == commands[3]
+    assert commands[4] == ["node", "scripts/deploy-testnet.mjs", "--demo"]
+
+
+def test_download_exhaustion_and_deployment_failure(startup: tuple[Mock, Mock]) -> None:
+    _, run = startup
+    failed = subprocess.CalledProcessError(1, "unavailable")
+    run.side_effect = [failed] * 3
+    assert "HEROIC" in (demo.prepare() or "")
+    assert run.call_count == 3
+    run.side_effect = [None, None, failed]
+    assert "RPC" in (demo.prepare() or "")
+    assert run.call_count == 6

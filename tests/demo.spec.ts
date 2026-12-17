@@ -46,6 +46,24 @@ test("Judge Mode and every Attack Lab scenario", async ({ page, context }) => {
   await page.getByRole("button", { name: "Attack Lab", exact: true }).click();
   await expect(page.locator(".case-list [data-scenario]")).toHaveCount(cases.length);
   const receipts = new Set<string>();
+  const deferred: string[] = [];
+  async function openReceipt(hash: string): Promise<boolean> {
+    const href = `https://stellar.expert/explorer/testnet/tx/${hash}`;
+    const explorer = await context.newPage();
+    try {
+      const response = await explorer.goto(href, { waitUntil: "commit", timeout: 30_000 });
+      expect(response?.ok(), href).toBe(true);
+      const body = explorer.locator("body");
+      await expect(body, href).toContainText(hash, { timeout: 45_000 });
+      await expect(body, href).toContainText(/failed/i, { timeout: 10_000 });
+      console.log("Verified", href);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      await explorer.close();
+    }
+  }
   for (const scenario of cases) {
     await test.step(scenario, async () => {
       await page.locator(`[data-scenario="${scenario}"]`).click();
@@ -73,22 +91,14 @@ test("Judge Mode and every Attack Lab scenario", async ({ page, context }) => {
       const href = `https://stellar.expert/explorer/testnet/tx/${hash}`;
       await expect(receipt).toHaveAttribute("href", href);
       console.log(`${scenario} ${href}`);
-      const explorer = await context.newPage();
-      try {
-        await expect(async () => {
-          const response = await explorer.goto(href, { waitUntil: "commit", timeout: 20_000 });
-          expect(response?.ok(), href).toBe(true);
-          await expect(explorer.locator("body"), href).toContainText(hash.slice(0, 6), {
-            timeout: 25_000,
-          });
-        }).toPass({ timeout: 135_000, intervals: [1500, 5000] });
-        console.log("Verified", href);
-      } catch {
-        errors.push(`Explorer unavailable for ${hash}`);
-      } finally {
-        await explorer.close();
-      }
+      if (!(await openReceipt(hash))) deferred.push(hash);
     });
+  }
+  // Let the indexer catch up while the other cases run. Retry only explorer reads.
+  for (const hash of deferred) {
+    await expect(async () => {
+      expect(await openReceipt(hash), `Missing failed ledger receipt ${hash}`).toBe(true);
+    }).toPass({ timeout: 180_000, intervals: [3000, 10000] });
   }
   expect(submissions).toEqual(source === "MOCK" ? [] : cases);
   expect(errors).toEqual([]);

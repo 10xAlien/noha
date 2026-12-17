@@ -32,8 +32,9 @@ def prepare() -> str | None:
             time.sleep(attempt + 1)
     else:
         return "Friendbot is unavailable. Check testnet access and restart."
-    for command, timeout, message in (
+    for name, command, timeout, message in (
         (
+            "HEROIC",
             [
                 sys.executable,
                 "-c",
@@ -43,20 +44,38 @@ def prepare() -> str | None:
             "Check the HEROIC download and checksum. Retry with an empty recordings volume.",
         ),
         (
+            "PhysioNet",
             [sys.executable, "-m", "data.eegmmidb", "--subjects", "1", "--runs", "3"],
             90,
             "Check the PhysioNet blink sample download and checksum, then restart.",
         ),
         (
+            "Stellar",
             ["node", "scripts/deploy-testnet.mjs", "--demo"],
             360,
             "Check Stellar RPC, Friendbot and the release checksums, then restart.",
         ),
     ):
-        try:
-            subprocess.run(command, timeout=timeout, check=True, stderr=subprocess.DEVNULL)
-        except (OSError, subprocess.SubprocessError):
-            return message
+        # Retry interrupted downloads within the original time budget.
+        # The deployer handles its own reads and submits each transaction once.
+        deadline = time.monotonic() + timeout
+        attempts = 1 if name == "Stellar" else 3
+        for attempt in range(1, attempts + 1):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return message
+            print(f"Noha · Checking {name} ({attempt}/{attempts})", flush=True)
+            try:
+                subprocess.run(
+                    command, timeout=remaining, check=True, stderr=subprocess.DEVNULL
+                )
+                break
+            except subprocess.CalledProcessError:
+                if attempt == attempts:
+                    return message
+                time.sleep(attempt * 2)
+            except (OSError, subprocess.TimeoutExpired):
+                return message
     return None
 
 

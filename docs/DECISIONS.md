@@ -156,3 +156,4 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Keep each Attack Lab transaction on a separate disposable account. For local refusals the receipt proves the transfer lacked owner authorization. Only confirmed ledger outcomes count as on-chain results.
 - Run network-writing browser checks separately with `make test-demo`. The ordinary suite enables additional offline recording checks when their local caches exist.
 - Keep the static export on localhost with a Netlify configuration. Link the Docker path from the README because the public domain did not resolve.
+- Identify the Friendbot availability probe as Noha and retry interrupted recording downloads up to three times. Preserve one submission per transaction and fall back to MOCK after the original timeout.

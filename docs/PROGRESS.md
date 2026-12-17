@@ -12,10 +12,12 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 - [x] Deploy and check the contracts and push the first tested release batch.
 - [x] Sign a 0.25 test XLM payment in Chrome. Three heartbeats and the deploy, fund and payment receipts opened on Stellar Expert.
 - [x] Check the archive, Markdown links and history for secrets. Recheck the final commits.
-- [x] Run 37 Rust, 29 JavaScript, 854 Python and 45 offline browser tests. Five additional startup tests cover unavailable datasets and services.
+- [x] Run 37 Rust, 29 JavaScript, 861 Python and 45 offline browser tests, including startup failures and download retries.
 - [x] Confirm all ten testnet refusals on Stellar Expert and by RPC. [Receipts](DEMO_RECEIPTS.md)
 - [x] Verify the Docker fallback with all eleven tour steps and ten offline controls.
-- [ ] Repeat the clean Docker launch, Judge Mode and testnet cases against the final checkout and check CI.
+- [x] Verify loopback Docker startup in a new checkout and the two dataset checksums. The first HEROIC transfer stopped early. Add bounded retry coverage.
+- [x] Repeat Judge Mode through Docker on the fresh checkout. Reopen delayed explorer responses separately from submission.
+- [x] Verify the clean runner's setup, checks, tests, site build and Docker smoke test. Track the [push workflow](../.github/workflows/check.yml) for the remaining contract checks.
 - [x] Finish release documentation, review tracked files, commit and push tested batches.
 
 ## Wearable and wallet integration
