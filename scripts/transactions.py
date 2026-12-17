@@ -158,7 +158,7 @@ def render(rpc: SorobanServer | None = None) -> str:
             "",
             "The [funding and deployment receipts](../deployments/infrastructure.json) include each payer’s last observed sequence number. The sequence from account creation through the final submission has no gaps. Contract events and transaction history identified the additional intermediate run. No private keys or EEG samples are included.",
             "",
-            "Run `make verify-testnet` to check the archived ledger against Stellar RPC while its history is available. Run `make transactions` to regenerate this snapshot offline. New runs write to `deployments/transactions.local.md`. See [verification details](INTENT.md) and [contract addresses](onchain.md). [Local simulations](LOCAL_TRANSACTIONS.md) have a separate log.",
+            "Run `make verify-archive` offline to check the wallet signatures and this document. Run `make verify-testnet` to check the archived ledger against Stellar RPC while its history is available. Run `make transactions` to regenerate this snapshot offline. New runs write to `deployments/transactions.local.md`. See [verification details](INTENT.md) and [contract addresses](onchain.md). [Local simulations](LOCAL_TRANSACTIONS.md) have a separate log.",
             "",
             *sections,
         ]
@@ -167,9 +167,15 @@ def render(rpc: SorobanServer | None = None) -> str:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verify", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--verify", action="store_true")
+    mode.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    if args.verify:
+    if args.check:
+        if OUT.read_text() != render():
+            raise SystemExit("Document differs from archived receipts")
+        print("Verified Markdown against archived receipt metadata only")
+    elif args.verify:
         with SorobanServer("https://soroban-testnet.stellar.org") as server:
             if OUT.read_text() != render(server):
                 raise SystemExit("Document differs from public receipts")

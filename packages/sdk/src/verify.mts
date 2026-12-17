@@ -1,6 +1,6 @@
 /** Read-only receipt checks. No secrets, transaction submission or private EEG inputs. */
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import {
   Address,
   Asset,
@@ -21,7 +21,7 @@ type Receipt = {
   ledger: number;
   feeStroops: string;
   envelopeBytes: number;
-  createdAt?: number;
+  createdAt: number;
 };
 type Report = {
   network: string;
@@ -42,7 +42,34 @@ const reports = {
   },
   eeg: { funding: 1n, steps: standard },
 };
-const deployment = JSON.parse(readFileSync("deployments/testnet.json", "utf8"));
+const args = process.argv.slice(2);
+const offline = args[0] === "--offline";
+const capture = args[0] === "--capture";
+check(
+  args.length === 0 || (args.length === 1 && (offline || capture)),
+  "Use --offline or --capture",
+);
+const archivePath = "deployments/wallet-envelopes.json";
+const capturePath = "deployments/wallet-envelopes.local.json";
+const archivePin = "21d74d413ffebdc4e6e1070bb2fc726aebfaf05c2550a5b1fab10d9cc98d1937";
+const reportsPin = "101e2eb90e6c1871628ed0070b7571f1f86a9ece273e9223845d93b9f044fc88";
+const maxArchive = 128 * 1024;
+const expectedTransactions = 22;
+const expectedAuthorizations = 14;
+
+function readBounded(path: string, max: number) {
+  const stat = lstatSync(path);
+  check(stat.isFile() && stat.size <= max, "Expected bounded regular evidence file");
+  return readFileSync(path);
+}
+
+const manifest = readBounded("deployments/testnet.json", 16384);
+const snapshots = Object.entries(reports).map(([file, options]) => ({
+  file,
+  ...options,
+  raw: readBounded(`deployments/${file}.json`, 16384),
+}));
+const deployment = JSON.parse(manifest.toString("utf8"));
 const { account, verifier, spending, presence } = deployment.contracts;
 const token = Asset.native().contractId(Networks.TESTNET);
 const address = (id: string) => Address.fromString(id).toScVal();
@@ -53,6 +80,17 @@ function check(value: unknown, reason: string): asserts value {
   if (!value) throw Error(reason);
 }
 
+function loadArchive(): Record<string, string> {
+  const raw = readBounded(archivePath, maxArchive);
+  check(hex(hash(raw)) === archivePin, "Wallet archive digest mismatch");
+  const archive = JSON.parse(raw.toString("utf8"));
+  check(
+    archive.network === "testnet" && Object.keys(archive.envelopes).length === expectedTransactions,
+    "Unexpected wallet archive",
+  );
+  return archive.envelopes;
+}
+
 function verifyDeployment(report: Report, create: xdr.CreateContractArgsV2) {
   const { contractIdPreimage, executable, constructorArgs } = create;
   check(
@@ -61,6 +99,16 @@ function verifyDeployment(report: Report, create: xdr.CreateContractArgsV2) {
       executable.type === "contractExecutableWasm" &&
       hex(executable.wasmHash.value) === account.wasmHash,
     "Wrong deployer or account Wasm",
+  );
+  const preimage = xdr.HashIdPreimage.envelopeTypeContractId(
+    new xdr.HashIdPreimageContractId({
+      networkId: hash(Buffer.from(Networks.TESTNET)),
+      contractIdPreimage,
+    }),
+  );
+  check(
+    Address.contract(hash(preimage.toXdr())).toString() === report.wallet,
+    "Wrong derived wallet address",
   );
   const fields: Record<string, xdr.ScVal> = {
     commitment: xdr.ScVal.scvBytes(Buffer.from(report.commitment, "hex")),
@@ -191,15 +239,24 @@ function verifyOperation(
   return verifyAuthorization(report, step, entry, heartbeat ? 0 : 1, ledger);
 }
 
-const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 30000 });
-const info = await server.getNetwork();
-check(
-  info.passphrase === Networks.TESTNET && deployment.network === "testnet",
-  "Unexpected network",
-);
+if (offline || capture) {
+  // Only the public manifest and these four exact reports may select archive transactions.
+  check(
+    hex(hash(Buffer.concat([manifest, ...snapshots.map((item) => item.raw)]))) === reportsPin,
+    "Unexpected wallet evidence reports",
+  );
+}
+check(deployment.network === "testnet", "Unexpected deployment network");
+const server = offline
+  ? undefined
+  : new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 30000 });
+if (server)
+  check((await server.getNetwork()).passphrase === Networks.TESTNET, "Unexpected network");
+const saved = offline ? loadArchive() : undefined;
+const envelopes: Record<string, string> = {};
 const proofs = [];
-for (const [file, { steps, funding }] of Object.entries(reports)) {
-  const report = JSON.parse(readFileSync(`deployments/${file}.json`, "utf8")) as Report;
+for (const { file, steps, funding, raw } of snapshots) {
+  const report = JSON.parse(raw.toString("utf8")) as Report;
   check(
     report.network === "testnet" &&
       report.token === token &&
@@ -212,39 +269,50 @@ for (const [file, { steps, funding }] of Object.entries(reports)) {
   let lastHeartbeat = 0;
   for (const step of steps) {
     const receipt = report.receipts[step];
-    check(receipt, `Missing ${file} ${step} receipt`);
-    const result = await server.getTransaction(receipt.hash);
-    if (result.status === "NOT_FOUND")
+    check(
+      receipt && /^[0-9a-f]{64}$/.test(receipt.hash) && !Object.hasOwn(envelopes, receipt.hash),
+      `Missing or repeated ${file} ${step} receipt`,
+    );
+    const result = await server?.getTransaction(receipt.hash);
+    if (result?.status === "NOT_FOUND")
       throw Error(
         `RPC history unavailable for ${receipt.hash}. Check the testnet explorer or run a new integration test.`,
       );
-    const tx = new Transaction(result.envelopeXdr, Networks.TESTNET);
+    const encoded = result?.envelopeXdr.toXdr("base64") ?? saved?.[receipt.hash];
+    check(typeof encoded === "string" && encoded.length <= 8192, "Missing or oversized envelope");
+    const envelope = xdr.TransactionEnvelope.fromXdr(encoded, "base64");
+    check(envelope.toXdr("base64") === encoded, "Noncanonical envelope");
+    const tx = new Transaction(envelope, Networks.TESTNET);
     const expected = ["invalidSignature", "expired"].includes(step) ? "FAILED" : "SUCCESS";
     const [outer] = tx.signatures;
-    const timestamp = Number(result.createdAt);
+    const timestamp = receipt.createdAt;
     check(
-      result.status === expected &&
-        receipt.status === expected &&
-        result.ledger === receipt.ledger &&
-        result.ledger > previous &&
-        result.resultXdr.feeCharged.toString() === receipt.feeStroops &&
-        receipt.envelopeBytes === result.envelopeXdr.toXdr().length &&
+      receipt.status === expected &&
+        Number.isSafeInteger(timestamp) &&
+        receipt.ledger > previous &&
+        receipt.envelopeBytes === envelope.toXdr().length &&
         hex(tx.hash()) === receipt.hash &&
         tx.source === report.payer &&
         tx.signatures.length === 1 &&
         outer &&
-        payer.verify(tx.hash(), outer.signature) &&
-        (receipt.createdAt === undefined || receipt.createdAt === timestamp),
+        hex(outer.hint.value) === hex(payer.signatureHint()) &&
+        payer.verify(tx.hash(), outer.signature),
       `Mismatch in ${file} ${step} receipt ${receipt.hash}`,
     );
-    previous = result.ledger;
-    if (step === "deploy")
+    if (result) {
       check(
-        result.status === "SUCCESS" && result.returnValue?.equals(address(report.wallet)),
-        "Unexpected deployment address",
+        result.status === expected &&
+          result.ledger === receipt.ledger &&
+          result.resultXdr.feeCharged.toString() === receipt.feeStroops &&
+          Number(result.createdAt) === timestamp &&
+          (step !== "deploy" ||
+            (result.status === "SUCCESS" && result.returnValue?.equals(address(report.wallet)))),
+        `RPC mismatch for ${file} ${step} receipt ${receipt.hash}`,
       );
+    }
+    previous = receipt.ledger;
     if (step === "heartbeat" || step === "renewal") lastHeartbeat = timestamp;
-    const proof = verifyOperation(report, step, tx, result.ledger, funding);
+    const proof = verifyOperation(report, step, tx, receipt.ledger, funding);
     if (proof) {
       if (proof.rule === 1) {
         const stale = timestamp - lastHeartbeat > 90;
@@ -252,10 +320,16 @@ for (const [file, { steps, funding }] of Object.entries(reports)) {
       }
       proofs.push(proof);
     }
-    console.log(file, step, result.status, receipt.hash);
+    envelopes[receipt.hash] = encoded;
+    console.log(file, step, result?.status ?? "SIGNED ENVELOPE", receipt.hash);
   }
 }
 
+check(
+  Object.keys(envelopes).length === expectedTransactions &&
+    proofs.length === expectedAuthorizations,
+  "Incomplete wallet evidence",
+);
 const verification = spawnSync(".venv/bin/python", ["scripts/verify_receipts.py"], {
   env: { ...process.env, PYTHONPATH: "services/neuro" },
   input: JSON.stringify(proofs),
@@ -263,3 +337,18 @@ const verification = spawnSync(".venv/bin/python", ["scripts/verify_receipts.py"
 });
 if (verification.error) throw verification.error;
 check(verification.status === 0, "Independent receipt verification failed");
+if (capture) {
+  const raw = Buffer.from(`${JSON.stringify({ network: "testnet", envelopes }, null, 2)}\n`);
+  check(raw.length <= maxArchive && hex(hash(raw)) === archivePin, "Unexpected wallet archive");
+  if (existsSync(capturePath)) {
+    check(readBounded(capturePath, maxArchive).equals(raw), "Existing local capture differs");
+  } else {
+    writeFileSync(capturePath, raw, { flag: "wx" });
+  }
+  console.log(`Verified ${expectedTransactions} public envelopes in ${capturePath}`);
+}
+if (offline) {
+  console.log(
+    "Verified 22 signed testnet envelopes offline. Inclusion, status and ledger metadata require RPC.",
+  );
+}
