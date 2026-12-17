@@ -290,7 +290,8 @@ def create_app() -> FastAPI:
     def metrics() -> p.Metrics:
         """Serve historical aggregates independently of the current replay or trial."""
         data = _measurements(PILOT, PILOT_KEYS) | _measurements(PAIRED, PAIRED_KEYS)
-        data |= study(SEALED.with_name("mixed.json")) | study(SEALED.with_name("phase.json"))
+        for name in ("mixed", "phase", "margin", "extended", "weighted"):
+            data |= study(SEALED.with_name(f"{name}.json"))
         data |= historical(CROSSDAY, sealed=False) | historical(SEALED, sealed=True)
         data |= external_history(LONGTERM, adjusted=False) | external_history(
             HOLDOUT, adjusted=True

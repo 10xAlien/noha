@@ -86,6 +86,25 @@ test("replay serves historical controls and keeps both visit studies separate", 
   expect(steps.filter((step) => step === "accepted")).toHaveLength(3);
   expect(steps.filter((step) => step === "blocked")).toHaveLength(7);
   expect(data.mode).toBe("replay");
+  expect(data.measurements).toMatchObject({
+    crossday_sealed_four_weighted_same_verified_min: 65,
+    crossday_sealed_four_weighted_same_verified_max: 67,
+    crossday_sealed_four_weighted_other_verified: 0,
+    crossday_sealed_four_weighted_owners_all: 10,
+    crossday_sealed_four_weighted_owners_both_final_min: 13,
+    crossday_sealed_four_weighted_owners_both_final_max: 14,
+    crossday_sealed_four_weighted_same_unusable: 1,
+    crossday_sealed_four_weighted_other_unusable: 14,
+    crossday_sealed_four_extended_same_verified_min: 62,
+    crossday_sealed_four_extended_same_verified_max: 63,
+    crossday_sealed_four_extended_other_verified: 0,
+    crossday_sealed_four_extended_owners_both_final_min: 11,
+    crossday_sealed_four_extended_owners_both_final_max: 12,
+    crossday_sealed_four_extended_same_unusable: 1,
+    crossday_sealed_four_extended_other_unusable: 14,
+    crossday_sealed_four_margin_same_verified_min: 57,
+    crossday_sealed_four_margin_same_verified_max: 58,
+  });
   expect(data.measurements.crossday_sealed_four_mixed_same_verified_min).toBe(51);
   expect(data.measurements.crossday_sealed_four_mixed_other_verified).toBe(0);
   expect(data.measurements.external_longterm_four_joint_other_attempts).toBe(480);
@@ -112,6 +131,18 @@ test("the console separates the historical control, lab cap and external site co
   await capture("attack-lab-5-got-through-capped");
   await page.getByRole("button", { name: "Transparency" }).click();
   await expect(page.getByRole("table")).toContainText("31/45");
+  const trial = (name: string) => page.getByRole("row").filter({ hasText: name });
+  await expect(trial("Current public replay").getByRole("cell")).toHaveText([
+    "65–67/75",
+    "0/1,125",
+    "10/15",
+  ]);
+  await expect(trial("Extended model")).toContainText("62–63/75");
+  await expect(trial("Margin model")).toContainText("57–58/75");
+  await expect(trial("Prior replay")).toContainText("51–52/75");
+  await expect(page.getByText(/13–14\/15 passed both final readings/)).toContainText(
+    "1 by owners, 14 by others",
+  );
   await capture("transparency-1-overview");
   await page.getByRole("button", { name: "Other site" }).click();
   const rows = page.getByRole("row");

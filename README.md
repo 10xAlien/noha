@@ -7,7 +7,7 @@ Noha unlocks a local signing key with EEG recorded on a different day from enrol
 - **Network** · Stellar testnet. The [browser account](deployments/console.json) signed a [heartbeat `b8864e08…1291a2`](https://stellar.expert/explorer/testnet/tx/b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2) and returned [1 test XLM `a738906f…ececf4`](https://stellar.expert/explorer/testnet/tx/a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4). The expiry test [rejected a late payment `15b982b2…a57910`](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). [All 39 transactions](docs/TRANSACTIONS.md)
 - **Demo mode** · Enroll with public EEG, unlock a month later and choose a local instruction or a testnet payment. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make auth-live`. Verified with a synthetic inlet. Wearer testing remains open.
 - **Attack Lab** · The quantum break of the fee-payer key is simulated. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
-- **Metrics** · The [mixed model](ml/COHERENCE.md) verified 51–52/75 owner attempts and 0/1,125 other-person attempts per run on the same [public EEG cohort](docs/metrics.md). The separate shape and phase model verified 56/75 and 2/1,125 respectively.
+- **Metrics** · [Weighted EEG](ml/WEIGHTED.md) verified 65–67/75 owner attempts and 0/1,125 other-person attempts per run. [Independent tests](docs/metrics.md) include Dortmund laboratory recordings and a Muse 2 transfer trial with 2–3 false acceptances per 231 attempts.
 - **Security** · [Unaudited, testnet only](docs/SECURITY.md).
 
 | Contract | Testnet ID |
@@ -49,7 +49,8 @@ For simulated headset and blink controls, stop replay with Ctrl-C and run `make 
 | Command | Evidence |
 | --- | --- |
 | `make verify-console FILE=proof.json` | Verify a downloaded [Stellar proof](docs/INTENT.md#browser-approval) offline, including both ML-DSA signatures |
-| `make eval-mixed` | Evaluate the shipping encoder on [month-apart recordings](ml/COHERENCE.md) |
+| `make eval-weighted` | Verify the public replay encoder on [month-apart recordings](ml/WEIGHTED.md) |
+| `make eval-dortmund`, `make eval-reserved`, `make eval-heroic` | Repeat the [independent lab-cap and headset studies](ml/INDEPENDENT.md) |
 | `make verify-receipt FILE=receipt.json` | Recompute a downloaded local instruction digest and check ML-DSA and any WebAuthn assertion |
 | `make auth` | [Separate enrollment and verification readings](docs/AUTHENTICATION.md), two local signatures and three negative controls |
 | `make auth-crossday` | [Reopen and restore a vault](ml/CROSSDAY.md) using month-apart recordings |

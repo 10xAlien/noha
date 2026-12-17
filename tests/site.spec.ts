@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { expect, type Locator, test } from "@playwright/test";
 import { webUrl } from "./loopback";
+import { recordedRates } from "./recorded-rates";
 
 const site = `${webUrl}/site`;
 
@@ -193,39 +193,41 @@ test("marketing links reach each page, section and onboarding", async ({ page })
 });
 
 test("research separates the current replay measurements from earlier trials", async ({ page }) => {
-  type Run = {
-    enrolled: number;
-    verified_every_reading: number;
-    verified_both_final_readings: number;
-    by_minute: Record<string, Record<string, number>>;
-  };
-  const { runs }: { runs: Run[] } = JSON.parse(readFileSync("ml/metrics/mixed.json", "utf8"));
-  const ratio = (kind: string) => {
-    const totals = (field: string) =>
-      runs.map(({ by_minute }) =>
-        Object.values(by_minute).reduce(
-          (sum, reading) => sum + (reading[`${kind}_${field}`] ?? NaN),
-          0,
-        ),
-      );
-    const passed = totals("verified");
-    const range = [...new Set([Math.min(...passed), Math.max(...passed)])].join("–");
-    const attempts = totals("attempts");
-    expect(new Set(attempts).size).toBe(1);
-    return `${range}/${attempts[0]?.toLocaleString("en-US")}`;
-  };
+  const current = recordedRates("weighted");
+  await page.goto(site);
+  await expect(page.locator(".site-score strong")).toHaveText(current.both);
   await page.goto(`${site}/research`);
-  const current = page.getByRole("row").filter({ hasText: "Mixed spectral model" });
-  await expect(current.getByRole("rowheader")).toContainText("Current replay");
-  for (const run of runs) {
-    await expect(current.getByRole("cell")).toHaveText([
-      ratio("genuine"),
-      ratio("different"),
-      `${run.verified_every_reading}/${run.enrolled}`,
+  await expect(page.getByText(current.both, { exact: true })).toBeVisible();
+  await expect(page.getByText(/Weighted totals include/)).toContainText(
+    `${current.unusableOwner} owner attempt and ${current.unusableOther} other-person attempts`,
+  );
+  for (const [model, label, detail] of [
+    ["weighted", "Weighted model", "Current replay"],
+    ["extended", "Extended model", "Earlier study"],
+    ["margin", "Margin model", "Shorter enrollment"],
+    ["mixed", "Mixed spectral model", "Prior replay"],
+  ] as const) {
+    const rates = recordedRates(model);
+    const row = page.getByRole("row").filter({ hasText: label });
+    await expect(row.getByRole("rowheader")).toContainText(detail);
+    await expect(row.getByRole("cell")).toHaveText([rates.owner, rates.other, rates.every]);
+  }
+  for (const [study, file] of [
+    ["Extended", "reserved"],
+    ["Weighted", "reserved-weighted"],
+    ["Dortmund", "dortmund"],
+    ["HEROIC", "heroic"],
+  ] as const) {
+    const rates = recordedRates(file);
+    const article = page
+      .getByRole("article")
+      .filter({ has: page.getByRole("heading", { name: study, exact: true }) });
+    await expect(article.locator("dd")).toHaveText([
+      rates.enrollment,
+      rates.owner,
+      rates.other,
+      rates.every,
     ]);
-    await expect(
-      page.getByText(`${run.verified_both_final_readings}/${run.enrolled}`, { exact: true }),
-    ).toBeVisible();
   }
   await expect(page.getByRole("row").filter({ hasText: "Earlier joint model" })).toContainText(
     "1–3/1,125",

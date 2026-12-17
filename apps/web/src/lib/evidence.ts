@@ -141,7 +141,13 @@ const trials =
 const comparison = ["same_attempts", "same_verified", "other_attempts", "other_verified"];
 const shared = ["participants", "runs", "enrolled", "readings", "owners_all", ...comparison];
 const memory = [...shared, "owners_at_least_two"];
-const sealed = [...shared, "owners_both_final", ...comparison.map((key) => `final_${key}`)];
+const sealed = [
+  ...shared,
+  "owners_both_final",
+  "same_unusable",
+  "other_unusable",
+  ...comparison.map((key) => `final_${key}`),
+];
 const external = [
   ...shared,
   "same_opportunities",
@@ -153,6 +159,9 @@ const history = new Set(
     crossday_memory_cap61_paired: memory,
     crossday_sealed_four_paired: sealed,
     crossday_sealed_four_joint: sealed,
+    crossday_sealed_four_weighted: sealed,
+    crossday_sealed_four_extended: sealed,
+    crossday_sealed_four_margin: sealed,
     crossday_sealed_four_mixed: sealed,
     crossday_sealed_four_phase: sealed,
     external_holdout_four_joint: external,

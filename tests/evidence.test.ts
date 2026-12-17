@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, expect, test, vi } from "vitest";
 import { getReplayMetrics, subscribeReplayControls } from "../apps/web/src/lib/evidence";
+import { recordedRates } from "./recorded-rates";
 
 const archived =
   "Archived controls • includes historical testnet receipts • positive_ steps are legitimate";
@@ -148,6 +149,15 @@ test("fetches known replay measurements and ranges using a single read-only requ
     metric_20s_far: 0.008333,
     reference_4s_genuine_trials: 240,
     crossday_memory_cap61_paired_owners_at_least_two: 11,
+    crossday_sealed_four_weighted_same_verified_min: 65,
+    crossday_sealed_four_weighted_same_verified_max: 67,
+    crossday_sealed_four_weighted_other_verified: 0,
+    crossday_sealed_four_weighted_owners_all: 10,
+    crossday_sealed_four_extended_same_verified_min: 62,
+    crossday_sealed_four_extended_owners_both_final_max: 12,
+    crossday_sealed_four_extended_same_unusable: 1,
+    crossday_sealed_four_extended_other_unusable: 14,
+    crossday_sealed_four_margin_same_verified_max: 58,
     crossday_sealed_four_joint_final_same_verified_min: 20,
     crossday_sealed_four_joint_final_same_verified_max: 21,
     external_longterm_four_joint_other_verified_max: 65,
@@ -189,6 +199,12 @@ test("only a valid empty replay metrics report counts as missing", async () => {
       measurements: { external_holdout_four_joint_owners_all: 2.5 },
     }),
     Response.json({ mode: "replay", measurements: { external_holdout_four_joint_cutoff: 1 } }),
+    Response.json({ mode: "replay", measurements: { crossday_sealed_four_extended_cutoff: 1 } }),
+    Response.json({ mode: "replay", measurements: { crossday_sealed_four_margin_owner: 1 } }),
+    Response.json({
+      mode: "replay",
+      measurements: { crossday_sealed_four_weighted_other_unusable: -1 },
+    }),
     Response.json({ mode: "replay", measurements: {}, individual: "private" }),
   ]) {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply));
@@ -238,20 +254,28 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
   for (const [, name] of docs.matchAll(/\bmake ([a-z]+(?:-[a-z]+)*)\b/g))
     expect(targets).toContain(name);
 });
-test("public headline rates include other-person verifications from every phase run", () => {
+test("public headlines include every replay run and research retains earlier false accepts", () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-  type Run = { by_minute: Record<string, Record<string, number>> };
-  const study: { runs: Run[] } = JSON.parse(read("ml/metrics/phase.json"));
-  expect(study.runs.length).toBeGreaterThan(0);
-  for (const run of study.runs) {
-    const sum = (key: string) =>
-      Object.values(run.by_minute).reduce((n, x) => n + (x[key] ?? Number.NaN), 0);
-    for (const kind of ["genuine", "different"]) {
-      const numerator = sum(`${kind}_verified`);
-      const denominator = sum(`${kind}_attempts`).toLocaleString("en-US");
-      const ratio = `${numerator}/${denominator}`;
-      expect(read("README.md")).toContain(ratio);
-      expect(read("apps/web/src/app/site/pages.tsx")).toContain(ratio);
-    }
+  const current = recordedRates("weighted");
+  const readme = read("README.md");
+  expect(readme).toContain(current.owner);
+  expect(readme).toContain(current.other);
+  expect(read("apps/web/src/app/site/page.tsx")).toContain(current.both);
+  const research = read("apps/web/src/app/site/pages.tsx");
+  for (const model of [
+    "weighted",
+    "extended",
+    "margin",
+    "mixed",
+    "phase",
+    "dortmund",
+    "heroic",
+    "reserved",
+    "reserved-weighted",
+  ]) {
+    const rates = recordedRates(model);
+    expect(research).toContain(rates.owner);
+    expect(research).toContain(rates.other);
+    expect(research).toContain(rates.every);
   }
 });

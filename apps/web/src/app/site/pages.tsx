@@ -127,7 +127,7 @@ export function Security() {
             items={[
               [
                 "Someone else wears the headset",
-                "Mixed spectral model · 0/1,125 other-person signatures observed per run",
+                "Weighted model · 0/1,125 other-person signatures observed per lab run",
               ],
               [
                 "A recording of your signal",
@@ -167,7 +167,8 @@ export function Security() {
         <div className="site-panel">
           <Notes>
             {[
-              "The mixed spectral model verified 51 to 52 of 75 owner attempts a month later.",
+              "The Weighted model verified 65 to 67 of 75 owner attempts a month later.",
+              "The separate HEROIC Muse 2 study verified 2 to 3 of 231 attempts by other people.",
               "The earlier joint model verified 1 to 3 of 1,125 attempts by other people.",
               "The 61-channel cap accepted 1 of 675 attempts by other people.",
               "The live inlet validates stream metadata. It cannot authenticate a headset.",
@@ -213,7 +214,7 @@ const groups = [
       ],
       [
         "How accurate is it?",
-        "The mixed spectral model verified 51 to 52 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The three runs used the same recordings. Research compares these results with earlier models.",
+        "The Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The three runs used the same lab recordings. Research also reports false accepts on a separate wearable dataset.",
       ],
     ],
   ],
@@ -381,7 +382,10 @@ make demo
 }
 
 const comparisons = [
-  ["Mixed spectral model", "Current replay · 5 readings", "51–52/75", "0/1,125", "8/15"],
+  ["Weighted model", "Current replay · 5 readings", "65–67/75", "0/1,125", "10/15"],
+  ["Extended model", "Earlier study · 5 readings", "62–63/75", "0/1,125", "9–10/15"],
+  ["Margin model", "Shorter enrollment · 5 readings", "57–58/75", "0/1,125", "9/15"],
+  ["Mixed spectral model", "Prior replay · 5 readings", "51–52/75", "0/1,125", "8/15"],
   ["Four channels", "In memory · 3 readings", "31/45", "0/675", "8/15"],
   ["Full cap, 61 channels", "In memory · 3 readings", "33/45", "1/675", "9/15"],
   ["Four channels, sealed", "Earlier joint model · 5 readings", "49–52/75", "1–3/1,125", "6–7/15"],
@@ -400,17 +404,17 @@ export function Research() {
         <StatBlock
           value="0/1,125"
           label="Other-person signatures observed in each run."
-          source="Mixed spectral model · 3 runs"
+          source="Weighted model · 3 runs"
         />
         <StatBlock
-          value="51–52/75"
+          value="65–67/75"
           label="Owner signatures verified a month later."
-          source="Mixed spectral model · 5 readings"
+          source="Weighted model · 5 readings"
         />
         <StatBlock
-          value="10/15"
+          value="13–14/15"
           label="Owners who passed both final readings in each run."
-          source="Mixed spectral model · Minutes 4 and 5"
+          source="Weighted model · Minutes 4 and 5"
         />
         <StatBlock
           value="2.1×"
@@ -424,14 +428,15 @@ export function Research() {
           eyebrow="Evidence"
           title={
             <>
-              Six ways to compare
+              Nine trials on
               <br />
-              the same recordings.
+              one public cohort.
             </>
           }
         >
-          Fifteen of 16 people enrolled. Each row reports successful attempts and the owners who
-          passed every reading. Ranges span three runs on the same recordings.
+          Fifteen of 16 people enrolled. Ranges span three runs on the same recordings. The Weighted
+          totals include 1 owner attempt and 14 other-person attempts with unusable signals. Zero
+          observed false accepts on these recordings cannot establish zero risk.
         </SectionHeader>
         <div className="site-panel site-evidence">
           <table>
@@ -505,31 +510,106 @@ export function Research() {
       </section>
       <section>
         <SectionHeader number="03" eyebrow="Method" title="How we measured it.">
-          Run <code>make eval-mixed</code> for the current replay model. Compare earlier results
-          with <code>make eval-crossday</code> and <code>make eval-phase</code>.
+          Run <code>make eval-weighted</code> for the current public replay. Compare the same
+          enrollment with <code>make eval-extended</code> and a shorter one with{" "}
+          <code>make eval-margin</code>.
         </SectionHeader>
         <Features
           items={[
             [
               "database",
-              "Dataset",
-              "Sixteen people from this public dataset supplied the evaluation recordings. The return visit was about a month later.",
+              "Enroll on day one",
+              "Weighted uses two sessions. Each includes 120 seconds with eyes open and 120 seconds with eyes closed. Four channels supply eight minutes of EEG.",
               "OpenNeuro ds004148",
             ],
             [
               "repeat",
-              "Protocol",
-              "Enroll on the first visit and test on the return visit. Compare each enrolled person with everyone else.",
-              "Held-out recordings",
+              "Return a month later",
+              "Each of five readings pairs 60 seconds with eyes open and 60 seconds with eyes closed. The vault restores its backup before the fifth reading.",
+              "One return visit",
             ],
             [
               "info-circle",
-              "Scope",
-              "This small laboratory study measures repeated attempts. Headset performance requires testing with wearers.",
-              "Laboratory cap",
+              "Verify signatures",
+              "Each run issues fresh keys and tests each enrolled signer against the owner and everyone else. We reused this cohort to compare models.",
+              "ML-DSA-44 · lab recordings",
             ],
           ]}
         />
+      </section>
+      <section>
+        <SectionHeader
+          number="04"
+          eyebrow="Independent recordings"
+          title="How well does it travel?"
+        >
+          All four tests use the same cutoff of 1.35, chosen on a separate group of 16 people.
+          Extended and Weighted use the same 24 new participants. Each result covers three runs. The
+          home headset trial recorded false acceptances in every run.
+        </SectionHeader>
+        <div className="site-grid">
+          <article className="site-panel site-stack">
+            <small>Dortmund · Longer enrollment</small>
+            <h3>Extended</h3>
+            <p>Lab cap, five to six calendar years apart. Two owner readings were unusable.</p>
+            <Rows
+              items={[
+                ["Enrolled", "24/24"],
+                ["Owner passed", "37–38/48"],
+                ["Others passed", "0/1,104"],
+                ["Passed both", "18/24"],
+              ]}
+            />
+            <code>make eval-reserved</code>
+          </article>
+          <article className="site-panel site-stack">
+            <small>Dortmund · Longer enrollment</small>
+            <h3>Weighted</h3>
+            <p>
+              Same people, same readings. Both models include 46 unusable other-person attempts.
+            </p>
+            <Rows
+              items={[
+                ["Enrolled", "24/24"],
+                ["Owner passed", "33–34/48"],
+                ["Others passed", "0/1,104"],
+                ["Passed both", "14/24"],
+              ]}
+            />
+            <code>make eval-reserved</code>
+          </article>
+          <article className="site-panel site-stack">
+            <small>OpenNeuro ds005385 · Margin</small>
+            <h3>Dortmund</h3>
+            <p>A separate group with shorter enrollment and a return visit several years later.</p>
+            <Rows
+              items={[
+                ["Enrolled", "23/24"],
+                ["Owner passed", "33–37/46"],
+                ["Others passed", "0/1,058"],
+                ["Passed both", "14–16/23"],
+              ]}
+            />
+            <code>make eval-dortmund</code>
+          </article>
+          <article className="site-panel site-stack">
+            <small>Muse 2 · Margin</small>
+            <h3>HEROIC</h3>
+            <p>
+              Three return days. Totals include 6 unusable owner and 57 unusable other-person
+              attempts.
+            </p>
+            <Rows
+              items={[
+                ["Enrolled", "7/12"],
+                ["Owner passed", "4–5/21"],
+                ["Others passed", "2–3/231"],
+                ["Passed all three", "0/7"],
+              ]}
+            />
+            <code>make eval-heroic</code>
+          </article>
+        </div>
       </section>
     </>
   );

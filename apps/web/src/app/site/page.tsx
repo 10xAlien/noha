@@ -115,7 +115,7 @@ function AttackLab() {
             [
               "user-cross",
               "Impostor",
-              "The mixed spectral model accepted 0 of 1,125 other-person attempts in each run. The earlier joint model accepted one to three.",
+              "The Weighted model accepted 0 of 1,125 other-person attempts in each run. The earlier joint model accepted one to three.",
               "OpenNeuro ds004148 · 16 people",
             ],
           ]}
@@ -236,15 +236,15 @@ export default function Home() {
           <div className="site-grid site-factor">
             <div className="site-panel">
               <div>
-                <small>Mixed spectral model</small>
+                <small>Weighted model</small>
                 <h3>Is it you?</h3>
               </div>
               <div className="site-score">
-                <strong>10/15</strong>Passed both
+                <strong>13–14/15</strong>Passed both
               </div>
               <p>
-                A month later, 10 of 15 enrolled owners passed both final readings in each of three
-                runs on the same recordings.{" "}
+                A month later, 13 to 14 of 15 enrolled owners passed both final readings. The range
+                spans three runs on the same recordings.{" "}
                 <a href="/site/research" className="site-link">
                   Compare all studies
                 </a>

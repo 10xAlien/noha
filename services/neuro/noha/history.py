@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from .weighted import CUTOFF as WEIGHTED_CUTOFF
+
 # Only these historical count fields can reach /metrics. Ignore calibration and metadata.
 type Count = Annotated[int, Field(ge=0, le=1125)]
 type Counts = dict[str, int]
@@ -106,6 +108,8 @@ class _SealedRun(_Aggregate):
         totals = {
             "enrolled": self.enrolled,
             "readings": 5,
+            "same_unusable": sum(x.genuine_unusable for x in rows),
+            "other_unusable": sum(x.different_unusable for x in rows),
             "owners_all": every,
             "owners_both_final": both,
         }
@@ -143,20 +147,40 @@ class _SealedProfile(_Aggregate):
 
 
 class _Study(_History, _SealedProfile):
-    model: Literal["MixedEncoder", "PhaseEncoder"]
+    model: Literal[
+        "MixedEncoder", "PhaseEncoder", "MarginEncoder", "ExtendedEncoder", "WeightedEncoder"
+    ]
+    enrollment_seconds_per_condition_per_session: Literal[60, 120] = 60
     return_session: Literal[3]
     restore_before_minute: Literal[5]
 
 
+class _WeightedStudy(_Study):
+    training_subjects: Literal[32]
+    calibration_subjects: Literal[12]
+    cutoff: float
+
+
 def study(path: Path) -> dict[str, float]:
-    """Serve only the sealed results of the two named public studies."""
+    """Serve only the sealed results of the named public studies."""
     try:
-        if path.is_symlink() or path.name not in ("mixed.json", "phase.json"):
+        if path.is_symlink() or path.name not in (
+            "mixed.json",
+            "phase.json",
+            "margin.json",
+            "extended.json",
+            "weighted.json",
+        ):
             raise ValueError("Unexpected study")
-        report = _Study.model_validate_json(path.read_bytes())
+        schema = _WeightedStudy if path.stem == "weighted" else _Study
+        report = schema.model_validate_json(path.read_bytes())
+        if isinstance(report, _WeightedStudy) and report.cutoff != WEIGHTED_CUTOFF:
+            raise ValueError("Unexpected weighted cutoff")
         if (
             report.enrollment_sessions != [1, 2]
             or report.conditions != ["open", "closed"]
+            or report.enrollment_seconds_per_condition_per_session
+            != (120 if path.stem in ("extended", "weighted") else 60)
             or path.stem.capitalize() + "Encoder" != report.model
         ):
             raise ValueError("Unexpected study configuration")

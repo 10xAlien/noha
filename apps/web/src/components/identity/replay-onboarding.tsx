@@ -239,7 +239,11 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
           <Point
             icon="eye"
             title="Two first-day readings"
-            detail="Each pairs one minute of eyes-open rest with one minute of eyes-closed rest."
+            detail={
+              local
+                ? "Each pairs open and closed rest from your FCz-referenced cap. Noha checks both recordings."
+                : "Each pairs 120 s eyes open with 120 s eyes closed. Eight minutes total."
+            }
           />
           <Point
             icon="database"
@@ -247,7 +251,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             detail={
               local
                 ? "No raw samples enter the browser."
-                : "First download ≈ 30 MB. Noha verifies the files before use."
+                : "First download ≈ 60 MB. Noha verifies the files before use."
             }
           />
         </div>
@@ -448,7 +452,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         <Notice>
           {local
             ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
-            : "First use downloads about 15 MB per reading. You can try a different minute if a reading fails."}
+            : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}
         </Notice>
         <div>
           <Button variant="ghost" disabled={busy} onClick={close}>

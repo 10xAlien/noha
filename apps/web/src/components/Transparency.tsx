@@ -5,8 +5,12 @@ import { getReplayMetrics } from "@/lib/evidence";
 import { Button, GlassPanel, Heading, Icon } from "./ui";
 import "@/styles/lab.css";
 
+const publicModel = { name: "Weighted", prefix: "crossday_sealed_four_weighted" };
 const studies = [
-  ["Replay vault", "Mixed spectral model", "crossday_sealed_four_mixed"],
+  [`${publicModel.name} model`, "Current public replay", publicModel.prefix],
+  ["Extended model", "Earlier study", "crossday_sealed_four_extended"],
+  ["Margin model", "Shorter enrollment", "crossday_sealed_four_margin"],
+  ["Mixed spectral model", "Prior replay", "crossday_sealed_four_mixed"],
   ["Shape and phase", "Separate study", "crossday_sealed_four_phase"],
   ["Four sensors", "Held in memory", "crossday_memory_four_paired"],
   ["Full cap · 61 channels", "Held in memory", "crossday_memory_cap61_paired"],
@@ -18,6 +22,15 @@ const external = [
   ["Reserved cohort", "Site-adjusted", "external_holdout_four_joint"],
 ];
 type Report = Awaited<ReturnType<typeof getReplayMetrics>>;
+function formatCount(count: (key: string) => number | undefined, key: string) {
+  const fixed = count(key);
+  if (fixed !== undefined) return fixed.toLocaleString("en-US");
+  const low = count(`${key}_min`);
+  const high = count(`${key}_max`);
+  if (low !== undefined && high !== undefined)
+    return `${low.toLocaleString("en-US")}–${high.toLocaleString("en-US")}`;
+}
+
 function Results() {
   const [results, set] = useState<Report>();
   const [site, toggle] = useState(false);
@@ -34,6 +47,12 @@ function Results() {
   }, [mode, attempt]);
   const data = results?.status === "ready" ? results.data : null;
   const rows = site ? external : studies;
+  const current = (key: string) => data?.[`${publicModel.prefix}_${key}`];
+  const enrolled = current("enrolled");
+  const participants = current("participants");
+  const both = formatCount(current, "owners_both_final");
+  const unusableOwner = formatCount(current, "same_unusable");
+  const unusableOthers = formatCount(current, "other_unusable");
   return (
     <GlassPanel className="measures">
       <div className="spread">
@@ -79,12 +98,7 @@ function Results() {
               <tbody>
                 {rows.map(([label, detail, prefix]) => {
                   const count = (key: string) => data[`${prefix}_${key}`];
-                  const fmt = (k: string) =>
-                    count(k) !== undefined
-                      ? count(k).toLocaleString("en-US")
-                      : count(`${k}_min`) !== undefined && count(`${k}_max`) !== undefined
-                        ? `${count(`${k}_min`)}–${count(`${k}_max`)}`
-                        : "—";
+                  const fmt = (k: string) => formatCount(count, k) ?? "—";
                   const misses = count("participants") - count("enrolled");
                   // Draw the lower endpoint and keep the complete range in the adjacent text.
                   const owner = count("same_verified") ?? count("same_verified_min");
@@ -147,20 +161,25 @@ function Results() {
               </tbody>
             </table>
           </div>
-          <p className="mono-note">
-            {!site &&
-              data.crossday_memory_four_paired_participants !== undefined &&
-              data.crossday_memory_four_paired_enrolled !== undefined && (
+          {!site && enrolled !== undefined && participants !== undefined && (
+            <p className="mono-note">
+              {publicModel.name} · {enrolled}/{participants} enrolled
+              {both !== undefined && (
                 <>
-                  {data.crossday_memory_four_paired_enrolled}/
-                  {data.crossday_memory_four_paired_participants} enrolled ·{" "}
-                  {data.crossday_memory_four_paired_participants -
-                    data.crossday_memory_four_paired_enrolled}{" "}
-                  missed enrollment ·{" "}
+                  {" "}
+                  · {both}/{enrolled} passed both final readings
                 </>
               )}
-            Ranges per run · same recordings · marks show lower bounds
-          </p>
+              {unusableOwner !== undefined && unusableOthers !== undefined && (
+                <>
+                  {" "}
+                  · Unusable attempts included ({unusableOwner} by owners, {unusableOthers} by
+                  others)
+                </>
+              )}
+            </p>
+          )}
+          <p className="mono-note">Ranges per run · same recordings · marks show lower bounds</p>
           {data.metric_20s_eer !== undefined && (
             <p className="mono-note">
               Separate within-visit test · 20 s held-out EER{" "}
@@ -255,7 +274,7 @@ export function Transparency() {
             "A headset stream can have an unverified source.",
             "Leaked helper data can aid offline guessing.",
             "The fee payer still signs with Ed25519.",
-            "Repeated lab readings cannot establish live error rates.",
+            "Zero observed false accepts in a study cannot rule out future errors.",
           ].map((x) => (
             <p key={x}>
               <Icon name="info-circle" size="sm" />

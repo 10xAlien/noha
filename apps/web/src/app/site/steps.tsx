@@ -6,18 +6,18 @@ const steps = [
   {
     label: "Learn your signal",
     title: "Noha learns how your signal looks.",
-    text: "Run make demo and choose Get started. Participant 46 is a selected example. Each of two first-day sessions pairs a minute of eyes-open rest with a minute of eyes-closed rest.",
+    text: "Run make demo and choose Get started. Participant 46 is a selected example. Each of two first-day sessions pairs two minutes of eyes-open rest with two minutes of eyes-closed rest.",
     illustration: (
       <div className="site-study">
         <div className="site-imprint">
-          <strong>4 min</strong>
+          <strong>8 min</strong>
           <small>Enrollment</small>
         </div>
         <Rows
           items={[
             ["Electrodes", "AF7 · AF8 · TP9 · TP10"],
-            ["Eyes open", "60 s per session"],
-            ["Eyes closed", "60 s per session"],
+            ["Eyes open", "120 s per session"],
+            ["Eyes closed", "120 s per session"],
             ["Sessions", "2 on day one"],
           ]}
         />
@@ -28,7 +28,7 @@ const steps = [
   {
     label: "Unlock the key",
     title: "Your signal unlocks the key.",
-    text: "Choose Minute 4 from the same participant’s return visit a month later. Error correction and the device key recover the signer. The engine checks its signature on a fresh challenge.",
+    text: "Choose Minute 4 from the same participant a month later. The engine uses 60 s eyes open and 60 s eyes closed with the device key to recover the signer and verify a fresh challenge.",
     illustration: (
       <>
         <div className="site-imprint">

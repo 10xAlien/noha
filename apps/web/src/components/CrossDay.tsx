@@ -379,8 +379,10 @@ function VaultPanel({
             {other
               ? "This participant differs from the person who enrolled. The engine will check the recording against the same vault."
               : vault.local
-                ? "The engine reads the configured EEG files on this device."
-                : `OpenNeuro ds004148 · 60 s eyes open and 60 s eyes closed per reading. First download ≈ ${enrolled ? 15 : 30} MB.`}
+                ? "Local files · Paired eyes-open and eyes-closed recordings."
+                : enrolled
+                  ? "OpenNeuro ds004148 · 60 s eyes open and 60 s eyes closed. First download ≈ 15 MB."
+                  : "OpenNeuro ds004148 · Two sessions, each with 120 s eyes open and 120 s eyes closed. First download ≈ 60 MB."}
           </p>
           {!enrolled && (
             <p className="sub">

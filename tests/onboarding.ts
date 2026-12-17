@@ -20,8 +20,11 @@ export async function completeOnboarding(page: Page): Promise<string> {
   await button("Get started").click();
   await screen("Choose a signal source", "2-source");
   await expect(page.getByLabel("Enrollment recording")).toHaveValue("46");
+  await expect(page.getByText(/120 s eyes open with 120 s eyes closed/)).toBeVisible();
+  await expect(page.getByText(/First download ≈ 60 MB/)).toBeVisible();
   await button("Check signal").click();
   await screen("Check the signal", "3-signal");
+  await expect(page.getByText(/20 of 30 clean intervals/)).toBeVisible();
   await expect(page.getByRole("progressbar", { name: /usable intervals/ })).toHaveCount(4);
   await button("Continue").click();
   await screen("Enroll your vault", "4-enroll");
@@ -38,6 +41,7 @@ export async function completeOnboarding(page: Page): Promise<string> {
   await button("Continue").click();
   await screen("Unlock with a later recording", "6-unlock");
   await expect(page.getByLabel("Reading", { exact: true })).toHaveValue("4");
+  await expect(page.getByText(/60 s eyes open with 60 s eyes closed/)).toBeVisible();
   await button("Unlock vault").click();
   await screen("Your vault is unlocked", "7-account");
   await button("Add passkey").click();

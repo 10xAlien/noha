@@ -333,6 +333,8 @@ def test_crossday_metrics_expose_only_historical_counts(historical: TestClient) 
     common |= {
         "readings": 5,
         "same_attempts": 75,
+        "same_unusable": 1,
+        "other_unusable": 14,
         "other_attempts": 1125,
         "final_same_attempts": 30,
         "final_other_attempts": 450,
@@ -465,3 +467,26 @@ def test_external_studies_are_separate(historical: TestClient) -> None:
     assert result["external_longterm_four_joint_other_verified_max"] == 65
     replay.HOLDOUT.write_text("invalid")
     assert historical.get("/metrics").status_code == 503
+
+
+def test_new_studies_reject_mismatched_profile_and_duration(historical: TestClient) -> None:
+    path = replay.SEALED.with_name("weighted.json")
+    report = _reference(path)
+    path.write_text(json.dumps(report))
+    fields = historical.get("/metrics").json()["measurements"]
+    prefix = "crossday_sealed_four_weighted_"
+    assert fields[prefix + "same_verified_min"] == 65
+    assert fields[prefix + "same_verified_max"] == 67
+    assert fields[prefix + "owners_all"] == 10
+    assert fields[prefix + "other_verified"] == 0
+    assert fields[prefix + "other_unusable"] == 14
+    assert all(key.startswith(prefix) and "cutoff" not in key for key in fields)
+    for change in (
+        {"model": "ExtendedEncoder"},
+        {"cutoff": 0.83},
+        {"training_subjects": 33},
+        {"calibration_subjects": 11},
+        {"enrollment_seconds_per_condition_per_session": 60},
+    ):
+        path.write_text(json.dumps(report | change))
+        assert historical.get("/metrics").status_code == 503

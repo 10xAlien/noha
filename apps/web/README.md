@@ -5,11 +5,17 @@ Run `make demo` from the repository root to open the [Neural Console](http://loc
 ## From the site to a signature
 
 1. Open the [home page](http://localhost:3000/site). **Play video** opens the locally hosted [two-minute film](public/story/noha.webm). Pause to jump among five chapters. Press **K** for playback, **C** for captions or **F** for full screen.
-2. Choose **Get started** on the page or at the end of the film. [Guided setup](http://localhost:3000/?view=onboarding) checks day-one signal quality, enrolls a signer, lets you test backup recovery and unlocks with a later recording. New vaults use the [mixed EEG model](../../ml/COHERENCE.md). Try participant 46 and minute 4, then add a passkey or continue.
+2. Choose **Get started** on the page or at the end of the film. [Guided setup](http://localhost:3000/?view=onboarding) checks day-one signal quality, enrolls a signer, lets you test backup recovery and unlocks with a later recording. Try participant 46 and minute 4, then add a passkey or continue.
 3. Choose **Sign a local payment** for a simulated XLM transfer. Use minute 5 to sign the reviewed instruction. The [recordings guide](../../docs/RECORDINGS.md) covers local receipt verification, persistent vaults and private EEG imports.
 4. For a separate [Stellar testnet run](../../docs/RECORDINGS.md#sign-on-stellar-testnet), choose **Open Stellar testnet** and unlock again if prompted. **Create and fund** deploys a smart account and funds it with one test XLM. A second review authorizes the heartbeat and return payment. Network activity links to the ledger and **Download proof** saves signed envelopes.
 
 Public replay enables testnet review by default. With `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, add `NOHA_TESTNET=1` to opt in. `NOHA_TESTNET=0 make demo` disables the testnet UI and routes.
+
+## Which recordings the vault uses
+
+New public vaults use [Weighted](../../services/neuro/noha/weighted.py). The two first-day sessions each pair 120 seconds of eyes-open rest with 120 seconds of eyes-closed rest. Enrollment uses eight minutes in all, about 60 MB on first download. Each session needs at least 20 of 30 clean intervals. Each return reading pairs 60 seconds per condition, about 15 MB on first download.
+
+New private v1 vaults use the [Margin model](../../ml/MARGIN.md) with the conservative 1.35 cutoff for FCz-referenced recordings. Each first-day reading uses 60 seconds per condition and needs 10 of 15 clean intervals. Use `--enroll-second` for [extended private enrollment](../../docs/RECORDINGS.md#use-two-of-your-own-visits). This requires 20 of 30 clean intervals in each session and keeps the same one-minute-per-condition return check. The [independent studies](../../ml/INDEPENDENT.md) report separate results for the Dortmund lab cap and HEROIC Muse 2.
 
 For **MOCK** controls, run `make dev` and open the [practice console](http://127.0.0.1:3000). [Live acquisition](../../docs/LIVE.md) uses the local LSL command.
 
