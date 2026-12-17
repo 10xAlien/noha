@@ -11,7 +11,7 @@ export default defineConfig({
   use: { channel: process.env.NOHA_BROWSER || undefined },
   webServer: replay
     ? {
-        command: "NOHA_OPEN=0 make demo",
+        command: "env -u NOHA_RECORDINGS -u NOHA_VAULT_DIR NOHA_OPEN=0 make demo",
         gracefulShutdown: { signal: "SIGTERM", timeout: 10000 },
         url,
         timeout: 150000,

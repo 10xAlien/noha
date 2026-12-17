@@ -12,7 +12,9 @@ for (const width of [1440, 390]) {
     await expect(trial).toContainText("verified", { timeout: 130_000 });
     await expect(trial).toContainText("Simulated blink response · local only");
     await expect(trial).toContainText("Finished");
-    await expect(page.locator(".pill")).toBeDisabled();
+    await expect(page.locator(".pill")).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Enroll with EEG", exact: true })).toBeEnabled();
+    await expect(page.locator(".spectrum polyline")).toHaveCount(4);
     await expect(page.locator(".trace").first()).toHaveAttribute(
       "aria-label",
       /raw signal unavailable/,
@@ -88,4 +90,195 @@ test("the console separates the historical control, lab cap and external site co
   const rows = page.getByRole("row");
   await expect(rows.filter({ hasText: "Initial site transfer" })).toContainText("64–65/480");
   await expect(rows.filter({ hasText: "Reserved cohort" })).toContainText("0/312");
+});
+
+test("enroll, reject another participant, restore, sign and verify both factors", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(420_000);
+  const engine = "http://127.0.0.1:8787/vault";
+  const web = "http://localhost:3000";
+  const headers = { origin: web, "X-Noha-Vault": "1" };
+  const state = async () => (await request.get(engine, { headers })).json();
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  const click = (name: string) => dialog.getByRole("button", { name, exact: true }).click();
+  const shot = async (name: string) => {
+    if (process.env.NOHA_SCREENSHOTS === "1") {
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `.cache/crossday/${name}.png`, animations: "disabled" });
+    }
+  };
+  const failure: string[] = [];
+  page.on("pageerror", (error) => failure.push(error.message));
+  page.on("request", (req) => {
+    if (req.method() === "POST" && !req.url().startsWith(engine) && !req.url().startsWith(web))
+      failure.push(req.url());
+  });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      protocol: "ctap2",
+      transport: "internal",
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(web);
+  await expect(btn("Enroll with EEG")).toBeEnabled({ timeout: 30000 });
+  await expect(page.locator(".spectrum polyline")).toHaveCount(4);
+  await shot("start");
+  await btn("Enroll with EEG").click();
+  await expect(page.getByLabel("Enrollment recording")).toHaveValue("46");
+  await shot("day1");
+  await click("Enroll vault");
+  await expect(btn("Unlock vault")).toBeEnabled({ timeout: 180000 });
+  const enrolled = await state();
+  expect(enrolled.account.balances.XLM).toBe("500.00");
+  expect(enrolled.unlockedUntil).toBeNull();
+  const signer = enrolled.account.credentialId;
+  await page.getByLabel("Return recording", { exact: true }).selectOption("45");
+  await click("Unlock vault");
+  await expect(dialog.getByRole("alert")).toContainText("did not unlock", { timeout: 120000 });
+  await shot("refused");
+  expect((await state()).unlockedUntil).toBeNull();
+  await page.reload();
+  await btn("Unlock with EEG").click();
+  await expect(page.getByLabel("Reading", { exact: true })).toHaveValue("4");
+  await click("Unlock vault");
+  await expect(dialog.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
+    timeout: 120000,
+  });
+  const unlocked = await state();
+  expect(unlocked.lastProof.commitment).toBe(signer);
+  await shot("later");
+  await click("Send");
+  await btn("Review").click();
+  await expect(page.getByLabel("Reading", { exact: true })).toHaveValue("5");
+  await expect(dialog.locator('option[value="4"]')).toHaveCount(0);
+  await shot("intent");
+  await click("Approve with your mind");
+  await expect(dialog.getByRole("heading", { name: "Signature verified" })).toBeVisible({
+    timeout: 120000,
+  });
+  const paid = await state();
+  expect(paid.account.balances.XLM).toBe("475.00");
+  expect(paid.account.history).toHaveLength(1);
+  expect(paid.lastProof.commitment).toBe(signer);
+  expect(paid.lastProof.id).not.toBe(unlocked.lastProof.id);
+  await shot("receipt");
+  const download = async (label: string) => {
+    const [receipt] = await Promise.all([
+      page.waitForEvent("download"),
+      dialog.getByRole("link", { name: "Download receipt" }).click(),
+    ]);
+    const path = `.cache/crossday/${label}.json`;
+    await receipt.saveAs(path);
+    const { execFileSync } = await import("node:child_process");
+    const output = execFileSync(
+      ".venv/bin/python",
+      ["-m", "noha.receipt", path, "--commitment", signer],
+      { encoding: "utf8", env: { ...process.env, PYTHONPATH: "services/neuro:." } },
+    );
+    expect(output).toContain("Verified local ML-DSA-44 transfer");
+    return output;
+  };
+  expect(await download("verified-payment")).toContain(unlocked.lastProof.id);
+  await click("Done");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${web}/?view=security`);
+  await btn("Restore backup").click();
+  await shot("mobile-restore");
+  await click("Restore backup");
+  await expect(btn("Unlock vault")).toBeEnabled();
+  expect((await state()).account.credentialId).toBe(signer);
+  await click("Unlock vault");
+  await expect(dialog.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
+    timeout: 30000,
+  });
+  await shot("mobile-unlock");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await btn("Add passkey").click();
+  await shot("passkey");
+  await click("Add passkey");
+  await expect(dialog).toHaveCount(0, { timeout: 12000 });
+  const guarded = await state();
+  expect(guarded.passkey).toBe(true);
+  const missing = await request.post(`${engine}/sign`, {
+    headers,
+    data: { revision: guarded.revision, amount: "120.00", recipient: "Ada", person: 46, minute: 5 },
+  });
+  expect(missing.status()).toBe(403);
+  expect((await state()).account.history).toHaveLength(1);
+  await page.goto(`${web}/?view=send`);
+  await page.getByLabel("You send").fill("120");
+  await shot("passkey-needed");
+  await btn("Review").click();
+  await shot("dual-review");
+  await click("Approve with your mind and passkey");
+  await expect(dialog.getByRole("heading", { name: "Signature verified" })).toBeVisible({
+    timeout: 30000,
+  });
+  await shot("dual-signed");
+  expect(await download("verified-dual")).toContain("Verified WebAuthn assertion");
+  const dual = await state();
+  expect(dual.lastProof.passkey).toBe(true);
+  expect(dual.account.balances.XLM).toBe("355.00");
+  expect(dual.account.history).toHaveLength(2);
+  await click("Done");
+  await page.goto(`${web}/?view=security`);
+  await btn("Reissue credential").click();
+  await click("Reissue credential");
+  await expect(btn("Unlock vault")).toBeEnabled({ timeout: 30000 });
+  const reissued = await state();
+  expect(reissued.account.credentialId).toBe(signer);
+  expect(reissued.lastProof.kind).toBe("reissue");
+  expect(reissued.passkey).toBe(true);
+  expect(reissued.unlockedUntil).toBeNull();
+  // Use a new disposable account for the 86 XLM order. The previous one has 55 XLM left.
+  await page.keyboard.press("Escape");
+  await page.goto(`${web}/?view=onboarding`);
+  await dialog.getByText("Manage vault", { exact: true }).click();
+  await click("Replace vault");
+  await click("Replace vault");
+  await expect(btn("Unlock vault")).toBeEnabled({ timeout: 30000 });
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${web}/?view=agents`);
+  await btn("Unlock to approve").click();
+  await click("Unlock vault");
+  await click("Return to request");
+  await btn("Approve with your mind").click();
+  await shot("mobile-agent");
+  await click("Approve with your mind");
+  await expect(dialog.getByRole("heading", { name: "Signature verified" })).toBeVisible({
+    timeout: 30000,
+  });
+  await shot("mobile-agent-signed");
+  const agent = await state();
+  expect(agent.account.balances.XLM).toBe("414.00");
+  expect(agent.account.history[0].kind).toBe("agent");
+  expect(agent.request).toBeNull();
+  await click("Done");
+  await expect(page.getByText("Nothing waiting")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(web);
+  await btn("Manage vault").click();
+  await click("Lock vault");
+  await expect(btn("Unlock vault")).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".vault-progress .dial")).toHaveText("3/3Signed");
+  await shot("signed-locked");
+  await btn("View activity").click();
+  await page.getByRole("button", { name: /Agent approval for Northwind Air/ }).click();
+  await expect(dialog).toContainText(agent.lastProof.digest);
+  await expect(dialog.getByRole("link", { name: /receipt/i })).toBeVisible();
+  expect(failure).toEqual([]);
 });
