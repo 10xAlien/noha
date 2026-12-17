@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .live import LiveError
+from .live_vault import configured_store
 from .loopback import ORIGINS
 from .vault.signing import CONTEXT, Signature
 
@@ -31,8 +32,11 @@ TIMEOUT = 5
 
 
 class Monitor(Protocol):
+    @property
+    def persistent(self) -> bool: ...
     def start(self, name: str, *, consent: bool) -> State: ...
-    def enroll(self) -> State: ...
+    def enroll(self, *, save: bool = False) -> State: ...
+    def unlock(self) -> State: ...
     def submit(self, digest: bytes) -> State: ...
     def consume(self, digest: bytes) -> Signature: ...
     def snapshot(self) -> State: ...
@@ -41,9 +45,11 @@ class Monitor(Protocol):
 
 class Command(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    action: Literal["connect", "status", "enroll", "approve", "confirm", "stop"]
+    action: Literal["connect", "status", "enroll", "unlock", "approve", "confirm", "stop"]
     name: str = Field(default="", max_length=128, pattern=r"^[\w.(): @+\-]*$")
     consent: bool = False
+    save: bool = False
+    proofId: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class Session:
@@ -87,6 +93,10 @@ class Session:
 
     def dispatch(self, token: str, cmd: Command) -> State:
         self.expire()
+        if (cmd.save and cmd.action != "enroll") or (
+            cmd.proofId is not None and cmd.action != "confirm"
+        ):
+            raise LiveError("Check the live action and request.")
         if cmd.action == "connect":
             if self.owner or not cmd.consent or not cmd.name.strip():
                 raise LiveError("Stop the active session or check consent and the stream name.")
@@ -111,10 +121,21 @@ class Session:
         if cmd.action == "enroll":
             if self.pending is not None or state["enrolled"]:
                 raise LiveError("Stop this session before enrolling again.")
-            state = self.monitor.enroll()
+            if cmd.save != self.monitor.persistent:
+                raise LiveError("Confirm storage consent for this enrollment.")
+            state = self.monitor.enroll(save=cmd.save)
+        elif cmd.action == "unlock":
+            if self.pending is not None or not self.monitor.persistent:
+                raise LiveError("Unlock requires a saved enrollment.")
+            state = self.monitor.unlock()
         elif cmd.action == "approve":
             key = state["commitment"]
-            if self.pending is not None or not isinstance(key, str) or not state["enrolled"]:
+            if (
+                self.pending is not None
+                or not isinstance(key, str)
+                or not state["enrolled"]
+                or not state["unlocked"]
+            ):
                 raise LiveError("An enrolled signer and a new review are required.")
             digest = sha256(INTENT + token_bytes(32)).digest()
             self.receipt = None
@@ -128,7 +149,12 @@ class Session:
                 raise
         elif cmd.action == "confirm":
             digest = self.pending
-            if digest is None or not state["verified"]:
+            if (
+                digest is None
+                or not state["verified"]
+                or not cmd.proofId
+                or not compare_digest(cmd.proofId, digest.hex())
+            ):
                 raise LiveError("Finish a fresh identity and blink check first.")
             try:
                 proof = self.monitor.consume(digest)
@@ -146,7 +172,13 @@ class Session:
             finally:
                 self.pending = None
             state = self.monitor.snapshot()
-        return {**state, "receipt": self.receipt, "pending": self.pending is not None}
+        return {
+            **state,
+            "persistent": self.monitor.persistent,
+            "receipt": self.receipt,
+            "pending": self.pending is not None,
+            "proofId": self.pending.hex() if self.pending and state["verified"] else None,
+        }
 
 
 def create_app(
@@ -157,7 +189,7 @@ def create_app(
     if monitor is None:
         from .awake import LiveMonitor
 
-        monitor = LiveMonitor()
+        monitor = LiveMonitor(store=configured_store())
     session = Session(monitor, log, clock)
 
     async def guard() -> None:
@@ -196,7 +228,7 @@ def create_app(
 
     @app.get("/health")
     async def health() -> State:
-        return {"mode": "live"}
+        return {"mode": "live", "persistent": session.monitor.persistent}
 
     @app.post("/live")
     async def live(request: Request, cmd: Command) -> JSONResponse:

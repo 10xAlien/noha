@@ -2,7 +2,9 @@
 
 from hashlib import sha256
 
+import pytest
 from fastapi.testclient import TestClient
+from noha.live import LiveError
 from noha.live_api import create_app
 from noha.loopback import API, ORIGIN
 from noha.vault.signing import sign_digest
@@ -11,7 +13,22 @@ HEADERS = {"Origin": ORIGIN, "X-Noha-Session": "a" * 32}
 START = {"action": "connect", "name": "test-outlet", "consent": True}
 
 
+def test_live_health_is_inert_and_requires_an_absolute_directory(monkeypatch, tmp_path):
+    monkeypatch.delenv("NOHA_LIVE_VAULT_DIR", raising=False)
+    with TestClient(create_app(), base_url=API) as client:
+        assert not client.get("/health").json()["persistent"]
+    monkeypatch.setenv("NOHA_LIVE_VAULT_DIR", "relative")
+    with pytest.raises(LiveError, match="absolute"):
+        create_app()
+    monkeypatch.setenv("NOHA_LIVE_VAULT_DIR", str(tmp_path))
+    with TestClient(create_app(), base_url=API) as client:
+        assert client.get("/health").json()["persistent"]
+    assert not (tmp_path / "live-v1").exists()
+
+
 class Double:
+    persistent = False
+
     def __init__(self):
         self.phase = "off"
         self.consumed = []
@@ -23,7 +40,8 @@ class Double:
         self.phase = "scanning"
         return self.snapshot()
 
-    def enroll(self):
+    def enroll(self, *, save=False):
+        assert save == self.persistent
         self.phase = "enrolled"
         return self.snapshot()
 
@@ -47,6 +65,7 @@ class Double:
         return {
             "phase": self.phase,
             "enrolled": enrolled,
+            "unlocked": enrolled,
             "verified": self.phase == "verified",
             "commitment": self.key if enrolled else None,
         }
@@ -65,6 +84,7 @@ def test_consent_origin_lease_and_closed_schema(tmp_path):
         refused = client.post("/live", json={**START, "digest": "sensitive"})
         assert refused.status_code == 422 and "sensitive" not in refused.text
         assert monitor.phase == "off"
+        assert client.get("/health").json() == {"mode": "live", "persistent": False}
         assert client.post("/live", json=START).status_code == 200
         assert (
             client.post(
@@ -89,15 +109,30 @@ def test_one_time_confirmation_commitment_and_journal(tmp_path):
         assert client.post("/live", json=START).headers["cache-control"] == "no-store"
         assert act("approve").status_code == 409
         assert act("enroll").status_code == 200
-        assert act("approve").json()["pending"]
+        requested = act("approve").json()
+        assert requested["pending"]
         assert act("approve").status_code == 409
         digest = monitor.digest
-        assert act("confirm").json()["receipt"] == digest.hex()
+        assert requested["proofId"] == digest.hex()
         assert act("confirm").status_code == 409
-        assert act("approve").json()["pending"]
+        assert not monitor.consumed
+        first = {"action": "confirm", "proofId": requested["proofId"]}
+        confirmed = client.post("/live", json=first).json()
+        assert confirmed["receipt"] == digest.hex() and confirmed["proofId"] is None
+        assert client.post("/live", json=first).status_code == 409
+        assert act("confirm").status_code == 409
+        second = act("approve").json()
+        assert second["pending"] and second["proofId"] != requested["proofId"]
         assert monitor.digest != digest
+        assert client.post("/live", json=first).status_code == 409
+        assert monitor.consumed == [digest]
         monitor.seed[:] = sha256(b"other").digest()
-        assert act("confirm").status_code == 409
+        assert (
+            client.post(
+                "/live", json={"action": "confirm", "proofId": second["proofId"]}
+            ).status_code
+            == 409
+        )
         assert act("approve").json()["pending"]
         cancelled = monitor.digest
         assert act("stop").status_code == 200
@@ -138,6 +173,22 @@ def test_automatic_denial_and_lease_journal(tmp_path):
         assert not monitor.consumed
     outcomes = [row.split(" · ")[3] for row in journal.read_text().splitlines()]
     assert outcomes == ["requested", "refused", "requested", "cancelled"]
+
+
+def test_storage_consent_is_explicit_and_bound_to_enroll(tmp_path):
+    monitor = Double()
+    monitor.persistent = True
+    journal = tmp_path / "local.md"
+    with TestClient(create_app(monitor, journal), base_url=API, headers=HEADERS) as client:
+        assert client.get("/health").json() == {"mode": "live", "persistent": True}
+        assert client.post("/live", json={**START, "save": True}).status_code == 409
+        client.post("/live", json=START).raise_for_status()
+        assert client.post("/live", json={"action": "enroll"}).status_code == 409
+        assert monitor.phase == "scanning"
+        assert client.post("/live", json={"action": "enroll", "save": 1}).status_code == 422
+        client.post("/live", json={"action": "enroll", "save": True}).raise_for_status()
+        assert monitor.phase == "enrolled"
+    assert not journal.exists()
 
 
 def test_journal_failure_prevents_confirmation(tmp_path):

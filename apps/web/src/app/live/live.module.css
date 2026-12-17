@@ -15,6 +15,7 @@
 .shell p, .shell small { color: var(--color-text-secondary); }
 .grid, .form, .panel, .form label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-5);
 }
@@ -28,11 +29,32 @@
   border: var(--glass-line);
   border-radius: var(--radius-md);
 }
-.form .check { grid-template-columns: auto 1fr; align-items: start; }
-.form input, .panel progress { accent-color: var(--color-status-present-fg); }
+.panel .check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap:var(--space-2);
+}
+.panel input, .panel progress { accent-color: var(--color-status-present-fg); }
 .panel progress { width: 100%; }
-.contacts { display:grid; grid-template-columns: repeat(4,1fr); gap: var(--space-2); }
-.contacts div { display:grid; gap: var(--space-2); justify-items:center; font: var(--text-mono-m); }
+.contacts { display:grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.contacts div {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-2);
+  justify-items: center;
+  font: var(--text-mono-m);
+  text-align: center;
+}
+.contacts small, .contacts b { font:var(--text-label-s); }
+.contacts b { color: var(--color-text-tertiary); }
+.contacts [data-ok="true"] b { color:var(--color-status-present-text); }
+.contacts [data-ok="false"] b { color:var(--color-status-challenge-text); }
+.contacts [data-ok="false"] span {
+  color:var(--color-status-challenge-text);
+  background:var(--color-status-challenge-bg);
+  border-color:var(--color-status-challenge-border);
+}
 .contacts span {
   display:grid;
   place-items:center;
@@ -40,6 +62,7 @@
   aspect-ratio: 1;
   border-radius: 50%;
   border: var(--glass-line);
+  transition: background var(--duration-base), color var(--duration-base), border-color var(--duration-base);
 }
 .contacts [data-ok="true"] span, .receipt {
   color: var(--color-status-present-text);
@@ -47,11 +70,39 @@
   border-color: var(--color-status-present-border);
 }
 .review { margin-top: var(--space-5); }
+.advice {
+  display:flex;
+  align-items:flex-start;
+  border: var(--glass-line);
+  border-radius: var(--radius-md);
+  gap:var(--space-3);
+  padding:var(--space-3);
+  background:var(--color-glass-sheen);
+  color:var(--color-text-secondary);
+  font:var(--text-body-s);
+}
+.advice strong { display:block; color:var(--color-text-primary); margin-bottom:var(--space-1); }
+.reason { flex-basis:100%; font:var(--text-body-s); }
+.signer { min-width:0; font:var(--text-body-s); }
+.signer summary { cursor:pointer; }
+.signer p { margin-top: var(--space-2); }
+.signer code {
+  display:block;
+  user-select:all;
+  overflow-wrap:anywhere;
+  font:var(--text-mono-s);
+  padding:var(--space-2) 0;
+}
+.panel [role="alert"] { color:var(--color-status-locked-text); }
 .receipt { width:100%; padding: var(--space-3); border-radius:var(--radius-md); overflow-wrap:anywhere; }
 .cue { display:grid; gap:var(--space-3); font:var(--text-number-xl); }
 .cue small {font:var(--text-label-m);}
 @media (max-width: 740px) {
-  .grid { grid-template-columns: minmax(0,1fr); }
+  .shell { padding:var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom)); }
+  .grid { grid-template-columns: minmax(0,1fr); gap:var(--space-4); }
+  .form, .panel { gap:var(--space-4); }
+  .panel button, .review button { white-space:normal; }
+  .contacts small { overflow-wrap:anywhere; }
   .shell > section { margin-top:var(--space-6); }
   .review button { width: 100%; }
 }

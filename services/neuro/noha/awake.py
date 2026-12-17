@@ -15,13 +15,15 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
 
 from .alertness import EPOCH, Alertness, WakeModel
 from .encoder import SAMPLE_RATE as HZ
-from .encoder import Encoder, Matrix
+from .encoder import Encoder, Matrix, normalize
 from .live import LiveError, open_stream
+from .live_vault import Saved, binding
 from .liveness import detect
 from .matching import CHECKS, ENROLL, HOP, PROBE, step, usable_channels
 from .presence import Challenge, PresenceMachine
 from .vault.gate import Credential, UnlockError
 from .vault.projection import warm_decoder
+from .vault.session_store import SessionStore
 from .vault.signing import CONTEXT, Signature
 
 type State = dict[str, object]
@@ -43,12 +45,20 @@ _ADJUST = "Adjust the headset for contact on all four electrodes."
 _WAIT = "Wait for two consecutive awake windows with good contact."
 
 
+def _tag(block: Matrix) -> bytes:
+    return sha256(block.astype("<f8").tobytes()).digest()
+
+
 class LiveMonitor:
     """One trusted local consumer. Only an explicit start with consent opens the inlet."""
 
-    def __init__(self, *, clock: Callable[[], float] = monotonic) -> None:
+    def __init__(
+        self, *, clock: Callable[[], float] = monotonic, store: SessionStore | None = None
+    ) -> None:
         self._clock = clock
         self._lock = RLock()
+        self._store = store
+        self._used: set[bytes] = set()
         self._generation = 0
         self._machine = PresenceMachine("live", clock=clock)
         self._phase: Phase = "off"
@@ -64,7 +74,9 @@ class LiveMonitor:
         self._alertness: Alertness = "unknown"
         self._history: deque[Matrix] = deque(maxlen=ENROLL * 2)
         self._seen: set[bytes] = set()
-        self._used: set[bytes] = set()
+        self._profile = ""
+        self._restored = False
+        self._revoke_review()
         self._credential: Credential | None = None
         self._device = b""
         self._template = np.empty(0, dtype=np.float64)
@@ -72,6 +84,7 @@ class LiveMonitor:
         self._clear_request()
 
     def _clear_request(self) -> None:
+        self._unlocking = False
         self._since = self._clock()
         self._count = 0
         self._digest = b""
@@ -80,7 +93,29 @@ class LiveMonitor:
         self._candidate = np.empty(0, dtype=np.float64)
         self._expiry = 0.0
 
+    @property
+    def persistent(self) -> bool:
+        return self._store is not None
+
+    def _unlocked(self) -> bool:
+        return self._credential is not None and (
+            not self.persistent or self._clock() < self._unlock_until
+        )
+
+    def _revoke_review(self) -> None:
+        self._unlock_until = 0.0
+        self._review_reference: Matrix | None = None
+
+    def _matches(self, model: Encoder, probe: Matrix) -> bool:
+        if not step(model, self._template, probe):
+            return False
+        if not self._restored or self._unlocking:
+            return True
+        # A restored review must also pass the same checks against its one-use reference.
+        return self._review_reference is not None and step(model, self._review_reference, probe)
+
     def _finish(self, reason: str | None) -> None:
+        self._revoke_review()
         self._clear_request()
         self._session = self._machine.reset("live")
         self._phase = "enrolled" if self._credential else "scanning"
@@ -101,9 +136,11 @@ class LiveMonitor:
             self._reset("off", None)
             return self.snapshot()
 
-    def enroll(self) -> State:
+    def enroll(self, *, save: bool = False) -> State:
         with self._lock:
             self._expire()
+            if self._credential is not None or save is not self.persistent:
+                raise LiveError("Check the enrollment and storage consent.")
             if self._phase != "scanning" or not all(self._contact.values()):
                 raise LiveError("Wait for contact on all four electrodes.")
             self._phase, self._reason = "enrolling", None
@@ -115,11 +152,20 @@ class LiveMonitor:
         return self.submit(token_bytes(32))
 
     def submit(self, digest: bytes) -> State:
+        return self._begin(digest, unlocking=False)
+
+    def unlock(self) -> State:
+        """Recover a saved credential for one review. The unlock proof stays in the engine."""
+        digest = sha256(b"noha:local:live:unlock:v1\0" + token_bytes(32)).digest()
+        return self._begin(digest, unlocking=True)
+
+    def _begin(self, digest: bytes, *, unlocking: bool) -> State:
         with self._lock:
             self._expire()
             if (
                 self._phase != "enrolled"
                 or not self._credential
+                or self._unlocked() == unlocking
                 or self._machine.snapshot().retry_after
                 or type(digest) is not bytes
                 or len(digest) != 32
@@ -129,6 +175,12 @@ class LiveMonitor:
             if self._alertness != "awake" or not all(self._contact.values()):
                 raise LiveError(_WAIT)
             self._clear_request()
+            if unlocking:
+                self._revoke_review()
+            else:
+                # Consume permission to start. Keep its reference through this review only.
+                self._unlock_until = 0.0
+            self._unlocking = unlocking
             self._session = self._machine.reset("live")
             self._phase, self._reason = "checking", None
             self._digest = digest
@@ -149,6 +201,17 @@ class LiveMonitor:
                 if self._phase in ("checking", "blink", "verified"):
                     self._finish("Review a fresh request.")
                 raise LiveError("This proof cannot be confirmed.")
+            if self._store is not None:
+                try:
+                    saved = Saved.read(self._store)
+                    if saved is None or saved.commitment != self._credential.commitment:
+                        raise LiveError("Saved enrollment changed. Reconnect.")
+                except LiveError as exc:
+                    self._reset("locked", str(exc))
+                    raise
+                self._expire()
+                if self._phase != "verified":
+                    raise LiveError("The proof expired. Review a fresh request.")
             try:
                 proof = self._credential.sign(self._candidate, self._device, digest)
                 if proof.commitment != self._credential.commitment:
@@ -170,6 +233,8 @@ class LiveMonitor:
         now = self._clock()
         if self._latest is not None and now - self._latest >= _STALE:
             self._reset("locked", "EEG stopped. Reconnect the headset.")
+        elif self._phase == "enrolled" and 0 < self._unlock_until <= now:
+            self._revoke_review()
         elif self._phase == "verified" and (
             now >= self._expiry or self._machine.snapshot().state != "PRESENT"
         ):
@@ -199,6 +264,9 @@ class LiveMonitor:
                 "slot": slot + 1 if slot is not None else None,
                 "cue": self._cue.pattern[slot] if self._cue and slot is not None else None,
                 "reason": self._reason,
+                "persistent": self.persistent,
+                "unlocked": self._unlocked(),
+                "unlockExpiresIn": max(0, ceil(self._unlock_until - self._clock())),
                 "enrolled": self._credential is not None,
                 "commitment": self._credential.commitment.hex() if self._credential else None,
                 "verified": self._phase == "verified",
@@ -213,10 +281,29 @@ class LiveMonitor:
             with self._lock:
                 if self._generation != generation:
                     return
+            saved = Saved.read(self._store) if self._store is not None else None
+            with self._lock:
+                if self._generation != generation:
+                    return
             with open_stream(name) as stream:
                 with self._lock:
                     if self._generation != generation:
                         return
+                    if self.persistent:
+                        self._profile = binding(stream.profile)
+                    if saved is not None:
+                        if saved.binding != self._profile:
+                            raise LiveError(
+                                "Use the original electrode layout, rate and models."
+                            )
+                        self._credential = Credential(saved.commitment, saved.sealed)
+                        self._device = saved.device
+                        self._template = np.asarray(saved.template, dtype=np.float64)
+                        self._template.setflags(write=False)
+                        self._restored = True
+                        self._seen.update(saved.blocks)
+                        self._reason = _WAIT
+                        del saved
                     self._phase = "scanning"
                 fresh = True
                 while True:
@@ -226,6 +313,8 @@ class LiveMonitor:
                         if self._generation != generation:
                             return
                         self._accept(block, stream.captured_at, model, wake)
+                        if self._generation != generation:
+                            return
                         # Start a new LSL read after publishing the first blink prompt.
                         fresh = self._cue is not None and not self._blinks
         except Exception as exc:  # noqa: BLE001 - a worker fault revokes every capability
@@ -241,13 +330,15 @@ class LiveMonitor:
     def _accept(self, block: Matrix, captured: float, model: Encoder, wake: WakeModel) -> None:
         if (
             block.shape != (4, _BLOCK)
+            or block.dtype.kind != "f"
+            or not np.isfinite(block).all()
             or not isfinite(captured)
             or not 0 <= self._clock() - captured < _STALE
             or (self._latest is not None and captured <= self._latest)
         ):
             raise LiveError("Missing or delayed EEG. Reconnect the headset.")
         self._latest = captured
-        tag = sha256(block.astype("<f8").tobytes()).digest()
+        tag = _tag(block)
         if tag in self._seen:
             raise LiveError("Repeated EEG detected. Reconnect the headset.")
         self._seen.add(tag)
@@ -282,14 +373,24 @@ class LiveMonitor:
         final = (self._phase == "enrolling" and self._count == ENROLL * 2) or (
             self._phase == "checking" and self._count == PROBE * 2
         )
-        if len(self._history) >= 2 * EPOCH and (final or self._frames % (2 * HOP) == 0):
+        # Each frame is half a second. Require two complete wake epochs, including
+        # after a saved enrollment is restored or electrode contact is reacquired.
+        if len(self._history) >= 4 * EPOCH and (final or self._frames % (2 * HOP) == 0):
             window = np.concatenate(list(self._history), axis=1)
             self._alertness = wake.gate(window)
+            if self._alertness != "awake":
+                self._revoke_review()
+            if self._phase == "scanning" and self._credential:
+                if self._alertness == "awake":
+                    self._finish(None)
+                else:
+                    self._reason = _WAIT
+                return
             if self._phase in ("checking", "verified") and self._alertness != "awake":
                 self._finish(_WAIT)
                 return
             if self._phase == "verified":
-                matched = step(model, self._template, window[:, -PROBE * HZ :])
+                matched = self._matches(model, window[:, -PROBE * HZ :])
                 self._machine.observe(
                     "match" if matched else "mismatch",
                     session=self._session,
@@ -307,10 +408,22 @@ class LiveMonitor:
             blocks = [model.embed(part) for part in np.split(data, ENROLL // PROBE, axis=1)]
             self._device = token_bytes(32)
             self._credential = Credential.enroll(blocks, self._device)
+            if self._store is not None:
+                Saved(
+                    version="noha/live-enrollment/v1",
+                    binding=self._profile,
+                    device=self._device,
+                    commitment=self._credential.commitment,
+                    sealed=self._credential.sealed,
+                    template=self._template.tolist(),
+                    blocks=[_tag(frame) for frame in self._history],
+                ).write(self._store)
             self._finish(None)
+            if self.persistent:
+                self._unlock_until = self._clock() + self._machine.LIVENESS_TTL
         elif self._phase == "checking" and self._count in (2 * n for n in CHECKS):
             probe = np.concatenate(list(self._history)[-self._count :], axis=1)
-            matched = step(model, self._template, probe)
+            matched = self._matches(model, probe)
             self._machine.observe(
                 "match" if matched else "mismatch", session=self._session, captured_at=captured
             )
@@ -341,3 +454,16 @@ class LiveMonitor:
         self._expiry = self._clock() + self._machine.LIVENESS_TTL
         self._phase = "verified"
         self._expire()
+        if self._unlocking:
+            candidate = self._candidate
+            try:
+                self.consume(self._digest)
+            except LiveError:
+                # consume already revoked the attempt or locked the entire session.
+                return
+            if self._restored:
+                # Only a verified, fresh unlock contributes. Always start from enrollment.
+                self._review_reference = normalize(
+                    0.9 * normalize(self._template) + 0.1 * normalize(candidate)
+                )
+            self._unlock_until = self._clock() + self._machine.LIVENESS_TTL

@@ -85,6 +85,8 @@ class Fake:
 @pytest.fixture(autouse=True)
 def fake(monkeypatch):
     # No test may discover or connect to an existing LSL outlet.
+    monkeypatch.delenv("NOHA_LIVE_MUSE_UV", raising=False)
+    monkeypatch.delenv("NOHA_LIVE_MUSE_ZERO", raising=False)
     source = Fake()
     monkeypatch.setattr(live, "_backend", lambda: source)
     return source
@@ -177,6 +179,89 @@ def test_fresh_flush_rejects_pre_prompt_samples(fake):
         data = stream.read(1.5)
         assert fake.index == 240
         assert abs(data[0, 0]) < 1e-12
+
+
+def unitless(fake, monkeypatch, *, zero=0):
+    monkeypatch.setenv("NOHA_LIVE_MUSE_UV", NAME)
+    monkeypatch.setenv("NOHA_LIVE_MUSE_ZERO", str(zero))
+    fake.info.units = ()
+
+    def signal(x, t):
+        # Exact microvolts in the fixture's original order, including a discarded AUX.
+        return x * np.array([1e6, 1e3, 1, 1, 1]) + zero, t
+
+    fake.mutate = signal
+
+
+@pytest.mark.parametrize("zero", [0, 825])
+def test_named_unitless_muse_requires_verified_microvolts(fake, monkeypatch, zero):
+    unitless(fake, monkeypatch, zero=zero)
+    with live.open_stream(NAME) as stream:
+        assert stream.profile == f"AF7/AF8/TP9/TP10/256/unitless-uV/{zero}"
+        data = stream.read(0.5)
+        np.testing.assert_allclose(
+            np.ptp(data[:, 10:-10], axis=1) * 1e6, [20, 40, 60, 80], rtol=0.01
+        )
+        assert abs(data.mean()) < 0.1e-6
+
+
+@pytest.mark.parametrize(
+    "outlet,zero", [(NAME, None), (None, "825"), ("other", "0"), (NAME, "auto")]
+)
+def test_unitless_config_must_be_explicit_before_discovery(fake, monkeypatch, outlet, zero):
+    if outlet:
+        monkeypatch.setenv("NOHA_LIVE_MUSE_UV", outlet)
+    if zero:
+        monkeypatch.setenv("NOHA_LIVE_MUSE_ZERO", zero)
+    with pytest.raises(live.LiveError), live.open_stream(NAME):
+        pytest.fail("incomplete or ambiguous source accepted")
+    assert fake.connections == 0
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"sfreq": 160},
+        {"labels": ("T10", "AF8", "AUX", "AF7", "T9")},
+        {"units": ("", "", "", "", "V")},
+        {"units": ("uV",) * 5},
+    ],
+)
+def test_unitless_override_never_overwrites_metadata(fake, monkeypatch, change):
+    unitless(fake, monkeypatch)
+    fake.info = replace(fake.info, **change)
+    fake.matches = [fake.info]
+    with pytest.raises(live.LiveError), live.open_stream(NAME):
+        pytest.fail("conflicting metadata accepted")
+    assert fake.closed
+
+
+@pytest.mark.parametrize("zero,raw", [(0, -825), (0, 825), (825, 0), (825, 1650)])
+def test_unitless_muse_clipping_refuses_the_entire_capture(fake, monkeypatch, zero, raw):
+    unitless(fake, monkeypatch, zero=zero)
+    signal = fake.mutate
+
+    def clipped(x, t):
+        values, t = signal(x, t)
+        values[0, 1] = raw
+        return values, t
+
+    fake.mutate = clipped
+    with (
+        live.open_stream(NAME) as stream,
+        pytest.raises(live.LiveError, match="voltage limits"),
+    ):
+        stream.read(0.5)
+    assert fake.closed
+
+
+def test_unitless_muse_rejects_a_large_residual_offset(fake, monkeypatch):
+    unitless(fake, monkeypatch)
+    signal = fake.mutate
+    fake.mutate = lambda x, t: (signal(x, t)[0] + 600, t)
+    with live.open_stream(NAME) as stream, pytest.raises(live.LiveError, match="offset"):
+        stream.read(0.5)
+    assert fake.closed
 
 
 @pytest.mark.parametrize("delay,skew", [(0.51, 0), (0, 0.1), (0, -1)])

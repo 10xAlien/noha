@@ -1,5 +1,6 @@
 """Experimental local LSL input. Importing this module never discovers a stream."""
 
+import os
 import re
 import socket
 import sys
@@ -87,13 +88,24 @@ def _scale(unit: str) -> float:
     return factor
 
 
-def _channels(info: _Info) -> tuple[list[int], Samples]:
+def _muse_zero(name: str) -> int | None:
+    """Restrict an operator-verified unitless outlet to one name and voltage convention."""
+    outlet = os.environ.get("NOHA_LIVE_MUSE_UV")
+    zero = os.environ.get("NOHA_LIVE_MUSE_ZERO")
+    if outlet is None and zero is None:
+        return None
+    if name != outlet or zero not in ("0", "825"):
+        raise LiveError("Check the selected Muse outlet and its verified microvolt offset")
+    return int(zero)
+
+
+def _channels(info: _Info, *, unitless_muse: bool) -> tuple[list[int], Samples, str]:
     labels = info.get_channel_names() or []
     units = info.get_channel_units() or []
     kinds = info.get_channel_types()
     if (
         len(labels) != info.n_channels
-        or len(units) != len(labels)
+        or (len(units) != len(labels) and not (unitless_muse and not units))
         or (kinds is not None and len(kinds) != len(labels))
     ):
         raise LiveError("Incomplete EEG channel labels or units")
@@ -106,7 +118,18 @@ def _channels(info: _Info) -> tuple[list[int], Samples]:
         indices.append(found[0])
     if labels[indices[2]].startswith("TP") != labels[indices[3]].startswith("TP"):
         raise LiveError("Expected a matched temporal electrode pair")
-    return indices, np.array([_scale(units[i]) for i in indices], dtype=np.float64)
+    montage = "/".join(labels[i] for i in indices)
+    if unitless_muse:
+        if (
+            info.sfreq != 256
+            or montage != "AF7/AF8/TP9/TP10"
+            or (units and any((units[i] or "").strip() for i in indices))
+        ):
+            raise LiveError(
+                "Expected a unitless 256 Hz Muse outlet with AF7, AF8, TP9 and TP10"
+            )
+        return indices, np.full(4, 1e-6, dtype=np.float64), montage
+    return indices, np.array([_scale(units[i]) for i in indices], dtype=np.float64), montage
 
 
 def _validate(info: _Info, name: str) -> None:
@@ -127,12 +150,27 @@ def _validate(info: _Info, name: str) -> None:
 class LiveStream:
     """Single-consumer, bounded reads from an explicitly selected local source."""
 
-    def __init__(self, inlet: _Inlet, info: _Info, clock: Callable[[], float]) -> None:
+    def __init__(
+        self,
+        inlet: _Inlet,
+        info: _Info,
+        clock: Callable[[], float],
+        *,
+        muse_zero: int | None = None,
+    ) -> None:
         self._inlet = inlet
         self._clock = clock
         self._rate = int(info.sfreq)
         self._width = info.n_channels
-        self._indices, self._scales = _channels(info)
+        if muse_zero not in (None, 0, 825):
+            raise LiveError("Invalid Muse voltage offset")
+        self._muse_zero = muse_zero
+        self._indices, self._scales, montage = _channels(
+            info, unitless_muse=muse_zero is not None
+        )
+        self.profile = f"{montage}/{self._rate}"
+        if muse_zero is not None:
+            self.profile += f"/unitless-uV/{muse_zero}"
         self._last: float | None = None
         self._closed = False
         self.captured_at = 0.0
@@ -205,7 +243,12 @@ class LiveStream:
                     raise LiveError("EEG acquisition started too late")
             self._last = float(stamps[-1])
             # MNE-LSL reuses its pull buffers on subsequent calls.
-            block = chunk[:, self._indices] * self._scales
+            block = np.array(chunk[:, self._indices], dtype=np.float64, copy=True)
+            if self._muse_zero is not None:
+                block -= self._muse_zero
+                if np.any(np.abs(block) >= 825):
+                    raise LiveError("Muse signal at or beyond the selected voltage limits")
+            block *= self._scales
             if not np.isfinite(block).all() or np.any(np.abs(block) >= 0.002):
                 raise LiveError("Invalid EEG amplitude")
             samples[used : used + stamps.size] = block
@@ -214,6 +257,8 @@ class LiveStream:
         if self._last is None or abs(self._last - first - (total - 1) / self._rate) > 0.02:
             raise LiveError("EEG timestamps do not match the declared rate")
         blocks = samples.reshape(-1, self._rate // 2, 4)
+        if self._muse_zero is not None and np.any(np.abs(np.median(blocks, axis=1)) > 250e-6):
+            raise LiveError("Check Muse voltage offset and electrode contact")
         if np.any(np.ptp(blocks, axis=1) < 0.5e-6):
             raise LiveError("Poor contact or flat EEG channel")
         if self._rate != SAMPLE_RATE:
@@ -234,6 +279,7 @@ def open_stream(name: str) -> Generator[LiveStream]:
     """Open one local stream by exact name. Never list, record or relay samples."""
     if not name.strip() or not re.fullmatch(r"[\w.(): @+-]{1,128}", name):
         raise LiveError("Specify one exact local EEG stream name")
+    muse_zero = _muse_zero(name)
     backend = _backend()
     inlet = None
     try:
@@ -253,7 +299,7 @@ def open_stream(name: str) -> Generator[LiveStream]:
             info.n_channels,
         ):
             raise LiveError("EEG source changed while opening")
-        stream = LiveStream(inlet, info, backend.local_clock)
+        stream = LiveStream(inlet, info, backend.local_clock, muse_zero=muse_zero)
     except Exception as exc:
         if inlet is not None:
             with suppress(Exception):

@@ -5,20 +5,29 @@ from hashlib import sha256
 from queue import Queue
 from secrets import token_bytes
 from threading import Event
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
+from fastapi.testclient import TestClient
 from noha import awake
 from noha.alertness import WakeModel, features
 from noha.live import LiveError
-from noha.vault.signing import CONTEXT
+from noha.live_api import create_app
+from noha.live_vault import Saved, erase
+from noha.loopback import API, ORIGIN
+from noha.vault.keystore import MemoryKeyStore
+from noha.vault.session_store import SessionStore
+from noha.vault.signing import CONTEXT, sign_digest
 
 from data.sleep_cassette import CACHE, HASHES
 
 
 class Inlet:
     """Deterministic half-second samples. Advance the acquisition thread only on request."""
+
+    profile = "AF7/AF8/TP9/TP10/256"
 
     def __init__(self):
         self.rng = np.random.default_rng(41)
@@ -97,6 +106,355 @@ def connect(monitor, inlet):
     assert all(monitor.snapshot()["contact"].values())
     assert monitor.enroll()["phase"] == "enrolling"
     inlet.rest(120)
+
+
+@contextmanager
+def persistent_source(monkeypatch, store, *, day=0, profile=Inlet.profile):
+    """New worker, clock and sensor. Repeated waveform plus independent synthetic noise."""
+    inlet = Inlet()
+    inlet.profile = profile
+    inlet.captured_at += day * 86400
+    inlet.rng = np.random.default_rng(700 + day)
+    monkeypatch.setattr(awake, "open_stream", inlet.open)
+    monkeypatch.setattr(WakeModel, "gate", lambda *_: inlet.alertness)
+    monitor = awake.LiveMonitor(clock=lambda: inlet.captured_at, store=store)
+    try:
+        yield monitor, inlet
+    finally:
+        monitor.stop()
+        inlet.blocks.put(None)
+
+
+@pytest.fixture
+def restored(monkeypatch):
+    """Run the live worker with controlled embeddings and real signature verification."""
+    seed = token_bytes(32)
+    template, axis = np.eye(16)[:2]
+    saved = SimpleNamespace(
+        template=template.tolist(),
+        binding="test",
+        commitment=sign_digest(bytearray(seed), bytes(32)).commitment,
+        sealed=b"",
+        device=bytes(32),
+        blocks=[],
+    )
+    control = SimpleNamespace(
+        template=template, axis=axis, probe=0.8 * template + 0.6 * axis, valid=True
+    )
+    model = SimpleNamespace(embed=lambda _: control.probe, threshold=lambda _: 0.79)
+
+    def sign(self, candidate, device, digest):
+        np.testing.assert_array_equal(candidate, control.probe)
+        return sign_digest(bytearray(seed), digest if control.valid else bytes(32))
+
+    monkeypatch.setattr(awake, "warm_decoder", lambda: None)
+    monkeypatch.setattr(awake, "binding", lambda _: "test")
+    monkeypatch.setattr(awake.Encoder, "load", lambda: model)
+    monkeypatch.setattr(awake.Credential, "sign", sign)
+    monkeypatch.setattr(Saved, "read", lambda _: saved)
+    with persistent_source(monkeypatch, object(), day=1) as (monitor, inlet):
+        monitor.start("test", consent=True)
+        assert inlet.ready.get(timeout=10) is True
+        inlet.rest(120)
+        assert monitor.snapshot()["phase"] == "enrolled"
+        yield monitor, inlet, control
+
+
+def _unlock(monitor, inlet):
+    monitor.unlock()
+    inlet.rest(40)
+    assert monitor._review_reference is None
+    inlet.blink(monitor)
+    assert monitor.snapshot()["unlocked"]
+    assert monitor._review_reference is not None
+
+
+def test_review_reference_requires_a_verified_unlock_and_never_accumulates(restored):
+    monitor, inlet, control = restored
+    control.valid = False
+    monitor.unlock()
+    inlet.rest(40)
+    inlet.blink(monitor)
+    assert "Signature check failed" in monitor.snapshot()["reason"]
+    assert monitor._review_reference is None and not monitor.snapshot()["unlocked"]
+    control.valid = True
+    monitor.unlock()
+    inlet.rest(40)
+    inlet.blink(monitor, wrong=True)
+    assert monitor._review_reference is None and not monitor.snapshot()["unlocked"]
+
+    for direction in (1, -1):
+        control.probe = 0.8 * control.template + direction * 0.6 * control.axis
+        _unlock(monitor, inlet)
+        expected = 0.9 * control.template + 0.1 * control.probe
+        expected /= np.linalg.norm(expected)
+        np.testing.assert_allclose(monitor._review_reference, expected)
+        np.testing.assert_array_equal(monitor._template, control.template)
+        assert not monitor._template.flags.writeable
+        digest = token_bytes(32)
+        monitor.submit(digest)
+        inlet.rest(40)
+        inlet.blink(monitor)
+        inlet.rest(4)
+        np.testing.assert_allclose(monitor._review_reference, expected)
+        monitor.consume(digest)
+        assert monitor._review_reference is None
+        with pytest.raises(LiveError):
+            monitor.submit(digest)
+
+
+@pytest.mark.parametrize("during_confirmation", [False, True])
+def test_review_requires_both_identity_checks(restored, during_confirmation):
+    monitor, inlet, control = restored
+    _unlock(monitor, inlet)
+    digest = token_bytes(32)
+    monitor.submit(digest)
+    if during_confirmation:
+        inlet.rest(40)
+        inlet.blink(monitor)
+        assert monitor.snapshot()["verified"]
+        # Only the extra reference would accept this direction.
+        control.probe = 0.78 * control.template + np.sqrt(1 - 0.78**2) * control.axis
+        assert control.probe @ monitor._review_reference > 0.79
+        inlet.rest(4)
+    else:
+        # Only the original reference would accept this direction.
+        control.probe = 0.8 * control.template - 0.6 * control.axis
+        assert control.probe @ monitor._review_reference < 0.79
+        inlet.rest(32)
+    assert "Identity check failed" in monitor.snapshot()["reason"]
+    assert monitor._review_reference is None
+    with pytest.raises(LiveError):
+        monitor.consume(digest)
+
+
+def test_review_reference_ends_with_grant_proof_or_stream(restored):
+    monitor, inlet, _ = restored
+    _unlock(monitor, inlet)
+    inlet.rest(120)
+    assert not monitor.snapshot()["unlocked"] and monitor._review_reference is None
+    _unlock(monitor, inlet)
+    monitor.challenge()
+    inlet.rest(40)
+    inlet.blink(monitor)
+    inlet.rest(120)
+    assert not monitor.snapshot()["verified"] and monitor._review_reference is None
+    _unlock(monitor, inlet)
+    inlet.alertness = "drowsy"
+    inlet.rest(4)
+    assert not monitor.snapshot()["unlocked"] and monitor._review_reference is None
+    inlet.alertness = "awake"
+    inlet.rest(4)
+    _unlock(monitor, inlet)
+    monitor.challenge()
+    inlet.captured_at += 1.25
+    assert monitor.snapshot()["phase"] == "locked" and monitor._review_reference is None
+
+
+@pytest.fixture
+def enrollment(tmp_path, monkeypatch):
+    """Save one real credential using a synthetic signal and a mocked wake decision."""
+    keys = MemoryKeyStore()
+    path = tmp_path / "private"
+
+    def store():
+        return SessionStore(path, keys)
+
+    with persistent_source(monkeypatch, store()) as (monitor, inlet):
+        assert not path.exists()
+        with pytest.raises(LiveError):
+            monitor.start("test", consent=False)
+        assert not path.exists()
+        monitor.start("test", consent=True)
+        assert inlet.ready.get(timeout=45) is True
+        inlet.rest(2)
+        with pytest.raises(LiveError):
+            monitor.enroll()
+        monitor.enroll(save=True)
+        inlet.rest(120)
+        enrolled = monitor.snapshot()
+        assert enrolled["persistent"] and enrolled["unlocked"]
+        assert monitor._review_reference is None
+        assert enrolled["unlockExpiresIn"] == 60
+        commitment = enrolled["commitment"]
+        assert commitment and enrolled["phase"] == "enrolled"
+        replay = monitor._history[0].copy()
+        saved = Saved.read(store())
+        assert saved.commitment.hex() == commitment
+        blob = next(path.glob("*.vault")).read_bytes()
+        for data in (saved.device, saved.sealed, saved.commitment, replay.tobytes()):
+            assert data not in blob
+        with pytest.raises(LiveError):
+            saved.write(store())
+        inlet.rest(120)
+        assert not monitor.snapshot()["unlocked"]
+        assert monitor.stop()["commitment"] is None
+    return store, commitment, replay
+
+
+@pytest.mark.slow
+def test_persistent_enrollment_separate_unlock_and_sign(enrollment, monkeypatch):
+    store, commitment, _ = enrollment
+    with persistent_source(monkeypatch, store(), day=1) as (monitor, inlet):
+        monitor.start("test", consent=True)
+        assert inlet.ready.get(timeout=10) is True
+        state = monitor.snapshot()
+        assert state["phase"] == "scanning" and state["commitment"] == commitment
+        assert not state["unlocked"] and state["alertness"] == "unknown"
+        inlet.rest(119)
+        with pytest.raises(LiveError):
+            monitor.enroll(save=True)
+        with pytest.raises(LiveError):
+            monitor.unlock()
+        inlet.rest(1)
+        assert monitor.snapshot()["phase"] == "enrolled"
+        digest = token_bytes(32)
+        with pytest.raises(LiveError):
+            monitor.submit(digest)
+        monitor.unlock()
+        inlet.rest(40)
+        inlet.blink(monitor, wrong=True)
+        assert not monitor.snapshot()["unlocked"]
+        monitor.unlock()
+        inlet.rest(40)
+        inlet.blink(monitor)
+        state = monitor.snapshot()
+        assert state["unlocked"] and not state["verified"]
+        with pytest.raises(LiveError):
+            monitor.consume(digest)
+        inlet.alertness = "drowsy"
+        inlet.rest(4)
+        assert not monitor.snapshot()["unlocked"]
+        with pytest.raises(LiveError):
+            monitor.unlock()
+        inlet.alertness = "awake"
+        inlet.rest(4)
+        monitor.unlock()
+        inlet.rest(40)
+        inlet.blink(monitor)
+        assert monitor.submit(digest)["phase"] == "checking"
+        inlet.rest(40)
+        inlet.blink(monitor)
+        assert monitor.snapshot()["verified"]
+        proof = monitor.consume(digest)
+        assert proof.commitment.hex() == commitment
+        MLDSA44PublicKey.from_public_bytes(proof.public_key).verify(
+            proof.signature, digest, CONTEXT
+        )
+        assert not monitor.snapshot()["unlocked"]
+        with pytest.raises(LiveError):
+            monitor.submit(token_bytes(32))
+        with pytest.raises(LiveError):
+            monitor.consume(digest)
+
+
+@pytest.mark.slow
+def test_restored_enrollment_refuses_replay_and_changed_montage(enrollment, monkeypatch):
+    store, _, replay = enrollment
+    with persistent_source(monkeypatch, store(), day=2) as (monitor, inlet):
+        monitor.start("test", consent=True)
+        assert inlet.ready.get(timeout=10) is True
+        assert inlet.send(replay) is None
+        assert monitor.snapshot()["phase"] == "locked"
+        assert "Repeated" in monitor.snapshot()["reason"]
+
+    with persistent_source(monkeypatch, store(), day=3, profile="AF7/AF8/T9/T10/256") as (
+        monitor,
+        inlet,
+    ):
+        monitor.start("test", consent=True)
+        assert inlet.closed.wait(timeout=10)
+        assert monitor.snapshot()["phase"] == "locked"
+        assert monitor.snapshot()["commitment"] is None
+        assert inlet.index == 0
+
+
+@pytest.mark.slow
+def test_restored_http_unlock_signature_and_erase(enrollment, monkeypatch, tmp_path):
+    """An unlock never emits an Ada receipt. Erasure revokes an approved proof."""
+    store, commitment, _ = enrollment
+    journal = tmp_path / "local.md"
+    headers = {"Origin": ORIGIN, "X-Noha-Session": "a" * 32}
+    with (
+        persistent_source(monkeypatch, store(), day=4) as (monitor, inlet),
+        TestClient(create_app(monitor, journal), base_url=API, headers=headers) as client,
+    ):
+
+        def act(action, **fields):
+            return client.post("/live", json={"action": action, **fields})
+
+        act("connect", name="test", consent=True).raise_for_status()
+        assert inlet.ready.get(timeout=10) is True
+        inlet.rest(120)
+        assert act("approve").status_code == 409
+        assert not act("unlock").json()["pending"]
+        inlet.rest(40)
+        inlet.blink(monitor)
+        assert act("status").json()["unlocked"]
+        assert not journal.exists()
+        assert act("approve").json()["proofId"] is None
+        inlet.rest(40)
+        inlet.blink(monitor)
+        proof_id = act("status").json()["proofId"]
+        assert len(proof_id) == 64
+        receipt = act("confirm", proofId=proof_id).json()
+        assert receipt["receipt"] == proof_id and receipt["commitment"] == commitment
+        assert not receipt["unlocked"] and not receipt["pending"]
+        assert act("confirm", proofId=proof_id).status_code == 409
+        act("unlock").raise_for_status()
+        inlet.rest(40)
+        inlet.blink(monitor)
+        act("approve").raise_for_status()
+        inlet.rest(40)
+        inlet.blink(monitor)
+        second = act("status").json()["proofId"]
+        assert second and second != proof_id
+        assert act("confirm", proofId=proof_id).status_code == 409
+        with pytest.raises(LiveError):
+            erase(store(), "0" * 64)
+        assert Saved.read(store()).commitment.hex() == commitment
+        erase(store(), commitment)
+        assert act("confirm", proofId=second).status_code == 409
+        assert act("status").json()["phase"] == "locked"
+    assert [row.split(" · ")[3] for row in journal.read_text().splitlines()] == [
+        "requested",
+        "verified",
+        "requested",
+        "refused",
+    ]
+    assert Saved.read(store()) is None
+
+
+@pytest.mark.slow
+def test_unrelated_synthetic_signal_cannot_unlock(enrollment, monkeypatch):
+    store, _, _ = enrollment
+    with persistent_source(monkeypatch, store(), day=5) as (monitor, inlet):
+        t = np.arange(640) / 160
+        inlet.base = inlet.rng.normal(0, 3e-6, (4, 640))
+        inlet.base += 70e-6 * np.sin(2 * np.pi * np.array([9, 15, 27, 37])[:, None] * t)
+        monitor.start("test", consent=True)
+        assert inlet.ready.get(timeout=10) is True
+        inlet.rest(120)
+        monitor.unlock()
+        inlet.rest(40)
+        state = monitor.snapshot()
+        assert state["phase"] == "enrolled" and "Identity check failed" in state["reason"]
+        assert not state["unlocked"] and not state["verified"]
+        with pytest.raises(LiveError):
+            monitor.submit(token_bytes(32))
+
+
+def test_invalid_saved_enrollment_cannot_fall_back_to_memory(tmp_path):
+    keys = MemoryKeyStore()
+    store = SessionStore(tmp_path / "private", keys)
+    store.save(b'{"version":"unrecognized"}')
+    with pytest.raises(LiveError, match="unavailable"):
+        Saved.read(store)
+    path = next((tmp_path / "private").glob("*.vault"))
+    payload = path.read_bytes()
+    path.write_bytes(payload[:-1] + bytes([payload[-1] ^ 1]))
+    with pytest.raises(LiveError, match="unavailable"):
+        Saved.read(store)
 
 
 def test_consent_and_contact(source, monkeypatch):

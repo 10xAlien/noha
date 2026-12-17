@@ -4,17 +4,52 @@ Noha reads one explicitly selected LSL stream and verifies a one-time local ML-D
 
 An LSL publisher can forge timestamps, samples and metadata. The [wake estimates](../ml/AWAKE.md) use labeled public recordings. The acquisition and signing flow has synthetic device tests. Physical Muse S Athena behavior remains unmeasured. Keep this experiment isolated from funds.
 
+## Offline launcher
+
+With dependencies already installed, run `make live-local`. This starts only the loopback UI and engine and performs no package installation. If the live dependencies are in a separate virtual environment, pass its executable directory as `PY`, for example `make PY=.cache/live-deps/bin live-local`. Use a local LSL publisher. The engine waits for consent before connecting.
+
 ## Awake to sign
 
-1. With consent, connect a local outlet. Wait for good contact at AF7, AF8, TP9 and TP10. Start enrollment and rest with eyes open for 60 seconds. Noha builds a session-only reference, a device factor and a sealed credential from this reading.
+1. With consent, connect a local outlet. Wait for good contact at AF7, AF8, TP9 and TP10. Start enrollment and rest with eyes open for 60 seconds. Noha builds a reference, a device factor and a sealed credential from this reading. The default mode keeps them in memory until the session ends.
 2. Every two seconds, the monitor checks two distinct 30-second windows of frontal EEG. Both must indicate wakefulness. A drowsy, asleep or uncertain estimate blocks enrollment completion and cancels a pending approval. Signal quality and identity still require all four channels.
 3. Review the local intent. The monitor collects 20 new seconds of EEG, comparing the latest 12 seconds at seconds 16, 18 and 20 and the full 20 seconds at the final check. These correlated comparisons form a single identity decision. The live encoder uses the local same-session protocol. Public cross-day replay uses separate encoders.
 4. Follow three consecutive 1.5-second cues. Blink once or twice as shown. The response must match the random pattern and the current request within six seconds. Deliberate blink samples stay out of the identity and wake windows. Three failed challenges trigger a 30-second cooldown.
 5. Confirm within 60 seconds. Confirmation consumes the candidate once, recovers the signing key inside the vault and verifies the signature against the enrolled public-key commitment. Cancellation, expiry or a wrong digest clears the pending candidate. Continued identity and wake checks can shorten this interval.
 
-Stop clears the in-memory session. The monitor checks signal quality every half second and revokes the session on lost contact during enrollment or approval, stream failure, repeated sample blocks or 1.25 seconds without a fresh block. A locked session needs a new connection. The repeated-block guard catches literal copies within a session. A changed replay can evade it.
+Stop clears the in-memory session. The monitor checks signal quality every half second and revokes the session on lost contact during enrollment or approval, stream failure, repeated sample blocks or 1.25 seconds without a fresh block. A locked session needs a new connection. The repeated-block guard catches literal copies within a session and exact enrollment blocks after a saved enrollment is reopened. A changed or shifted replay can evade it.
+
+## Return to the same signer on another day
+
+On macOS, use a private directory outside the checkout for the browser vault. Run these commands in the same shell. The directory must have a physical path without symlinks.
+
+```sh
+export NOHA_LIVE_VAULT_DIR="$HOME/.noha-headset"
+mkdir -p -m 700 "$NOHA_LIVE_VAULT_DIR"
+make live-local
+```
+
+1. Consent to live processing. When all four contacts are ready, select **Save an encrypted enrollment on this Mac for future sessions** and enroll. Copy the full public commitment. A new enrollment allows one review to start within 60 seconds.
+2. Stop the session. On a later date, launch with the same directory and connect with fresh consent. Check that the displayed commitment matches. Noha requires the original electrode layout, sample rate and model files. It gathers 60 seconds of new EEG for the awake and contact checks. The stored reference cannot authorize a review on its own.
+3. Select **Unlock with EEG**. A fresh 20-second identity check and three blink cues must recover the enrolled signing key. The engine signs and verifies a random unlock challenge internally, then clears the candidate. A successful unlock allows one review to start within 60 seconds. Loss of wakefulness cancels this permission.
+4. Start the Ada review. Signing takes another independent 20-second reading and new blink cues. Confirm the current request. A rejected or expired review requires a new unlock. The unlock itself makes no payment and produces no transaction receipt.
+
+After a restored vault verifies the unlock signature, Noha makes a second reference in memory for the next review. It combines 90% of the original enrollment direction with 10% of the verified unlock direction, then normalizes the result. Each identity check during the review and while confirmation waits must pass against both references. The extra check can reject a reading. It cannot override the original check or recover the signing key. The vault still requires the fresh review reading.
+
+The second reference expires with the unused unlock or the review. Cancellation, loss of wakefulness or a session reset also clears it. Each new unlock starts from the unchanged enrollment. Noha never writes the second reference to disk or sends it to the browser.
+
+The engine stores a sealed credential, device factor, derived reference, model and sensor binding, and fingerprints of the enrollment blocks in an AES-GCM encrypted file under `live-v1`. The Mac Keychain holds the encryption key and expected file digest. Missing or changed saved state blocks use. Keep this directory separate from replay data and protect the macOS account. Anyone who controls the running engine or can access both the Keychain and saved file can read the derived reference. Noha saves neither raw EEG nor a reusable unlock decision.
+
+To erase the enrollment, stop the engine, set the same environment variable and substitute the full 64-character commitment below. Erasure invalidates the Keychain entry and removes the encrypted file. This action cannot be undone. Omit `NOHA_LIVE_VAULT_DIR` at startup for an in-memory session.
+
+```sh
+PYTHONPATH=services/neuro .venv/bin/python -m noha.live_vault --erase FULL_COMMITMENT
+```
+
+The restart tests use synthetic waveforms, a simulated clock, a test key store and a controlled wake decision. They exercise real credential recovery, ML-DSA verification and the local HTTP flow. They establish no physical cross-day recognition rate. The live encoder and the public multi-day Muse benchmark have separate operating points.
 
 ## Verify without a headset
+
+The [live test journal](LIVE_V5_TESTS.md) lists simulated requests, verification outcomes and commands for offline checks.
 
 From the repository root, install the optional dependency group and run the tests.
 
@@ -36,8 +71,20 @@ Required metadata and behavior follow.
 
 - A floating-point EEG stream with a regular, even integer sampling rate from 128 to 1024 Hz and 4 to 128 channels.
 - Exactly one AF7, AF8 and matched TP9/TP10 or T9/T10 pair. An `EEG_` prefix is accepted. Other channels are ignored. T9 and T10 are different sites and remain proxies for comparison with the public cap dataset.
-- Each selected channel must declare V, mV, uV, µV, μV or a spelled-out voltage unit. Numeric codes and missing units are refused. The [OpenMuse version inspected for R5](https://github.com/DominiqueMakowski/OpenMuse/blob/a9be252188321e269537eabf609bc207be293f8c/OpenMuse/stream.py#L199-L202) publishes labels alone. That outlet needs publisher-side unit metadata verified against the decoder before use.
+- By default, each selected channel must declare V, mV, uV, µV, μV or a spelled-out voltage unit. Numeric codes and missing units are refused.
 - Timestamps must use the local LSL clock. The adapter rejects gaps over 1.5 sample periods, intervals under half a period, more than 20 ms of block drift, late blocks over 500 ms old and timestamps more than 10 ms ahead. No interpolation repairs a gap. Each channel must vary by at least 0.5 µV per half-second block and stay below 2 mV in absolute value. These are uncalibrated signal checks. They cannot measure electrode impedance.
+
+### Verified Muse outlet without unit metadata
+
+The [inspected OpenMuse publisher](https://github.com/DominiqueMakowski/OpenMuse/blob/a9be252188321e269537eabf609bc207be293f8c/OpenMuse/stream.py#L199-L202) supplies channel labels alone. If you have independently verified that your publisher outputs **microvolts**, set the exact outlet name and its documented zero point together. For a centered stream, use the following command after replacing the name.
+
+```sh
+NOHA_LIVE_MUSE_UV='Exact outlet name' NOHA_LIVE_MUSE_ZERO=0 make live
+```
+
+Set `NOHA_LIVE_MUSE_ZERO=825` only for a verified 0–1650 µV stream with zero at 825 µV. Noha subtracts the specified offset before resampling. It refuses readings at either rail, or a half-second channel median more than 250 µV from the selected zero. These checks catch gross scale and offset errors. The software cannot infer the publisher’s calibration.
+
+This opt-in requires that exact local name, a 256 Hz rate, AF7, AF8, TP9 and TP10, and absent unit fields on all four selected channels. Partial or conflicting units, alternate electrode sites and other outlet names stop acquisition. An enrollment created in this mode requires the same voltage convention on later visits. Omit both variables for normal typed outlets.
 
 ## Engine API
 
@@ -66,4 +113,4 @@ From the repository root run `make live` or choose a free pair of ports with `NO
 
 The [loopback service](../services/neuro/noha/live_api.py) requires a local origin and a random tab identifier. A second tab cannot access the active session. The page stops on visibility loss or navigation. The service expires an abandoned session after five seconds without a poll. Explicit stop clears the session. Run in a trusted browser on a trusted device. Origin checks and a tab identifier do not authenticate local processes.
 
-The journal at `.cache/live/transactions.md` records request time, fixed local amount, outcome and digest. The API accepts neither a caller-selected digest nor arbitrary recipient details. The server checks the enrolled commitment and ML-DSA signature over the reviewed instruction plus a fresh nonce. The browser receives the public digest after verification.
+The journal at `.cache/live/transactions.md` records request time, fixed local amount, outcome and digest. The server generates a digest of the reviewed instruction plus a fresh nonce. After identity and blink checks, the browser must echo that request's `proofId` when confirming. An older confirmation cannot sign a later request. The server verifies the enrolled commitment and ML-DSA signature before returning the digest as a receipt.
