@@ -1,0 +1,42 @@
+{
+  "mode": "replay",
+  "scope": "Temporary LocalVault files, one MemoryKeyStore per enrollment. Genuine only.",
+  "source_dataset": "OpenNeuro ds004148",
+  "external_dataset": "OpenNeuro ds007176 v1.0.2",
+  "model": "JointEncoder",
+  "training_subjects": 32,
+  "site_development_subjects": 16,
+  "evaluation_subjects": 13,
+  "ridge_in_mean_eigenvalues": 3.0,
+  "fixed_helper_cutoff": 1.2,
+  "max_consecutive_failures": 3,
+  "enrollment_visit_ordinals": [
+    1,
+    2
+  ],
+  "reopen_visit_ordinals": [
+    3,
+    4
+  ],
+  "enrolled": 13,
+  "enrollment_unusable": 0,
+  "enrollment_gate_failures": 0,
+  "by_visit_ordinal": {
+    "3": {
+      "verified": 8,
+      "denied": 5,
+      "unusable": 0,
+      "not_enrolled": 0
+    },
+    "4": {
+      "verified": 9,
+      "denied": 4,
+      "unusable": 0,
+      "not_enrolled": 0
+    }
+  },
+  "verified_both_returns": 6,
+  "genuine_verified_including_failed_enrollments": 17,
+  "genuine_opportunities_including_failed_enrollments": 26,
+  "storage_failures": 0
+}

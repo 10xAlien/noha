@@ -36,3 +36,28 @@ NUMBA_NUM_THREADS=1 .venv/bin/pytest -q services/neuro/tests/test_vault_store.py
 ```
 
 The [tests](../services/neuro/tests/test_vault_store.py) use synthetic probes, temporary files and an explicitly injected `MemoryKeyStore`. Reuse that instance to simulate protected state across newly constructed vaults. The memory adapter cannot survive an actual process exit. Tests cover interruption, concurrent attempts, file rollback, malformed inputs, missing device state, failed updates, signature verification and deletion. They block native Keychain access. **No actual Keychain reads, writes or restart tests with the native backend were performed.**
+
+## Reopening a vault on the reserved follow-up
+
+The [storage experiment](../ml/eval/storage.py) repeats the [reserved ds007176 protocol](../ml/HOLDOUT.md) with one fresh issuance per participant. It uses the same ds004148 training group, the same 16-person site adjustment, ridge multiplier 3 and cutoff 1.20. All 13 reserved participants supplied visits 1 and 2 before any return was loaded. These are published visit ordinals. Calendar dates are incomplete.
+
+Each participant gets a separate temporary encrypted vault and an explicit `MemoryKeyStore`. On visits 3 and 4 a new `LocalVault` object opens the same file with the original memory store and commitment. Each usable return gets one attempt. Every success requires a verified ML-DSA-44 signature under that commitment and a distinct random challenge. The three-failure budget stays active. The run deletes issued vaults and removes the temporary directories. It uses no native Keychain, backup restore or process restart.
+
+| Return | Verified | Denied | Unusable | No enrollment |
+| --- | ---: | ---: | ---: | ---: |
+| Visit 3 | 8 | 5 | 0 | 0 |
+| Visit 4 | 9 | 4 | 0 | 0 |
+| Total | 17 | 9 | 0 | 0 |
+
+[The recorded run](../ml/metrics/storage.json) enrolled all 13 people. **Six verified at both returns.** Nine of 26 genuine opportunities were denied. Only an internal credential unlock rejection counts as a denial. A storage error, failed proof check, lockout or cleanup failure aborts the run before publication. None occurred. The offline evaluator makes this distinction using the exception context while the public vault API still returns its generic failure. A missing or unusable enrollment remains in the denominator.
+
+This demonstration reuses the reserved recordings and measures same-person returns only. It provides no additional different-person or liveness evidence. The [earlier experiment](../ml/metrics/holdout.json) recorded 16 of 26 genuine verifications per issuance. Fresh random helper projections can change borderline outcomes, so the extra verification here gives no evidence that storage improves matching.
+
+With the [training, development and reserved data](../ml/HOLDOUT.md#reproduce) already cached, run the following from the repository root.
+
+```sh
+make eval-storage
+NUMBA_NUM_THREADS=1 .venv/bin/pytest -q ml/eval/test_storage.py
+```
+
+The evaluator refuses downloads and checks the existing recordings against their manifests. Reruns write only aggregate results to `ml/metrics/storage.local.json`. The [synthetic controls](../ml/eval/test_storage.py) cover attempt exhaustion across reopens, denial after deletion, storage errors and the order of enrollment and verification.
