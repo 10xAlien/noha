@@ -1,0 +1,82 @@
+[
+  {
+    "runId": "controls-v1-impostor",
+    "scenario": "impostor",
+    "step": "different_participant",
+    "status": "blocked",
+    "detail": "A different participant’s public PhysioNet recording was denied locally.",
+    "hash": null
+  },
+  {
+    "runId": "controls-v1-impostor",
+    "scenario": "impostor",
+    "step": "simulated_cooldown",
+    "status": "blocked",
+    "detail": "Three simulated mismatches triggered a 30-second local cooldown across reset.",
+    "hash": null
+  },
+  {
+    "runId": "controls-v1-replay",
+    "scenario": "replay",
+    "step": "wrong_simulated_cue",
+    "status": "blocked",
+    "detail": "The detector rejected the wrong simulated blink response during local approval.",
+    "hash": null
+  },
+  {
+    "runId": "controls-v1-replay",
+    "scenario": "replay",
+    "step": "positive_local",
+    "status": "accepted",
+    "detail": "Positive control. Two distinct public readings with simulated blinks verified locally.",
+    "hash": null
+  },
+  {
+    "runId": "controls-v1-replay",
+    "scenario": "replay",
+    "step": "repeated_reading",
+    "status": "blocked",
+    "detail": "Repeating one approved reading for a fresh request was denied in the same process.",
+    "hash": null
+  },
+  {
+    "runId": "controls-v1-replay",
+    "scenario": "replay",
+    "step": "positive_payment",
+    "status": "accepted",
+    "detail": "Positive control. Archived TESTNET payment succeeded with replayed PhysioNet data and simulated blinks.",
+    "hash": "0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12"
+  },
+  {
+    "runId": "controls-v1-forged_signature",
+    "scenario": "forged_signature",
+    "step": "invalid_signature",
+    "status": "blocked",
+    "detail": "Archived TESTNET invalid-signature control failed 10 seconds after the heartbeat.",
+    "hash": "fc96252e812c4f6205437f4ff1d04c57e2980bb9f2203ce76fe3ae5e3d21acb8"
+  },
+  {
+    "runId": "controls-v1-stale_heartbeat",
+    "scenario": "stale_heartbeat",
+    "step": "simulated_headset_off",
+    "status": "blocked",
+    "detail": "A simulated headset-off event locked local presence and stopped heartbeat eligibility.",
+    "hash": null
+  },
+  {
+    "runId": "controls-v1-stale_heartbeat",
+    "scenario": "stale_heartbeat",
+    "step": "expired_payment",
+    "status": "blocked",
+    "detail": "Archived TESTNET payment failed 100 seconds after the heartbeat. The window was 90 seconds.",
+    "hash": "15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910"
+  },
+  {
+    "runId": "controls-v1-stale_heartbeat",
+    "scenario": "stale_heartbeat",
+    "step": "positive_renewal",
+    "status": "accepted",
+    "detail": "Positive control. Archived TESTNET payment succeeded five seconds after renewal.",
+    "hash": "8a8f235bd8dd772a403e187c4731302daf08e41a3c438768f4e36418c8c717ee"
+  }
+]
