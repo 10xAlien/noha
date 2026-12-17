@@ -65,7 +65,7 @@
 Codex now owns the UI implementation alongside the platform. The [design handoff](design/HANDOFF.md) and [shared tokens](../packages/ui/tokens.css) define the screens. Protocol events and verified receipts determine the values and claims in the running app.
 
 - Keep LIVE, REPLAYED and MOCK distinct. The mode chip expands to show source details. Mark simulated steps and proxy contacts in context.
-- Model Awake, Drowsy and Asleep as explicit mock controls. Drowsy and Asleep stop approval and discard pending payment intents. Returning to Awake requires a fresh presence check. No sleep classifier runs on personal data.
+- Model Awake, Drowsy and Asleep as explicit mock controls. Drowsy and Asleep stop approval and discard pending payment intents. Returning to Awake requires a fresh presence check. Mock mode receives no personal EEG. The separate [live console](LIVE.md) runs a local wake classifier after consent.
 - Use the handoff’s CSS glass recipes and local font assets. The browser draws synthetic EEG samples on canvas. Recovery rehearsal uses disposable mock metadata.
 - Keep internal planning, briefs and competitive analysis outside the repository. Retain technical evidence and setup instructions.
 
@@ -94,13 +94,23 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 
 ## 2026-12-17 · Public Muse 2 replay
 
-- Use a separate, explicit `NOHA_MUSE=1` instance for HEROIC recordings. Keep the existing cap profiles, private import format and live inlet independent. Isolate saved vaults by source and keep these public headband signatures off Stellar.
+- Use a separate, explicit `NOHA_MUSE=1` instance for HEROIC recordings. Keep the existing cap profiles, private import format and live inlet independent. Isolate saved vaults by source. Public Muse replay defaults to local signing. Set `NOHA_TESTNET=1` for the separate, reviewed Stellar testnet flow.
 - Fit the shared [headband encoder](../ml/MUSE.md) on visits 2 and 3. Issue the helper from visit 2 alone. Keep the two-day enrollment comparison in the evaluation tools. Both profiles recognized six people at least once.
 - Use participant 5 as a reproducible example of a fourth visit, backup restore and fifth visit. All 12 remain selectable. The encoder receives native voltages. The selector supplies no identity to the signing gate.
 - Require the spectral support checks for every headband probe. The [independent controls](../data/AHN.md) demonstrated that normalization could amplify weak out-of-cohort responses. Keep the original results available for comparison. Report how many recordings reached key recovery and include early refusals in all denominators.
 
 ## 2026-12-17 · Cross-day Muse signatures
 
-- Issue new public Muse replay credentials with [v3](../ml/models/muse-v3.json). Downweight unstable spectral coefficients and check agreement across development days and spectral scales. The helper uses the sealed 1.70 cutoff. Keep existing 1.55 credentials on their original guarded encoder and fixed acquisition through restart, restore and device reissue. Reject unknown profiles before loading EEG.
+- The original paired release issued public Muse replay credentials with [v3](../ml/models/muse-v3.json). Downweight unstable spectral coefficients and check agreement across development days and spectral scales. The helper uses the sealed 1.70 cutoff. Keep existing 1.55 credentials on their original guarded encoder and fixed acquisition through restart, restore and device reissue. Reject unknown profiles before loading EEG.
 - Select both disjoint readings before verification. If either fixed set has fewer than 12 clean epochs, reacquire the pair at half-second offsets with the original signal checks. Never retry a refused credential under a second model.
 - Compare repeated recordings explicitly. Visit 2 alone supplies each credential. The shared fit uses visits 2 and 3 of these same 12 wearers. Visits 4 and 5 informed model selection in this revision. Report observed signatures on these dates alongside wearer omission and cross-study rejection, including the counts reaching key recovery.
+
+## 2026-12-17 · Wearable approval, account controls and hosting
+
+- Use v3.1 for new Muse vaults. It requires consistent evidence across 36 clean epochs and retains eight successful owners. The optional v4 one-date profile verified two owners. Record full challenges, shorter clips and every early refusal.
+- Keep the wearable credential profile with the sealed helper. A restored credential selects its original encoder and threshold. A failed match never tries a different model.
+- Keep live headset input on its own loopback service. Polling transmits contact and approval status. A separate, bounded local proof checks the final consent action. Testnet deployment and payment remain deliberate replay actions.
+- Use separate approvals for the testnet deposit and payment. Pin the amount and classic recipient in both. Deploy Guarded V2 separately with disposable software factors to verify budgets and revocation.
+- Use a browser-only mock for the hosted demo. The static export includes the marketing pages and simulated walkthrough. It opens no engine connection. The private GitHub repository and local signing engine remain separate.
+- Keep portable backup and deletion under Security. Archive import requires an empty vault. Local agent revocation cancels queued requests. On-chain revocation uses the owner and guardian.
+- Use an underline for focus on editable controls and retain keyboard focus rings on navigation and buttons.

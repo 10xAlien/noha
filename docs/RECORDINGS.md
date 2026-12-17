@@ -13,7 +13,7 @@ On the [home page](http://localhost:3000/site), **Play video** opens a two-minut
 3. **Unlock vault** checks a return recording. Choose **Minute 4** for the public example or **Reading 1** for local files. The engine recovers the key, signs a fresh challenge and verifies it against the saved commitment. A successful check opens a 90-second signing window.
 4. Review your account, optionally add a passkey and choose **Continue**. Download the unlock receipt, open the console or choose a payment flow below.
 
-Opening setup with an existing account takes you to the current vault. Expand **Manage vault** for recovery and reissue controls. Enrollment, restoration and unlock run locally.
+Opening setup with an existing account takes you to the current vault. Expand **Manage vault** for recovery and reissue controls. Replacing a vault requires an active EEG unlock, including when replacement finishes. Enrollment, restoration and unlock run locally.
 
 ## Try the public recordings
 
@@ -29,11 +29,11 @@ Choose **Sign a local payment** after setup or **Sign a payment** in the console
 
 ## Sign on Stellar testnet
 
-Public replay with an in-memory vault offers **Open Stellar testnet** after setup and in the console. Use `NOHA_TESTNET=0 make demo` to hide this flow and disable its engine routes. With `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, the flow is off by default. Add `NOHA_TESTNET=1` to the same launch command to enable it. Testnet publishes the signer’s public key and signed transactions. The recordings stay on this device.
+Public replay with an in-memory vault offers **Open Stellar testnet** after setup and in the console. Use `NOHA_TESTNET=0 make demo` to hide this flow and disable its engine routes. With `NOHA_MUSE=1`, `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, the flow is off by default. Add `NOHA_TESTNET=1` to the same launch command to enable it. Testnet publishes the signer’s public key and signed transactions. The recordings stay on this device.
 
-1. Unlock the vault and choose **Open Stellar testnet**. Check the signer and funding amount. **Create and fund** generates a disposable fee payer and asks Friendbot to fund it. The payer deploys a smart account bound to your signer and deposits one test XLM.
-2. Wait for **Return 1 XLM?**. If prompted, choose **Refresh unlock** or **Unlock with EEG**, then **Unlock vault → Return to testnet**. Approval needs at least 30 seconds left in the signing window.
-3. Check the fee payer address and amount. The unlock reading signs the heartbeat. Select a different, unused payment reading such as **Minute 5** or local **Reading 2**. **Approve with your mind** submits the heartbeat and then the signed payment returning one test XLM to the payer. The local wallet balance stays unchanged.
+1. Unlock the vault and choose **Open Stellar testnet**. Check the signer and choose 0.01–1.00 test XLM. Select the fee payer or an existing testnet G address. **Create and fund** generates a disposable fee payer and asks Friendbot to fund it. The payer deploys a smart account bound to your signer and deposits the reviewed amount.
+2. Wait for the payment review. If prompted, choose **Refresh unlock** or **Unlock with EEG**, then **Unlock vault → Return to testnet**. Approval needs at least 30 seconds left in the signing window.
+3. Check the full recipient address and amount. The unlock reading signs the heartbeat. Select a different, unused payment reading such as **Minute 5** or local **Reading 2**. **Approve with your mind** submits the heartbeat and then the signed payment to the reviewed recipient. For Muse, pair A and B from the same return date. The local wallet balance stays unchanged.
 4. Keep the engine running through confirmation. **Network activity** links each transaction to Stellar Expert. **View payment** opens the ledger entry. **Download proof** saves the signed transaction envelopes. If a run stops, inspect the listed hashes before starting a new account.
 
 Use `make verify-console FILE=proof.json` on a downloaded Stellar proof. See [browser verification](INTENT.md#browser-approval) for RPC checks. The SDK logs testnet activity to `deployments/transactions.local.md`. The [testnet journal](TRANSACTIONS.md) lists archived runs. The [local journal](REPLAY_TRANSACTIONS.md) covers simulated payments and signed local challenges.

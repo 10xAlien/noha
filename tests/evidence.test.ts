@@ -220,15 +220,21 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
   const site = ["kit.tsx", "page.tsx", "pages.tsx", "steps.tsx"]
     .map((f) => read(`apps/web/src/app/site/${f}`))
     .join("\n");
-  const docs = `${readme}\n${site}`;
+  const docs = `${readme}\n${site}\n${read("apps/web/src/app/demo/page.tsx")}`;
   const journal = read("docs/TRANSACTIONS.md");
   const eeg = JSON.parse(read("deployments/eeg.json"));
   const browser = JSON.parse(read("deployments/console.json"));
+  const muse = JSON.parse(read("deployments/muse-console.json"));
+  const singleDate = JSON.parse(read("deployments/muse-v4-console.json"));
+  const guarded = JSON.parse(read("deployments/guarded.json"));
   const expiry = JSON.parse(read("deployments/expiry.json"));
   const contracts: Record<"verifier" | "presence" | "spending", { contractId: string }> =
     JSON.parse(read("deployments/testnet.json")).contracts;
   const expected = [
     browser.wallet,
+    muse.wallet,
+    singleDate.wallet,
+    guarded.wallet,
     eeg.wallet,
     expiry.wallet,
     contracts.verifier.contractId,
@@ -237,6 +243,9 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
   ];
   expect(new Set(readme.match(/\bC[A-Z2-7]{55}\b/g))).toEqual(new Set(expected));
   for (const id of [
+    muse.receipts.payment.hash,
+    singleDate.receipts.payment.hash,
+    guarded.receipts.revoke.hash,
     browser.receipts.heartbeat.hash,
     browser.receipts.payment.hash,
     eeg.receipts.heartbeat.hash,
@@ -251,7 +260,7 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
     .split("\n")
     .filter((s) => /^[a-z][a-z0-9 -]*:/.test(s))
     .flatMap((s) => s.split(":")[0]?.split(" ") ?? []);
-  for (const [, name] of docs.matchAll(/\bmake ([a-z]+(?:-[a-z]+)*)\b/g))
+  for (const [, name] of docs.matchAll(/\bmake ([a-z]+(?:-[a-z0-9]+)*)\b/g))
     expect(targets).toContain(name);
 });
 test("public headlines include every replay run and research retains earlier false accepts", () => {

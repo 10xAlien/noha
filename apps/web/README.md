@@ -7,9 +7,9 @@ Run `make demo` from the repository root to open the [Neural Console](http://loc
 1. Open the [home page](http://localhost:3000/site). **Play video** opens the locally hosted [two-minute film](public/story/noha.webm). Pause to jump among five chapters. Press **K** for playback, **C** for captions or **F** for full screen.
 2. Choose **Get started** on the page or at the end of the film. [Guided setup](http://localhost:3000/?view=onboarding) checks day-one signal quality, enrolls a signer, lets you test backup recovery and unlocks with a later recording. Try participant 46 and minute 4, then add a passkey or continue.
 3. Choose **Sign a local payment** for a simulated XLM transfer. Use minute 5 to sign the reviewed instruction. The [recordings guide](../../docs/RECORDINGS.md) covers local receipt verification, persistent vaults and private EEG imports.
-4. For a separate [Stellar testnet run](../../docs/RECORDINGS.md#sign-on-stellar-testnet), choose **Open Stellar testnet** and unlock again if prompted. **Create and fund** deploys a smart account and funds it with one test XLM. A second review authorizes the heartbeat and return payment. Network activity links to the ledger and **Download proof** saves signed envelopes.
+4. For a separate [Stellar testnet run](../../docs/RECORDINGS.md#sign-on-stellar-testnet), choose **Open Stellar testnet** and unlock again if prompted. **Create and fund** deploys a smart account and funds it with the reviewed amount of 0.01–1.00 test XLM. A second review authorizes the heartbeat and return payment. Network activity links to the ledger and **Download proof** saves signed envelopes.
 
-Public replay enables testnet review by default. With `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, add `NOHA_TESTNET=1` to opt in. `NOHA_TESTNET=0 make demo` disables the testnet UI and routes.
+Public replay enables testnet review by default. With `NOHA_MUSE=1`, `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, add `NOHA_TESTNET=1` to opt in. `NOHA_TESTNET=0 make demo` disables the testnet UI and routes.
 
 ## Which recordings the vault uses
 
@@ -40,3 +40,9 @@ Stop the demo first. Each [Playwright run](../../playwright.config.ts) starts it
 | `make test-stellar-ui` | Full public testnet flow through payment confirmation | Yes, logged in `deployments/transactions.local.md` |
 
 Set `NOHA_SCREENSHOTS=1` with `make test-onboarding` or `make test-stellar-ui` to save frames under `.cache/stellar-ui/`. See the [interaction checks](../../docs/UI_TESTS.md).
+
+## Additional modes
+
+Use `NOHA_MUSE=1 NOHA_TESTNET=1 make demo` for the separate Muse testnet review or `make live` for the consent-based local headset session. Replay Security supports [encrypted export, import and deletion](../../docs/PORTABLE.md).
+
+Run `make site` to create an isolated static export. The build prints its output directory. Serve that directory at the origin root. The homepage and six site pages link to `/demo/`, a browser-only mock with an expiring approval, alertness and contact controls, simulated purchase, guardrails and recorded testnet receipts. No local service is required. The export excludes the local app, private storage and headset routes.

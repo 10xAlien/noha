@@ -43,7 +43,7 @@ Session state stays in memory by default. Optional [encrypted snapshots](../serv
 
 ## Testnet boundary
 
-The [testnet controller](../services/neuro/noha/testnet.py) accepts only a setup review and a fixed one-XLM payment review. One disposable SDK process sends public ledger events to the engine over private pipes. The engine reconstructs the two [intents](INTENT.md#browser-approval) and signs with different return readings. Refreshing the browser reads the same session without resubmitting. Testnet operations leave the local balance untouched.
+The [testnet controller](../services/neuro/noha/testnet.py) accepts only a setup review and a payment review pinned to the same amount and recipient. One disposable SDK process sends public ledger events to the engine over private pipes. The engine reconstructs the two [intents](INTENT.md#browser-approval) and signs with different return readings. Refreshing the browser reads the same session without resubmitting. Testnet operations leave the local balance untouched.
 
 The [presence state machine](PRESENCE.md) consumes categorical evidence from the [experiment](AUTHENTICATION.md). The [live adapter](LIVE.md) only has access to a separate local proof path. The public replay signer independently builds [two testnet intents](INTENT.md). A production integration would require an independently validated identity model, detector, authenticated local session and confirmation of the actual intent before each unlock. The current code deliberately exposes no generic signing API.
 
@@ -68,4 +68,4 @@ flowchart LR
   V2 --> Caps[Merchant and shared daily limits]
 ```
 
-The [time-window experiment](PROOF.md#a-fresh-reading-inside-the-window) runs on V1. The [guarded V2 account](../contracts/noha-guarded/README.md) exercises agent and passkey policies separately. Neither experiment sends a public transaction or signs a browser-supplied digest. V2 verifies an assertion for one exact localhost origin. Credential registration, authenticator provenance and the approval display remain outside the contract. The [read-only evidence feed](CONTROLS.md) serves archived reports independently of each private local run.
+The [time-window experiment](PROOF.md#a-fresh-reading-inside-the-window) runs on V1. The [guarded V2 account](../contracts/noha-guarded/README.md) exercises agent and passkey policies separately. The isolated host checks remain offline. The [separate testnet run](../deployments/guarded.json) used disposable credentials to test escalation and revocation. V2 verifies an assertion for one exact localhost origin. Credential registration, authenticator provenance and the approval display remain outside the contract. The [read-only evidence feed](CONTROLS.md) serves archived reports independently of each private local run.

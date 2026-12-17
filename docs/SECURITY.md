@@ -9,7 +9,9 @@ subject to the spending cap. Retire the account after any suspected compromise.
 ## Safe local use
 
 - Keep web and engine processes on loopback. Tabs share local state. Vault state and change requests require a permitted origin and custom header. Local clients can supply both. The host and browser must be trusted.
-- MOCK uses synthetic data, in-memory balances and a practice recovery code. REPLAYED uses the [cross-day vault](RECORDINGS.md) to sign local instructions. Both local wallets simulate transfers. The separate [Stellar screen](INTENT.md#browser-approval) submits one fixed return payment after two explicit reviews. Testnet is disabled by default for imported files and persistent vaults. The opt-in setting is `NOHA_TESTNET=1`. The [receipt verifier](../services/neuro/noha/receipt.py) checks signatures independently. Supply the commitment copied at enrollment to pin the expected signer.
+- MOCK uses synthetic data, in-memory balances and a practice recovery code. REPLAYED uses the [cross-day vault](RECORDINGS.md) to sign local instructions. Both local wallets simulate transfers. The [receipt verifier](../services/neuro/noha/receipt.py) checks signatures independently. Supply the commitment copied at enrollment to pin the expected signer.
+- The separate [Stellar screen](INTENT.md#browser-approval) binds two reviews to the same 0.01–1.00 test XLM amount and recipient. Choose the disposable payer or an existing testnet G address. Muse replay, imported files and persistent vaults default to local signing. `NOHA_TESTNET=1` enables the separate testnet review.
+- Export, deletion and replacement require an unlocked vault. Replacement creates a new signer, backup and local wallet. It keeps the existing vault if the unlock expires during enrollment. Complete any active testnet review before deleting or replacing the vault.
 - The optional [browser passkey](../services/neuro/noha/passkey.py) requires an unlocked vault, user verification and `http://localhost:3000`. Once registered, payments over 100 XLM require the passkey and a separate EEG reading. The engine checks both against the same payment digest.
 - Keep private recordings, summaries, credentials, receipts and backups out of Git. The [local importer](RECORDINGS.md#privacy-and-file-integrity) creates unencrypted signal files. Use a private directory on a trusted device. Use a separate directory for encrypted wallet state.
 - Use only public replay or synthetic inputs for testnet payments. Review
@@ -20,12 +22,15 @@ subject to the spending cap. Retire the account after any suspected compromise.
 
 ## Before a testnet account receives assets
 
+The separate [live monitor](LIVE.md) signs only a local synthetic payment review. Keep the headset computer isolated and restrict the LSL publisher. [Portable files](PORTABLE.md) and their codes restore an EEG-protected snapshot. Keep them separately. Prior exports survive local deletion and can restore older local counters.
+
+
 1. Check the testnet passphrase, protocol support, reviewed dependency revision
    and deployed Wasm hashes against local builds. Verify the contract addresses
    independently of the deployment manifest. The constructor trusts its verifier
    and policy addresses. Uploading the account code alone creates no wallet.
 2. Confirm both rules, the public-key commitment, the intended Stellar Asset
-   Contract, the cap in smallest units and the period in ledgers. The account
+   Contract, the cap in smallest units and the period in ledgers. The V1 account
    can transfer only that asset. There is no high-value or agent path.
 3. Keep the fee payer separate. Confirm transaction results on testnet before
    recording receipts. Local signatures and host tests provide no ledger evidence.
@@ -64,8 +69,10 @@ residual risks. Report suspected issues privately to the project owner with
 the affected revision and a redacted description. Exclude keys, recordings
 and identifying details.
 
-## Local containment controls
+## Guarded V2 and storage controls
 
-[Guarded V2](../contracts/noha-guarded/README.md) runs in the local host only. Its agent may spend within a fixed budget without a heartbeat. Larger delegated transfers require a fresh heartbeat and neural signature, plus the owner passkey when the everyday allowance is exceeded. A [virtual authenticator](PASSKEY.md) tests the verifier with simulated presence and verification. It supplies no independent evidence of a human decision. Registration remains trusted. A compromised signer can refresh its own heartbeat. A compromised agent can spend its remaining allowance until expiry. The 24-hour recovery delay assumes the owner and guardian keys remain independent and available.
+[Guarded V2](../contracts/noha-guarded/README.md) runs in the local host and on a separate [Stellar testnet account](../deployments/guarded.json). Its agent may spend within a fixed budget without a heartbeat. Larger delegated transfers require a fresh heartbeat and neural signature, plus the owner passkey when the everyday allowance is exceeded. The owner and guardian can permanently revoke the agent under rule 8. Revocation leaves the heartbeat and direct spending rules intact.
+
+The local browser proof uses a [virtual authenticator](PASSKEY.md). The testnet exercise uses a synthetic ML-DSA key and disposable software factors. Neither establishes a human decision. Registration remains trusted. A compromised signer can refresh its own heartbeat. A compromised agent can spend its remaining allowance until revocation or expiry. The 24-hour recovery delay assumes the owner and guardian keys remain independent and available.
 
 The [storage experiment](LOCAL_VAULT.md) uses private temporary files and a simulated device store. Separate backups of the file and counter, a compromised host, lost administrative keys or an invalid replacement commitment can cause loss of confidentiality or access. The native Keychain adapter remains untested. The [shape and phase model](../ml/PHASE.md) verified two of 1,125 other-person attempts per recorded run. The [sequential proof](../ml/PACED.md) also contains a wrong-person signature on its restored short probe. These results describe recorded data and local verification.

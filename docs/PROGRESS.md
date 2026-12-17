@@ -2,11 +2,19 @@
 
 See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decisions](DECISIONS.md).
 
+## Wearable and wallet integration
+
+- [x] [Muse v3.1](../ml/MUSE.md) verified both return readings for eight of 12 people on 11 of 20 dates. [V4](../ml/MUSE_V4.md) used one date to fit and enroll. Two people passed on four dates. Both profiles recorded zero other-person signatures across the tested credential sets. The earlier v3 failed a separate short-clip test.
+- [x] [Chrome](INTEGRATION_TRANSACTIONS.md) reached both dates on each new profile with participant 5. The tests include refusal, backup import on an empty device, fresh EEG and agent revocation. Replacing an existing vault requires an active unlock.
+- [x] [Testnet](TRANSACTIONS.md) confirmed the Muse v3 and v4 payments, a separate software-credential Guarded deployment, escalation, revocation and transfer of the remaining test assets. Offline and RPC checks use the archived public envelopes.
+- [x] [Awake-to-sign](../ml/AWAKE.md) measures wake screening on public data. The [headset console](LIVE.md) requires consent, good contact, identity, blink cues and explicit confirmation. Hardware evaluation remains separate.
+- [x] [Signal curves](SCORE_CURVES.md) and [recovery](PORTABLE.md) are available in the app. The landing site exports an isolated browser mock with public testnet evidence.
+
 ## Verified paths
 
 - [x] [Weighted replay](../ml/WEIGHTED.md) improved five-reading recovery from 8/15 to 10/15. Both final readings verified for 13–14/15. Three fresh credentials per owner recorded 0/1,125 other-person signatures per run.
 - [x] [Independent validation](../ml/INDEPENDENT.md) on two disjoint Dortmund groups and one home Muse 2 dataset. A second Dortmund group recorded 18/24 on both returns with Extended and 0/1,104 other-person signatures in each run. The lab model transfer produced false acceptances. The browser uses a separate Muse 2 model.
-- [x] [Muse 2 replay](../ml/MUSE.md) enrolled 12 people. Eight unlocked and signed on at least one later date and six succeeded on every available date. Across five credential sets, 275 of 440 other-person comparisons reached key recovery per run and none verified. [Local receipts](MUSE_TRANSACTIONS.md) include two dates and a restored signer in Chrome.
+- [x] [Historical v3 replay](../ml/MUSE.md) enrolled 12 people. Eight unlocked and signed on at least one later date and six succeeded on every available date. Across five credential sets, 275 of 440 other-person comparisons reached key recovery per run and none verified. [Local receipts](MUSE_TRANSACTIONS.md) include two dates and a restored signer in Chrome.
 - [x] [Longer local imports](IMPORTED_TRIAL.md) through the CSV reader, restore, unlock and payment receipt API. All 24 people enrolled, 19 unlocked and 18 signed a local transfer.
 
 - [x] [Browser payment](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) from the landing page through enrollment, backup recovery, month-apart unlock, deployment, funding, heartbeat and transfer. The downloaded proof verified offline and against Stellar RPC.
@@ -26,4 +34,4 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 - [x] [External four-visit study](../ml/LONGTERM.md) revealed 64–65 different-person signatures in 480 comparisons. On [13 reserved people](../ml/HOLDOUT.md), a site-specific transform verified 16/26 genuine attempts and 0/312 other-person attempts. The [encrypted file experiment](LOCAL_VAULT.md) verified 17/26 in a separate issuance with a memory device store.
 - [x] [Guarded V2](../contracts/noha-guarded/README.md) locally enforces agent and merchant budgets, passkey escalation, a freeze and delayed signer rotation. [Proof commands](PROOF.md) exercise compiled Wasm with restored cross-day keys and virtual CTAP2. The sequential host waits for heartbeat confirmation before the final EEG check. The [30-second walkthrough](proof.gif) visualizes the recorded result. [Local call logs](LOCAL_TRANSACTIONS.md) stay separate from public receipts.
 - [x] [Defensive controls](CONTROLS.md) include simulated blink and contact events, replay denials and pinned historical outcomes. The replay service and [web data reader](../apps/web/src/lib/evidence.ts) distinguish these controls and the two external cohorts.
-- [x] Read-only verification checked the 39 public testnet receipts and the regenerated Markdown ledger. [Archived wallet envelopes](INTENT.md) allow separate offline checks.
+- [x] Read-only verification checked all 58 public testnet receipts and the regenerated Markdown ledger. [Archived wallet envelopes](INTENT.md) allow separate offline checks.
