@@ -552,3 +552,23 @@ def test_agent_review_and_revocation(vault):
     assert revoked.account.spentToday == "0.00"
     with pytest.raises(HTTPException):
         vault.change("request", order_for("Northwind Air"))
+
+
+def test_paired_freeze_stops_spending_and_cancels_old_orders(vault):
+    vault.guarded = vault.headset = True
+    unlock(vault)
+    frozen = vault.change("freeze", p.VaultChange(revision=vault.revision))
+    assert not frozen.request and not frozen.unlockedUntil
+    assert "frozen" in frozen.account.rules
+    assert frozen.account.history[0].kind == "refused"
+    with pytest.raises(HTTPException) as denied:
+        vault.change("resume", p.VaultChange(revision=vault.revision))
+    assert denied.value.status_code == 403
+    unlock(vault)
+    with pytest.raises(HTTPException, match="frozen"):
+        vault.change("sign", order(vault))
+    assert vault.snapshot().account.balances["XLM"] == "500.00"
+    resumed = vault.change("resume", p.VaultChange(revision=vault.revision))
+    assert "frozen" not in resumed.account.rules
+    assert not resumed.request
+    assert "| freeze | 86.00 |" in vault.journal.read_text()

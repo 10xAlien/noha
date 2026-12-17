@@ -59,9 +59,14 @@ function Limits({ account }: { account: Account }) {
       {lastPayment && stroops(lastPayment.amount) > stroops(account.agentBudget) && (
         <p className="sub">Approved above the agent budget</p>
       )}
+      {vault?.guarded && (
+        <div className="spread">
+          Stellar contract <b>Guarded V2 · Local</b>
+        </div>
+      )}
       {account.mode === "replay" && vault?.passkey && (
         <div className="spread">
-          Passkey required <b>Above 100 XLM</b>
+          Passkey required <b>Above 100 XLM{vault?.guarded && " per day"}</b>
         </div>
       )}
       <div className="spread">
@@ -221,13 +226,23 @@ function RoundAction({
 }
 
 function MobilePresence() {
-  const { present, latest, unlock, mode, vault } = useApp();
+  const { present, latest, unlock, mode, vault, go } = useApp();
   const now = useClock();
   const beat = latest["chain.heartbeat"];
   const replay = mode === "replay";
   const until = replay ? vault?.unlockedUntil : beat && beat.lastAt + beat.windowSeconds * 1000;
   const left = until && Math.min(90, Math.max(0, Math.ceil((until - now) / 1000)));
   const alert = latest["alertness.state"]?.state;
+  if (replay && vault?.account?.rules.includes("frozen")) {
+    return (
+      <button className={s.pill} type="button" onClick={() => go("security")} data-present={false}>
+        <Icon name="lock-keyhole-minimalistic" size="sm" />
+        <span>Spending frozen</span>
+        <span>Security</span>
+        <Icon name="shield-keyhole" size="sm" />
+      </button>
+    );
+  }
   return (
     <button className={s.pill} type="button" onClick={unlock} data-present={present}>
       <Icon name={present ? "check-circle" : "lock-keyhole-minimalistic"} size="sm" />
@@ -255,6 +270,7 @@ export function Wallet() {
   if (!account) return <MissingAccount />;
   const replay = account.mode === "replay";
   const { balances, history } = account;
+  const frozen = replay && account.rules.includes("frozen");
   const close = () => setModal(undefined);
   const amount = formatAmount(balances.XLM ?? "0");
   return (
@@ -293,9 +309,13 @@ export function Wallet() {
         <GlassPanel className={s.presence}>
           <Heading
             eyebrow={replay ? "Local signing" : "Presence"}
-            title={present ? "Spending unlocked" : "Spending locked"}
+            title={frozen ? "Spending frozen" : present ? "Spending unlocked" : "Spending locked"}
           />
-          {replay && !present ? (
+          {frozen ? (
+            <Button icon="shield-keyhole" onClick={() => go("security")}>
+              Manage in Security
+            </Button>
+          ) : replay && !present ? (
             <Button icon="fingerprint" onClick={unlock}>
               Unlock with EEG
             </Button>

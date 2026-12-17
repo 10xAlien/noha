@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { engineUrl, webUrl } from "./loopback";
 
+const adaOrder = {
+  scope: "offline-headset-v2",
+  commitment: "4b".repeat(32),
+  party: "Ada",
+  recipient: "GBP7H5KFQCF7ID6NCYR7UIO42X7B5C6QR56Q6YMV6ZBXO3LSAOCQFKB3",
+  asset: "XLM",
+  stroops: 10_000_000,
+};
 test("live UI waits for consent and stops on signal loss", async ({ page }) => {
   const actions: string[] = [];
   let phase = "scanning";
@@ -13,6 +21,8 @@ test("live UI waits for consent and stops on signal loss", async ({ page }) => {
     await route.fulfill({
       json: {
         phase,
+        payment: adaOrder,
+        commitment: adaOrder.commitment,
         alertness,
         contact: { AF7: true, AF8: true, TP9: true, TP10: true },
         progress: 0.5,
@@ -81,7 +91,7 @@ test("live review confirms once and leaving the next review cancels it", async (
     } else if (action === "enroll") {
       phase = "enrolled";
     } else if (action === "approve") {
-      expect(body).toEqual({ action });
+      expect(body).toEqual({ action, payment: { recipient: "Ada", amount: "1.00" } });
       proofId = actions.length === 3 ? digest : "c2".repeat(32);
       receipt = null;
       phase = "checking";
@@ -96,6 +106,8 @@ test("live review confirms once and leaving the next review cancels it", async (
     await route.fulfill({
       json: {
         phase,
+        payment: adaOrder,
+        commitment: adaOrder.commitment,
         alertness: "awake",
         contact: { AF7: true, AF8: true, TP9: true, TP10: true },
         progress: 1,
@@ -147,6 +159,8 @@ test("live contact and wake guidance follows the affected sensors and blocks sta
   const requests: string[] = [];
   const state = {
     phase: "scanning",
+    payment: adaOrder,
+    commitment: adaOrder.commitment,
     contact: { AF7: true, AF8: true, TP9: false, TP10: true },
     alertness: "unknown",
     retryAfter: 0,
@@ -370,5 +384,75 @@ test("mobile headset guidance shows real capture progress and a recovery action"
   await expect(page.getByRole("figure", { name: "Recent electrode contact" })).toHaveCount(0);
   await page.getByRole("button", { name: "Clear and reconnect" }).click();
   await expect(page.getByRole("checkbox")).not.toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("headset checks a chosen transfer, locks its fields and refuses a changed review", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let phase = "scanning";
+  let mismatch = true;
+  let receipt: string | null = null;
+  const digest = "3d".repeat(32);
+  const payment = {
+    ...adaOrder,
+    party: "Leo",
+    recipient: "GA2OEIQ4MZJWE5JZW2NPOOIKCHJY3ZXBNPNZ5D5MEROPQ4HDHIW2GOFV",
+    stroops: 252500000,
+  };
+  await page.route(`${engineUrl}/live`, async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.action === "enroll") phase = "enrolled";
+    if (body.action === "approve") {
+      expect(body.payment).toEqual({ recipient: "Leo", amount: "25.25" });
+      phase = "verified";
+    }
+    if (body.action === "confirm") {
+      expect(body).toEqual({ action: "confirm", proofId: digest });
+      receipt = digest;
+      phase = "enrolled";
+    }
+    await route.fulfill({
+      json: {
+        phase,
+        contact: { AF7: true, AF8: true, TP9: true, TP10: true },
+        alertness: "awake",
+        commitment: payment.commitment,
+        availableStroops: receipt ? 747500000 : 1000000000,
+        payment: mismatch ? { ...payment, recipient: adaOrder.recipient } : payment,
+        pending: phase === "verified",
+        proofId: digest,
+        expiresIn: 20,
+        receipt,
+        signedReceipt: receipt ? { digest, instruction: payment } : null,
+      },
+    });
+  });
+  await page.goto(`${webUrl}/live`);
+  await page.getByLabel("Local stream name").fill("synthetic");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Connect headset" }).click();
+  await page.getByRole("button", { name: /Enroll for/ }).click();
+  const approve = page.getByRole("button", { name: "Approve with your mind" });
+  await page.getByLabel("Recipient").fill("Leo");
+  await page.getByLabel("Amount (XLM)").fill("100.01");
+  await expect(approve).toBeDisabled();
+  await page.getByLabel("Amount (XLM)").fill("25.25");
+  await approve.click();
+  await expect(page.getByLabel("Amount (XLM)")).toHaveCount(0);
+  const sign = page.getByRole("button", { name: "Sign 25.25 local XLM" });
+  await expect(sign).toBeDisabled();
+  await expect(page.getByText(/details changed/)).toBeVisible();
+  mismatch = false;
+  await expect(sign).toBeEnabled();
+  await expect(page.getByText(payment.recipient)).toBeVisible();
+  if (process.env.NOHA_SCREENSHOTS)
+    await page.screenshot({ path: ".cache/ui/headset-confirm.png", fullPage: true });
+  await sign.click();
+  await expect(page.getByText(/74.75 XLM left/)).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download receipt" }).click();
+  expect((await download).suggestedFilename()).toBe("noha-3d3d3d3d3d3d.json");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

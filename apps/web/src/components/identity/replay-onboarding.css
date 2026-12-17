@@ -159,3 +159,14 @@
     text-align: left;
   }
 }
+
+.id-source-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.id-source-switch a { text-decoration: none; }
+@media (max-width: 640px) {
+  .id-replay .id-header:has(.id-source-switch) { height: auto; }
+  .id-source-switch { flex-direction: column-reverse; align-items: end; }
+}

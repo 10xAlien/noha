@@ -239,7 +239,14 @@ def test_vault_roster_and_roles_are_enforced_before_matching(adapter, tmp_path):
         vault.check_review(None)
     credential = Mock()
     credential.day_profile.return_value = replay.DayProfile(1.96)
-    forged = SimpleNamespace(muse=True, owner=117, credential=credential, device=bytes(32))
+    forged = SimpleNamespace(
+        muse=True,
+        owner=117,
+        credential=credential,
+        device=bytes(32),
+        wallet=SimpleNamespace(rules=[]),
+        receipts={},
+    )
     with pytest.raises(ValueError, match="original Muse"):
         vault._check_source(forged)
     fit.assert_not_called()

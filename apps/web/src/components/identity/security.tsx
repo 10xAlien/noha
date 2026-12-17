@@ -8,6 +8,7 @@ import { stroops } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 import { museSource } from "@/lib/muse";
+import { vaultApi } from "@/lib/vault";
 import { useAction, useChallenge } from "./hooks";
 import { date, SaveKit } from "./kit";
 import { Detail, Notice, Path, Point, Visual } from "./layout";
@@ -153,6 +154,39 @@ const proofNames = {
   reissue: "Credential reissue",
 };
 
+function SpendingLock({ vault }: { vault: VaultSnapshot }) {
+  const { present, setVault, unlock, refresh, toast } = useApp();
+  const { busy, error, run } = useAction();
+  const frozen = vault.account?.rules.includes("frozen");
+  const change = () => {
+    if (frozen && !present) return unlock();
+    void run(async () => {
+      try {
+        const state = await (frozen ? vaultApi.resume : vaultApi.freeze)(vault.revision);
+        setVault(state);
+        toast(frozen ? "Local spending resumed" : "Spending frozen · Vault locked");
+      } catch (e) {
+        refresh();
+        throw e;
+      }
+    });
+  };
+  return (
+    <>
+      <Detail label="Local spending">{frozen ? "Frozen" : "Active"}</Detail>
+      <p className="sub">
+        {frozen
+          ? "Unlock with a fresh EEG reading, then resume spending here."
+          : "Freeze locks this vault and cancels the pending agent request."}
+      </p>
+      {error && <Notice error>{error}</Notice>}
+      <Button disabled={busy} onClick={change}>
+        {frozen ? (present ? "Resume spending" : "Unlock to resume") : "Freeze spending"}
+      </Button>
+    </>
+  );
+}
+
 function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnapshot }) {
   const { present, unlock, go } = useApp();
   const [action, setAction] = useState<"restore" | "reissue" | "unlock-passkey" | "passkey">();
@@ -208,7 +242,7 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
           <Button icon="restart" onClick={() => setAction("reissue")}>
             Reissue credential
           </Button>
-          {!vault.passkey && !vault.muse && (
+          {!vault.passkey && (!vault.muse || vault.guarded) && (
             <Button
               icon="key-minimalistic"
               onClick={() => setAction(present ? "passkey" : "unlock-passkey")}
@@ -223,9 +257,17 @@ function VaultSecurity({ account, vault }: { account: Account; vault: VaultSnaps
         <div className="id-rules">
           <DailyCap account={account} />
           <Detail label="Unlock window">90 s</Detail>
-          {vault.passkey && <Detail label="Passkey">Over 100 XLM</Detail>}
+          {vault.passkey && (
+            <Detail label="Passkey">Over 100 XLM{vault.guarded && " per day"}</Detail>
+          )}
           <Detail label="Asset">Simulated XLM</Detail>
           <Detail label="Network">No submission</Detail>
+          {vault.headset && !present && (
+            <a className="ui-button secondary" href="/live?wallet=1">
+              Use a live headset
+            </a>
+          )}
+          {vault.guarded && vault.headset && <SpendingLock vault={vault} />}
         </div>
       </GlassPanel>
       <GlassPanel>

@@ -5,8 +5,9 @@ import json
 import os
 import sys
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from pathlib import Path
+from secrets import compare_digest
 from subprocess import DEVNULL, SubprocessError
 from time import time_ns
 
@@ -198,6 +199,23 @@ def create_app() -> FastAPI:
     testnet_enabled = interactive and os.getenv("NOHA_TESTNET", default_testnet) == "1"
     if testnet_enabled and muse and os.getenv("NOHA_MUSE_V5") == "1":
         raise ValueError("Muse v5 uses local signatures only.")
+    guarded = os.getenv("NOHA_GUARDED_LOCAL") == "1"
+    unified = os.getenv("NOHA_UNIFIED") == "1"
+    if (guarded or unified) and (
+        not interactive
+        or testnet_enabled
+        or os.getenv("NOHA_TESTNET") != "0"
+        or os.getenv("NOHA_OFFLINE") != "1"
+    ):
+        raise ValueError("Use the local wallet with offline signing and testnet disabled.")
+    pairing = os.environ.pop("NOHA_PAIRING", "") if unified else ""
+    headset = None
+    if unified:
+        if len(pairing) != 64 or not pairing.isascii() or not pairing.isalnum():
+            raise ValueError("Start the paired local wallet with make wallet-local.")
+        from .live_api import create_app as live_app
+
+        headset = live_app()
     testnet = None
     labels = (
         ["Configured local recordings • AF7/AF8/TP9/TP10 • offline signing only"]
@@ -210,7 +228,8 @@ def create_app() -> FastAPI:
         ]
     )
     if field:
-        labels = ["REPLAYED • UNIVERSE Muse S • Lab1 to Wild • offline signing only"]
+        returns = "Field or Lab 2" if os.getenv("NOHA_MUSE_V7") == "1" else "Wild"
+        labels = [f"REPLAYED • UNIVERSE Muse S • Lab1 to {returns} • offline signing only"]
     elif muse:
         destination = "optional Stellar testnet" if testnet_enabled else "offline signing only"
         labels = [f"REPLAYED • HEROIC Muse 2 • full-session recordings • {destination}"]
@@ -228,7 +247,10 @@ def create_app() -> FastAPI:
         if enabled:
             trial = asyncio.create_task(_trial())
         try:
-            yield
+            async with AsyncExitStack() as stack:
+                if headset is not None:
+                    await stack.enter_async_context(headset.router.lifespan_context(headset))
+                yield
         finally:
             if testnet:
                 await testnet.stop()
@@ -243,8 +265,10 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=ORIGINS,
         allow_methods=["GET", "POST"],
-        allow_headers=["X-Noha-Vault", "Content-Type"],
+        allow_headers=["X-Noha-Vault", "Content-Type", "X-Noha-Pairing", "X-Noha-Session"],
     )
+    if headset is not None:
+        app.mount("/headset", headset)
     vault = None
     if interactive:
         from noha.vault_api import attach
@@ -254,7 +278,13 @@ def create_app() -> FastAPI:
             from .muse_recordings import MuseRecordings
 
             recordings = MuseRecordings()
-        vault = attach(app, ROOT / ".cache" / "replay-transactions", recordings)
+        vault = attach(
+            app,
+            ROOT / ".cache" / "replay-transactions",
+            recordings,
+            guarded=guarded,
+            headset=headset is not None,
+        )
         if vault.muse != muse or vault.field != field:
             raise ValueError("The configured replay source does not match the vault.")
         if recordings is not None:
@@ -276,6 +306,23 @@ def create_app() -> FastAPI:
         if request.headers.get("origin") not in [None, *ORIGINS]:
             return JSONResponse({"mode": "replay", "detail": "Origin denied"}, status_code=403)
         private = request.url.path.startswith("/vault")
+        if (
+            pairing
+            and request.method != "OPTIONS"
+            and (private or request.url.path.startswith("/headset"))
+        ):
+            supplied = request.headers.get("x-noha-pairing", "")
+            if (
+                request.headers.get("origin") not in ORIGINS
+                or not supplied.isascii()
+                or not compare_digest(supplied, pairing)
+            ):
+                message = "Open the private link from make wallet-local in this tab."
+                return JSONResponse(
+                    {"detail": message, "error": message},
+                    403,
+                    headers={"Cache-Control": "no-store"},
+                )
         if (
             private
             and request.method != "OPTIONS"
@@ -344,6 +391,19 @@ def create_app() -> FastAPI:
                     else "Archived controls unavailable",
                 ]
             await _send(ws, "system.mode", p.System(mode="replay", labels=channel_labels))
+            if pairing:
+                try:
+                    supplied = await asyncio.wait_for(ws.receive_text(), timeout=4)
+                except (TimeoutError, KeyError):
+                    await ws.close(code=1008)
+                    return
+                if (
+                    ws.headers.get("origin") not in ORIGINS
+                    or not supplied.isascii()
+                    or not compare_digest(supplied, pairing)
+                ):
+                    await ws.close(code=1008)
+                    return
             for control in controls:
                 await _send(ws, "attack.step", control)
             revision = vault.revision if vault else ""

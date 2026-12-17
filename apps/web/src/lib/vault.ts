@@ -8,18 +8,45 @@ import type {
 } from "@noha/protocol";
 import { stroops } from "./amount";
 import type { Payment } from "./app";
-import { engineOrigin } from "./loopback";
-import { getAssertion, PASSKEY_LIMIT, type PublicKeyCredentialJSON } from "./passkey";
+import { engineOrigin, pairedHeaders, pairing } from "./loopback";
+import { getAssertion, type PublicKeyCredentialJSON, passkeyRequired } from "./passkey";
 
 export type { LocalProof, VaultSnapshot } from "@noha/protocol";
 
 const url = `${engineOrigin}/vault`;
 export const receiptUrl = (id: string) => `${url}/receipts/${encodeURIComponent(id)}`;
 
+export function downloadReceipt(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (!pairing()) return;
+  event.preventDefault();
+  const link = event.currentTarget;
+  void fetch(link.href, { headers: pairedHeaders(), cache: "no-store" })
+    .then(async (response) => {
+      if (!response.ok) throw Error();
+      const receipt = await response.json();
+      if (!link.href.endsWith(`/${receipt.digest}`) || !/^[a-f0-9]{64}$/.test(receipt.digest))
+        throw Error();
+      saveReceipt(receipt, receipt.digest);
+    })
+    .catch(() => {
+      link.textContent = "Receipt unavailable · Retry";
+    });
+}
+
+export function saveReceipt(receipt: object, digest: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([JSON.stringify(receipt)], { type: "application/json" }),
+  );
+  link.download = `noha-${digest.slice(0, 12)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
 async function send(route: string, body?: object) {
   const response = await fetch(url + route, {
     method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", "X-Noha-Vault": "1" },
+    headers: { ...pairedHeaders(), "Content-Type": "application/json", "X-Noha-Vault": "1" },
     body: body && JSON.stringify(body),
     cache: "no-store",
     signal: AbortSignal.timeout(180_000),
@@ -61,7 +88,20 @@ export const stellarApi = {
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   },
 };
+export type ContractResult = {
+  digest: string;
+  rule: number;
+  recipient: string;
+  stroops: number;
+  spentStroops: number;
+  balanceStroops: number;
+  ageMs: number;
+  checks: string[];
+};
+
 export const vaultApi = {
+  contractCheck: (revision: string, id: string): Promise<ContractResult> =>
+    send(`/guarded/${encodeURIComponent(id)}`, { revision }),
   control: (name: Attack["scenario"]): Promise<Attack> => send(`/controls/${name}`, {}),
   exportKit: (revision: string): Promise<{ archive: string; code: string }> =>
     send("/export", { revision }),
@@ -82,6 +122,8 @@ export const vaultApi = {
   enroll: (revision: string, person: number) => action("/enroll", { revision, person }),
   unlock: (revision: string, person: number, minute: number) =>
     action("/unlock", { revision, person, minute }),
+  freeze: (revision: string) => action("/freeze", { revision }),
+  resume: (revision: string) => action("/resume", { revision }),
   lock: (revision: string) => action("/lock", { revision }),
   restore: (revision: string) => action("/restore", { revision }),
   reissue: (revision: string, minute: number) => action("/reissue", { revision, minute }),
@@ -94,10 +136,12 @@ export const vaultApi = {
       recipient: payment.recipient,
       agentId: payment.agent?.id,
     };
-    const options: PublicKeyCredentialRequestOptionsJSON | null =
-      review.passkey && stroops(payment.amount) > PASSKEY_LIMIT
-        ? await send("/challenge", draft)
-        : null;
+    const options: PublicKeyCredentialRequestOptionsJSON | null = passkeyRequired(
+      review,
+      stroops(payment.amount),
+    )
+      ? await send("/challenge", draft)
+      : null;
     const assertion = options ? JSON.stringify(await getAssertion(options)) : undefined;
     return action("/sign", { ...draft, assertion });
   },

@@ -9,7 +9,11 @@ export const PASSKEY_LIMIT = stroops("100");
 export const localhostSecurity = `${origin}/?view=security`;
 
 export function passkeyRequired(vault: VaultSnapshot | undefined, amount: bigint) {
-  return vault?.passkey === true && amount > PASSKEY_LIMIT;
+  return vault?.passkey === true && amount > everydayRemaining(vault);
+}
+
+export function everydayRemaining(vault: VaultSnapshot) {
+  return PASSKEY_LIMIT - (vault.guarded ? stroops(vault.account?.spentToday ?? "0") : 0n);
 }
 
 export function passkeyOrigin() {

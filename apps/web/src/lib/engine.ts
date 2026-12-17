@@ -20,7 +20,7 @@ import type {
 } from "@noha/protocol";
 import { useEffect, useState } from "react";
 
-import { engineOrigin as base } from "./loopback";
+import { engineOrigin as base, pairing } from "./loopback";
 
 type Kind = EngineEvent["type"];
 type Data<K extends Kind> = Extract<EngineEvent, { type: K }>["data"];
@@ -52,6 +52,10 @@ export function useEngine(retryKey = 0): Snapshot {
     let socket: WebSocket;
     function connect() {
       socket = new WebSocket(`${base.replace("http:", "ws:")}/ws?history=1`);
+      const key = pairing();
+      socket.onopen = () => {
+        if (!disposed && key) socket.send(key);
+      };
       socket.onmessage = ({ data }) => {
         if (disposed) return;
         try {

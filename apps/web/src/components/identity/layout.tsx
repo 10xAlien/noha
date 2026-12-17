@@ -177,6 +177,7 @@ export function Flow({
   eyebrow,
   display,
 }: Props) {
+  const { vault } = useApp();
   const h = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (h.current?.textContent === title) {
@@ -189,7 +190,17 @@ export function Flow({
       <div className="id-header">
         <Logo />
         {step > 0 && <Stepper labels={steps} step={step} />}
-        <ModeChip />
+        {vault?.headset && step === 0 && !busy ? (
+          <div className="id-source-switch">
+            <a className="ui-button secondary" href="/live?wallet=1">
+              <Icon name="headphones-round" />
+              Use a live headset
+            </a>
+            <ModeChip />
+          </div>
+        ) : (
+          <ModeChip />
+        )}
       </div>
       <GlassPanel raised className="id-card">
         <aside className="id-stage">

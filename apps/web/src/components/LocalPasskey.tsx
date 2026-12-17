@@ -72,7 +72,11 @@ export function AddPasskey({ close }: { close: () => void }) {
             {ready && <Icon name="check" size="sm" />}
             {ready ? "Verified" : "Locked"}
           </Point>
-          <Point icon="key-minimalistic" title="Passkey" detail="Over 100 XLM">
+          <Point
+            icon="key-minimalistic"
+            title="Passkey"
+            detail={vault?.guarded ? "Over 100 XLM per day" : "Over 100 XLM"}
+          >
             Required
           </Point>
         </div>

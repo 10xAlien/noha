@@ -13,7 +13,7 @@ from data import heroic, muse, muse_capture, muse_single
 from data.heroic import _select, _source  # pyright: ignore[reportPrivateUsage]
 from data.muse import _split, _usable  # pyright: ignore[reportPrivateUsage]
 
-from . import muse_field, muse_v4, muse_v4_1, muse_v4_2, muse_v5
+from . import muse_field, muse_v4, muse_v4_1, muse_v4_2, muse_v5, muse_v7
 from . import protocol as p
 from .encoder import Matrix
 from .muse import CUTOFF as V2_CUTOFF
@@ -23,6 +23,7 @@ from .muse_consensus import ConsensusMuse
 from .muse_consensus import public_model as consensus_model
 from .muse_guard import GuardedMuse
 from .muse_guard import public_model as guarded_model
+from .muse_personal import PersonalField
 from .muse_v3_1 import CUTOFF, QuorumMuse, public_model
 from .recordings import Recordings, RecordingsError, verify_signature
 from .vault.drift import DayProfile
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
 _ARCHIVE_ERRORS = (BadZipFile, OSError, ValueError, KeyError, IndexError)
 _ARCHIVE_MESSAGE = "Check the HEROIC Muse 2 archive and the selected recording."
 V3_1_CUTOFF = CUTOFF
-_SINGLE_DATE = (muse_v4_2.CUTOFF, muse_v5.CUTOFF, muse_field.CUTOFF)
+_SINGLE_DATE = (muse_v4_2.CUTOFF, muse_v5.CUTOFF, muse_field.CUTOFF, muse_v7.CUTOFF)
 _fit_lock = Lock()
 type _Pair = tuple[Matrix, Matrix]
 
@@ -57,7 +58,8 @@ class _Profile(NamedTuple):
         | muse_v4_1.OneDayMuse
         | muse_v4_2.OneDayMuse
         | muse_v5.OneDayMuse
-        | muse_field.Encoder,
+        | muse_field.Encoder
+        | PersonalField,
     ]
     name: str
     enrollment_visit: int = 2
@@ -162,6 +164,10 @@ class MuseRecordings(Recordings):
             self._error = (
                 "Check the UNIVERSE Lab1 and Wild recordings and their signal quality."
             )
+        self.personal: PersonalField | None = None
+        if self._field and os.getenv("NOHA_MUSE_V7") == "1":
+            self.personal = PersonalField(self._field)
+            self._new_cutoff = muse_v7.CUTOFF
         self._counts: dict[int, int] = {}
         # Public Visit 2 only (twelve people) and the latest public return pair.
         self._visits: dict[int, _Enrollment] = {}
@@ -225,6 +231,11 @@ class MuseRecordings(Recordings):
     def _selected(self, cutoff: float) -> _Profile:
         """Use the exact authenticated cutoff for existing credentials."""
         if self._field is not None:
+            if self.personal:
+                if cutoff != muse_v7.CUTOFF:
+                    raise UnlockError
+                personal = self.personal
+                return _Profile(personal.read, lambda: personal, "v7", 1, 2)
             if cutoff != muse_field.CUTOFF:
                 raise UnlockError
             return _Profile(self._field.read, self._field.model, "v6", 1, 2)
@@ -237,12 +248,16 @@ class MuseRecordings(Recordings):
 
     def prepare_calibration(self) -> None:
         """Use the setup screens to prepare enrollment features in memory."""
-        if self._new_cutoff not in _SINGLE_DATE:
+        if not self.personal and self._new_cutoff not in _SINGLE_DATE:
             return
 
         def prepare() -> None:
             try:
-                self._selected(self._new_cutoff).model()
+                if self.personal:
+                    # Warm the public panel only. Enrollment binds its own exclusion.
+                    self.personal.references(muse_field.DEFAULT)
+                else:
+                    self._selected(self._new_cutoff).model()
             except (*_ARCHIVE_ERRORS, np.linalg.LinAlgError):
                 # Enrollment will retry and report the regular recording error.
                 return
@@ -261,7 +276,7 @@ class MuseRecordings(Recordings):
         if self.field:
             if person not in muse_field.PEOPLE:
                 raise RecordingsError(self._error)
-            return [1, 2]
+            return self.personal.slots(person) if self.personal else [1, 2]
         try:
             if person not in self._counts:
                 self._counts[person] = len(heroic.days(person))
@@ -311,6 +326,8 @@ class MuseRecordings(Recordings):
 
     def enroll(self, person: int, device: bytes) -> Credential:
         self.summaries = []
+        if self.personal:
+            self.personal.bind(person)
         sessions, epochs = self._enrollment(person, self._selected(self._new_cutoff))
         try:
             result = Credential.enroll(sessions, device, profile=DayProfile(self._new_cutoff))

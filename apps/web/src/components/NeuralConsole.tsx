@@ -332,9 +332,13 @@ function Liveness() {
         <p className="sub">
           {source.field
             ? present
-              ? "Use Field B to sign a local payment."
+              ? vault.unlockMinute === 3
+                ? "Use Lab 2 B to sign a local payment."
+                : "Use Field B to sign a local payment."
               : vault.account
-                ? "Unlock the Lab 1 signer with Field A from a later date."
+                ? vault.minutes.includes(3)
+                  ? "Use Field A or Lab 2 A to unlock the Lab 1 signer."
+                  : "Unlock the Lab 1 signer with Field A from a later date."
                 : "Enroll with two separate halves of the Lab 1 recording."
             : present
               ? "Use a separate return recording to sign your payment."

@@ -136,7 +136,7 @@ export function Stellar() {
         <Icon name="global" size="lg" />
         <h2>{vault?.testnet ? "Enroll your signer" : "Stellar testnet is off"}</h2>
         <p>
-          {vault?.museProfile === "v6"
+          {vault?.museProfile === "v6" || vault?.museProfile === "v7"
             ? "The UNIVERSE replay verifies signatures on this device. Open your local wallet to sign a simulated payment."
             : vault?.testnet
               ? "Set up your EEG vault before creating a testnet account."

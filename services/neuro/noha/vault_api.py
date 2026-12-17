@@ -16,10 +16,23 @@ from .replay_vault import AgentOrder, ClearVault, ImportKit, ReplayVault
 from .vault.session_store import SessionStore
 
 
-def attach(app: FastAPI, journal: Path, recordings: Recordings | None = None) -> ReplayVault:
+def attach(
+    app: FastAPI,
+    journal: Path,
+    recordings: Recordings | None = None,
+    *,
+    guarded: bool = False,
+    headset: bool = False,
+) -> ReplayVault:
     path = os.environ.get("NOHA_VAULT_DIR")
     store = SessionStore(Path(path)) if path is not None else None
-    vault = ReplayVault(Recordings() if recordings is None else recordings, journal, store)
+    vault = ReplayVault(
+        Recordings() if recordings is None else recordings,
+        journal,
+        store,
+        guarded=guarded,
+        headset=headset,
+    )
     router = APIRouter(prefix="/vault")
 
     @router.get("")
@@ -37,6 +50,10 @@ def attach(app: FastAPI, journal: Path, recordings: Recordings | None = None) ->
     @router.post("/controls/{scenario}")
     def run_control(scenario: p.Scenario) -> p.Attack:
         return fixtures.run(scenario, token_hex(16))
+
+    @router.post("/guarded/{key}")
+    def guarded_check(key: str, body: p.VaultChange) -> dict[str, str | int | list[str]]:
+        return vault.contract_check(body, key)
 
     @router.post("/export")
     def export(body: p.VaultChange) -> dict[str, str]:
@@ -84,6 +101,14 @@ def attach(app: FastAPI, journal: Path, recordings: Recordings | None = None) ->
     def lock(body: p.VaultChange) -> p.VaultSnapshot:
         return vault.change("lock", body)
 
+    @router.post("/freeze")
+    def freeze(body: p.VaultChange) -> p.VaultSnapshot:
+        return vault.change("freeze", body)
+
+    @router.post("/resume")
+    def resume(body: p.VaultChange) -> p.VaultSnapshot:
+        return vault.change("resume", body)
+
     @router.post("/restore")
     def restore(body: p.VaultChange) -> p.VaultSnapshot:
         return vault.change("restore", body)
@@ -107,7 +132,8 @@ def attach(app: FastAPI, journal: Path, recordings: Recordings | None = None) ->
     @router.get("/receipts/{key}")
     def download(key: str, request: Request) -> JSONResponse:
         if (
-            request.headers.get("sec-fetch-site") == "cross-site"
+            not vault.headset
+            and request.headers.get("sec-fetch-site") == "cross-site"
             and request.headers.get("sec-fetch-mode") != "navigate"
         ):
             raise HTTPException(403, "Use the local wallet to download a receipt.")

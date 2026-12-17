@@ -2,9 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Chip, GlassPanel, Heading, Icon, Logo } from "@/components/ui";
+import { decimal } from "@/lib/amount";
 import { channels } from "@/lib/app";
-import { engineOrigin } from "@/lib/loopback";
+import { engineOrigin, pairedHeaders } from "@/lib/loopback";
+import { saveReceipt } from "@/lib/vault";
 import s from "./live.module.css";
+import {
+  type Draft,
+  initialDraft,
+  matches,
+  type Order,
+  PaymentFields,
+  paymentFields,
+} from "./Payment";
 import { type History, observe, Signal } from "./Signal";
 
 const stages = {
@@ -35,22 +45,31 @@ type State = {
   commitment: string | null;
   proofId: string | null;
   receipt: string | null;
+  availableStroops?: number;
+  payment?: Order;
+  signedReceipt?: { digest: string; instruction: Order };
   reason: string | null;
 };
 type Command =
   | { action: "connect"; name: string; consent: true }
   | { action: "enroll"; save?: true }
   | { action: "confirm"; proofId: string }
-  | { action: "status" | "stop" | "unlock" | "approve" };
+  | { action: "approve"; payment: Draft }
+  | { action: "status" | "stop" | "unlock" };
 
 class ReviewError extends Error {}
 
 async function send(token: string, command: Command) {
   const { action } = command;
-  const response = await fetch(`${engineOrigin}/live`, {
+  const combined = new URLSearchParams(location.search).get("wallet") === "1";
+  const response = await fetch(`${engineOrigin}${combined ? "/headset" : ""}/live`, {
     method: "POST",
     cache: "no-store",
-    headers: { "X-Noha-Session": token, "Content-Type": "application/json" },
+    headers: {
+      ...(combined ? pairedHeaders() : {}),
+      "X-Noha-Session": token,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(command),
     keepalive: action === "stop",
     signal: AbortSignal.timeout(3000),
@@ -159,6 +178,9 @@ function BlinkCue({ state }: { state: State }) {
 }
 
 export default function Live() {
+  const [draft, setDraft] = useState(initialDraft);
+  const [combined, setCombined] = useState(false);
+  useEffect(() => setCombined(new URLSearchParams(location.search).get("wallet") === "1"), []);
   const [stream, setStream] = useState("");
   const [consent, setConsent] = useState(false);
   const [save, setSave] = useState(false);
@@ -179,6 +201,7 @@ export default function Live() {
     setConsent(false);
     setSave(false);
     setHistory([]);
+    setDraft(initialDraft);
     fail("");
     update(undefined);
   }, []);
@@ -206,7 +229,11 @@ export default function Live() {
           const second = Math.floor(performance.now() / 1000);
           setHistory((previous) => observe(previous, result.contact, second));
         }
-        update(result);
+        update((previous) =>
+          result.receipt && previous?.signedReceipt?.digest === result.receipt
+            ? { ...result, signedReceipt: previous.signedReceipt }
+            : result,
+        );
       } catch (err) {
         if (seq !== sequence.current) return;
         if (err instanceof ReviewError) {
@@ -267,10 +294,12 @@ export default function Live() {
             ? "Ready to enroll"
             : "Enrollment paused"
           : stages[phase];
+  const { display, issue } = paymentFields(draft, state?.availableStroops);
+  const bound = state && matches(state.payment, draft, state.commitment);
   const canReview = phase === "enrolled" && clear && !locked && !state?.pending;
   const confirm = phase === "verified" && state?.pending;
   const proof =
-    confirm && state.proofId && /^[0-9a-f]{64}$/.test(state.proofId) && state.expiresIn > 0
+    confirm && bound && state.proofId && /^[0-9a-f]{64}$/.test(state.proofId) && state.expiresIn > 0
       ? state.proofId
       : undefined;
   const saved = !!(state?.persistent && state.enrolled);
@@ -308,6 +337,11 @@ export default function Live() {
     <main className={s.shell} data-tone={tone}>
       <header>
         <Logo />
+        {combined && (
+          <a className="ui-button secondary" href="/?view=authentication" onClick={stop}>
+            Back to replay
+          </a>
+        )}
         <Chip icon="pulse" tone={tone}>
           LIVE · Local
         </Chip>
@@ -488,13 +522,17 @@ export default function Live() {
                   </p>
                 )}
                 {!!state.retryAfter && <p>Try again in {state.retryAfter}s.</p>}
-                {state.persistent && state.commitment && (
+                {state.commitment && (
                   <details className={s.signer}>
-                    <summary>Saved signer commitment</summary>
+                    <summary>
+                      {state.persistent ? "Saved signer commitment" : "Signer commitment"}
+                    </summary>
                     <code>{state.commitment}</code>
-                    <p>
-                      Stopping clears this session. Your encrypted enrollment stays on this Mac.
-                    </p>
+                    {state.persistent && (
+                      <p>
+                        Stopping clears this session. Your encrypted enrollment stays on this Mac.
+                      </p>
+                    )}
                   </details>
                 )}
               </>
@@ -527,25 +565,42 @@ export default function Live() {
         </div>
         <GlassPanel className={`${s.panel} ${s.review}`}>
           <div className={s.row}>
-            <Heading as="h2" eyebrow="Local signing test" title="1.00 XLM to Ada" />
+            <Heading
+              as="h2"
+              eyebrow="Headset wallet"
+              title={state?.pending ? `${display} XLM to ${draft.recipient}` : "Send local XLM"}
+            />
             <Chip icon="shield-check" tone="neutral">
               ML-DSA-44
             </Chip>
           </div>
-          <p>Simulated balance · No network payment</p>
+          <p>
+            {state?.availableStroops != null &&
+              `${decimal(BigInt(state.availableStroops))} XLM left · `}
+            Simulated balance · No network payment
+          </p>
+          {state?.pending ? (
+            bound ? (
+              <code>{state.payment?.recipient}</code>
+            ) : (
+              <p role="alert">The payment details changed. Stop and reconnect.</p>
+            )
+          ) : (
+            <PaymentFields draft={draft} change={setDraft} disabled={busy} issue={issue} />
+          )}
           {confirm ? (
             <Button
               variant="primary"
               disabled={busy || !clear || !proof}
               onClick={() => proof && act({ action: "confirm", proofId: proof })}
             >
-              Sign 1.00 local XLM
+              Sign {display} local XLM
             </Button>
           ) : (
             <Button
               variant={canReview ? "primary" : "secondary"}
-              disabled={busy || !canReview}
-              onClick={() => act({ action: "approve" })}
+              disabled={busy || !canReview || !!issue}
+              onClick={() => act({ action: "approve", payment: { ...draft, amount: display } })}
             >
               Approve with your mind
             </Button>
@@ -566,6 +621,17 @@ export default function Live() {
           {state?.receipt && (
             <div className={s.receipt} role="status">
               Signature verified · Local digest <code>{state.receipt}</code>
+              {state.signedReceipt && state.receipt === state.signedReceipt.digest && (
+                <Button
+                  icon="download-minimalistic"
+                  onClick={() =>
+                    state.signedReceipt &&
+                    saveReceipt(state.signedReceipt, state.signedReceipt.digest)
+                  }
+                >
+                  Download receipt
+                </Button>
+              )}
             </div>
           )}
         </GlassPanel>

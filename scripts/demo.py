@@ -1,6 +1,7 @@
 """Supervise loopback-only services. Always clean up both on exit."""
 
 import os
+import secrets
 import signal
 import socket
 import subprocess
@@ -17,12 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _prepare_source(mode: str) -> None:
-    if os.getenv("NOHA_MUSE_V6", "0") != "0":
+    if any(os.getenv(key, "0") != "0" for key in ("NOHA_MUSE_V6", "NOHA_MUSE_V7")):
         from noha import muse_field
 
         try:
             if mode != "replay" or not muse_field.enabled():
-                raise ValueError("Use Muse v6 only with the local replay launcher.")
+                raise ValueError("Use Muse S only with the local replay launcher.")
             muse_field.verify_cache()
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
@@ -61,10 +62,19 @@ def main() -> None:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
                 raise SystemExit(f"Port {port} is in use. Stop the local server and retry.")
     _prepare_source(mode)
+    pairing = secrets.token_hex(32) if os.getenv("NOHA_UNIFIED") == "1" else ""
+    testing = os.getenv("NOHA_E2E") in ("unified", "passkey") and os.getenv("NOHA_OPEN") == "0"
+    if pairing and testing:
+        pairing = os.environ.pop("NOHA_TEST_PAIR")
     processes: list[subprocess.Popen[bytes]] = []
     try:
         for name in (mode, "web"):
-            processes.append(subprocess.Popen(["make", name], cwd=ROOT, start_new_session=True))
+            env = os.environ.copy()
+            if name == "replay" and pairing:
+                env["NOHA_PAIRING"] = pairing
+            processes.append(
+                subprocess.Popen(["make", name], cwd=ROOT, start_new_session=True, env=env)
+            )
         for url in (API + "/health", WEB):
             until = time.monotonic() + 90
             while True:
@@ -89,6 +99,9 @@ def main() -> None:
             location = ORIGIN + "/?view=authentication"
         if mode == "headset":
             location = ORIGIN + "/live"
+        if pairing and not testing:
+            location += "#pair=" + pairing
+            print("Private local link · keep this terminal and URL private.", flush=True)
         print(f"Noha · {mode.upper()} · {location} · Ctrl-C to stop", flush=True)
         if os.environ.get("NOHA_OPEN", "1") == "1" and not os.environ.get("CI"):
             webbrowser.open(location)

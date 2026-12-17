@@ -31,6 +31,7 @@ class Instruction(p.Wire):
     order: str | None = None
     unlock: str | None = None
     expires: p.Timestamp | None = None
+    guarded: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
     factor: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
 
     @model_validator(mode="after")
@@ -47,10 +48,19 @@ class Instruction(p.Wire):
 
     def digest(self) -> bytes:
         fields = self.model_dump()
+        if self.guarded is None:
+            fields.pop("guarded")
         if self.factor is None:
             fields.pop("factor")
         raw = json.dumps(fields, sort_keys=True, separators=(",", ":")).encode("ascii")
         return sha256(DOMAIN + raw).digest()
+
+    def challenge(self) -> bytes:
+        if self.guarded is None:
+            return self.digest()
+        from .guarded_local import challenge
+
+        return challenge(self)
 
 
 class Receipt(p.Wire):
@@ -85,7 +95,7 @@ class Receipt(p.Wire):
         if order.factor is not None:
             if not self.passkey:
                 raise ValueError("Missing passkey assertion")
-            self.passkey.verify(order.factor, digest)
+            self.passkey.verify(order.factor, order.challenge())
         elif self.passkey:
             raise ValueError("Unexpected passkey assertion")
         return p.LocalProof(
@@ -105,7 +115,18 @@ def main() -> None:
     parser.add_argument("receipt", type=Path)
     parser.add_argument("--commitment", help="Expected signer copied from enrollment")
     args = parser.parse_args()
-    proof = Receipt.model_validate_json(args.receipt.read_bytes())
+    raw = args.receipt.read_bytes()
+    if json.loads(raw)["instruction"].get("scope") == "offline-headset-v2":
+        from .live_payment import LiveReceipt
+
+        live = LiveReceipt.model_validate_json(raw)
+        signer = live.instruction.commitment if args.commitment is None else args.commitment
+        live.verify(signer)
+        print(f"Verified local ML-DSA-44 headset transfer · digest {live.digest}")
+        print("Signer", signer, "(pinned)" if args.commitment else "(self-contained)")
+        print(live.instruction.model_dump_json(indent=2))
+        return
+    proof = Receipt.model_validate_json(raw)
     summary = proof.verify(
         proof.instruction.commitment if args.commitment is None else args.commitment
     )

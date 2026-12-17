@@ -202,3 +202,61 @@ def test_journal_failure_prevents_confirmation(tmp_path):
         assert result.status_code == 503
         assert monitor.phase == "off"
         assert not hasattr(monitor, "digest")
+
+
+def test_bound_local_payment_receipt_amount_and_destination(tmp_path):
+    from noha.live_payment import LiveReceipt
+
+    monitor = Double()
+    journal = tmp_path / "chosen.md"
+    with TestClient(create_app(monitor, journal), base_url=API, headers=HEADERS) as client:
+        client.post("/live", json=START).raise_for_status()
+        client.post("/live", json={"action": "enroll"}).raise_for_status()
+
+        def review(name, amount):
+            return client.post(
+                "/live",
+                json={"action": "approve", "payment": {"recipient": name, "amount": amount}},
+            )
+
+        for party, amount in [
+            ("Unknown", "1.00"),
+            ("Ada", "1e2"),
+            ("Ada", "0.00"),
+            ("Ada", "1.001"),
+            ("Ada", "100.01"),
+        ]:
+            assert review(party, amount).status_code in {409, 422}
+        assert not journal.exists()
+        draft = review("Orbit Books", "12.75").json()
+        assert draft["payment"]["stroops"] == 127_500_000
+        confirm = {"action": "confirm", "proofId": draft["proofId"]}
+        assert (
+            client.post(
+                "/live", json={**confirm, "payment": {"recipient": "Ada", "amount": "1.00"}}
+            ).status_code
+            == 409
+        )
+        assert not monitor.consumed
+        paid = client.post("/live", json=confirm).json()
+        assert paid["availableStroops"] == 872_500_000
+        receipt = LiveReceipt.model_validate(paid["signedReceipt"])
+        receipt.verify(monitor.key)
+        assert receipt.digest == paid["receipt"] == draft["proofId"]
+        with pytest.raises(ValueError, match="Signer"):
+            receipt.verify("a" * 64)
+        for field, changed in [
+            ("party", "Ada"),
+            ("recipient", "G" + "A" * 55),
+            ("stroops", 1_000_000),
+            ("nonce", "f" * 64),
+        ]:
+            modified = receipt.model_copy(deep=True)
+            setattr(modified.instruction, field, changed)
+            with pytest.raises(ValueError):
+                modified.verify(monitor.key)
+        assert client.post("/live", json=confirm).status_code == 409
+        assert review("Ada", "87.26").status_code == 409
+        assert review(receipt.instruction.recipient, "87.25").json()["pending"]
+    assert "Orbit Books · 12.75 local XLM · verified" in journal.read_text()
+    assert "87.25 local XLM · cancelled" in journal.read_text()

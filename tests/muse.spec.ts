@@ -10,7 +10,20 @@ test("Public Muse replay rejects another participant and signs locally with sepa
 }, info) => {
   test.setTimeout(420_000);
   const vault = `${engineUrl}/vault`;
-  const headers = { origin: localUrl, "X-Noha-Vault": "1" };
+  const headers: Record<string, string> = { origin: localUrl, "X-Noha-Vault": "1" };
+  const paired = process.env.NOHA_E2E === "unified";
+  if (paired) {
+    const key = process.env.NOHA_TEST_PAIR;
+    if (!key) throw Error("Run make test-wallet-local");
+    expect((await request.get(vault, { headers })).status()).toBe(403);
+    headers["X-Noha-Pairing"] = key;
+    await page.goto(`${localUrl}/?view=authentication#pair=${key}`);
+    await expect(page.getByRole("link", { name: "Use a live headset" })).toBeVisible();
+    await expect(page).toHaveURL(`${localUrl}/?view=authentication`);
+    await page.getByRole("link", { name: "Use a live headset" }).click();
+    await expect(page.getByRole("heading", { name: "Headset console" })).toBeVisible();
+    await page.getByRole("link", { name: "Back to replay" }).click();
+  }
   const state = async (): Promise<VaultSnapshot> => {
     const res = await request.get(vault, { headers });
     expect(res.ok()).toBe(true);
@@ -41,7 +54,9 @@ test("Public Muse replay rejects another participant and signs locally with sepa
     )
     .toBe(true);
   const fresh = await state();
-  const v6 = process.env.NOHA_MUSE_V6 === "1";
+  if (paired) expect(fresh).toMatchObject({ guarded: true, headset: true });
+  const v7 = process.env.NOHA_MUSE_V7 === "1";
+  const fieldModel = v7 || process.env.NOHA_MUSE_V6 === "1";
   const v5 = process.env.NOHA_MUSE_V5 === "1";
   expect(fresh).toMatchObject({
     mode: "replay",
@@ -49,43 +64,59 @@ test("Public Muse replay rejects another participant and signs locally with sepa
     local: false,
     owner: null,
     persistent: false,
-    museProfile: v6 ? "v6" : v5 ? "v5" : process.env.NOHA_MUSE_V4 === "1" ? "v4.2" : "v3.1",
+    museProfile: v7
+      ? "v7"
+      : fieldModel
+        ? "v6"
+        : v5
+          ? "v5"
+          : process.env.NOHA_MUSE_V4 === "1"
+            ? "v4.2"
+            : "v3.1",
     testnet: false,
     passkey: false,
   });
   expect((await request.get(`${vault}/testnet`, { headers })).status()).toBe(404);
   const owner = Number(process.env.NOHA_TEST_WEARER ?? fresh.defaultPerson);
-  const other = v6 ? (owner === 101 ? 117 : 101) : (owner % 12) + 1;
-  const label = v6 ? "UNIVERSE · Muse S" : "HEROIC · Muse 2";
+  const other = fieldModel ? (owner === 101 ? 117 : 101) : (owner % 12) + 1;
+  const label = fieldModel ? "UNIVERSE · Muse S" : "HEROIC · Muse 2";
   const oneReturn = process.env.NOHA_TEST_VISIT;
   if (oneReturn && !["4", "5"].includes(oneReturn)) throw Error("Select Visit 4 or Visit 5");
-  const visit = v6 ? "4" : (oneReturn ?? "4");
-  const returnLabel = v6 ? "Field" : `Visit ${visit}`;
+  const visit = fieldModel ? "4" : (oneReturn ?? "4");
+  const returnLabel = fieldModel ? "Field" : `Visit ${visit}`;
   const unlockSlot = visit === "4" ? 1 : 3;
   const signSlot = unlockSlot + 1;
   await page.setViewportSize({ width: 1440, height: 900 });
   const capture = async (step: string) => {
     if (process.env.NOHA_SCREENSHOTS === "1")
       await page.screenshot({
-        path: `.cache/ui/${v6 ? "field" : "muse"}-${step}.png`,
+        path: `.cache/ui/${fieldModel ? "field" : "muse"}-${step}.png`,
         fullPage: step !== "landing",
       });
   };
   await page.goto(`${localUrl}/?view=transparency`);
-  const singleDay = v6 || v5 || fresh.museProfile === "v4.2";
+  const singleDay = fieldModel || v5 || fresh.museProfile === "v4.2";
   const results = page.locator(".measures");
   await expect(results).toContainText(`${label} · ${fresh.museProfile}`);
-  await expect(results).toContainText(v6 ? "Lab 1" : singleDay ? "only Visit 2" : "visits 2 and 3");
-  const filename = v6 ? "muse-v6-guard.json" : `muse-${fresh.museProfile}.json`;
+  await expect(results).toContainText(
+    fieldModel ? "Lab 1" : singleDay ? "only Visit 2" : "visits 2 and 3",
+  );
+  const filename = v7
+    ? "muse-v7.json"
+    : fieldModel
+      ? "muse-v6-guard.json"
+      : `muse-${fresh.museProfile}.json`;
   const archived = JSON.parse(readFileSync(`ml/metrics/${filename}`, "utf8"));
-  if (v6) {
+  if (fieldModel) {
     expect(fresh.people).toHaveLength(22);
     expect(fresh.people).not.toContain(103);
     expect(fresh.people).not.toContain(120);
     expect(archived.field.verified_pairs_every_run).toContain(owner);
     await expect(results).toContainText(`${archived.field.verified_pairs_every_run.length} of 22`);
-    await expect(results).toContainText("0 of 882");
-    await expect(results).toContainText("0 of 840");
+    for (const key of ["lab", "field"]) {
+      const count = v7 ? archived[key].wrong_usable : key === "lab" ? 840 : 882;
+      await expect(results).toContainText(`0 of ${count}`);
+    }
   } else {
     const { people_at_least_once, both_on_return_days } = archived.same_returns_every_run;
     await expect(results).toContainText(`${people_at_least_once} of ${archived.enrolled} wearers`);
@@ -110,7 +141,7 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   const report = await request.get(`${localUrl}${evidence}`);
   expect(report.ok()).toBe(true);
   expect(await report.json()).toEqual(archived);
-  if (singleDay && !v6) {
+  if (singleDay && !fieldModel) {
     const secondVisit = archived.runs[0].visits["5"].readings.A.owner_attempts;
     await expect(results).toContainText(
       `${archived.same_returns_every_run.people_both_days} of ${secondVisit} wearers`,
@@ -149,7 +180,7 @@ test("Public Muse replay rejects another participant and signs locally with sepa
     }
     expect(archived.verified_pairs_every_run).toContainEqual([Number(visit), owner]);
     if (!oneReturn) expect(archived.verified_pairs_every_run).toContainEqual([5, owner]);
-  } else if (singleDay && !v6) {
+  } else if (singleDay && !fieldModel) {
     for (const suffix of ["universe", "universe-extended", "universe-interleaved"]) {
       const path = `muse-v4.2-${suffix}.json`;
       const url = `/evidence/${path}`;
@@ -191,9 +222,14 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   await button("Get started").click();
   await screen("Choose a signal source");
   await expect(field("Enrollment recording")).toHaveValue(String(fresh.defaultPerson));
-  if (singleDay) await expect(auth).toContainText(v6 ? "Muse S v6" : `Muse 2 ${fresh.museProfile}`);
+  if (singleDay)
+    await expect(auth).toContainText(
+      fieldModel ? `Muse S ${fresh.museProfile}` : `Muse 2 ${fresh.museProfile}`,
+    );
   if (v5) await expect(auth).toContainText("both return dates");
-  if (v6) {
+  if (v7 && fresh.defaultPerson === 117)
+    await expect(auth).toContainText("both return dates, 1 and 3 days after enrollment");
+  if (fieldModel) {
     await expect(auth).toContainText("Unlocked and signed with field EEG");
     await expect(button(`Participant ${fresh.defaultPerson}`)).toHaveAttribute(
       "aria-pressed",
@@ -202,13 +238,13 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   }
   if (owner !== fresh.defaultPerson)
     await field("Enrollment recording").selectOption(String(owner));
-  await expect(field("Enrollment recording").locator("option")).toHaveCount(v6 ? 22 : 12);
+  await expect(field("Enrollment recording").locator("option")).toHaveCount(fieldModel ? 22 : 12);
   await expect(
-    page.getByText(v6 ? "Lab 1 · Recordings A and B" : "Visit 2 · Recordings A and B", {
+    page.getByText(fieldModel ? "Lab 1 · Recordings A and B" : "Visit 2 · Recordings A and B", {
       exact: false,
     }),
   ).toBeVisible();
-  if (v6) {
+  if (fieldModel) {
     await capture("participants");
     await expect(auth.getByRole("button", { name: /^Participant [0-9]+$/ })).toHaveCount(
       archived.field.verified_pairs_every_run.length,
@@ -235,12 +271,14 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   await capture("authentication-unlock");
   const reading = field("Reading");
   await expect(reading.locator("option")).toHaveText(
-    v6
-      ? ["Field · A"]
-      : ["Visit 4 · A", "Visit 4 · B", "Visit 5 · A", "Visit 5 · B"].slice(
-          0,
-          enrolled.minutes.length,
-        ),
+    v7 && enrolled.minutes.includes(3)
+      ? ["Field · A", "Lab 2 · A"]
+      : fieldModel
+        ? ["Field · A"]
+        : ["Visit 4 · A", "Visit 4 · B", "Visit 5 · A", "Visit 5 · B"].slice(
+            0,
+            enrolled.minutes.length,
+          ),
   );
   await expect(reading).toHaveValue("1");
   await expect(page.locator(".id-body")).not.toContainText(/eyes open|minute|month apart/i);
@@ -284,7 +322,7 @@ test("Public Muse replay rejects another participant and signs locally with sepa
 
   async function verify(label: RegExp, proof: LocalProof) {
     const [file] = await Promise.all([
-      page.waitForEvent("download"),
+      page.waitForEvent("download", { timeout: 20000 }),
       page.getByRole("link", { name: label }).click(),
     ]);
     const path = info.outputPath(`${proof.kind}-${proof.minute}.json`);
@@ -347,6 +385,12 @@ test("Public Muse replay rejects another participant and signs locally with sepa
     amount: "25.00",
     asset: "XLM",
   });
+  if (paired) {
+    expect(paid.account?.history[0]?.detail).toContain("Guarded V2");
+    const contract = JSON.parse(readFileSync(`.cache/guarded/${transfer.digest}.json`, "utf8"));
+    expect(contract.payment.digest).toBe(transfer.digest);
+    expect(contract.unlock.digest).toBe(unlock.digest);
+  }
   expect(paid.account?.balances.XLM).toBe("475.00");
   expect(await verify(/^Download receipt$/, transfer)).toContain(unlock.id);
 
@@ -362,7 +406,7 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   expect(markdown).toContain(`| unlock | — | Verified | ${unlock.digest} |`);
   expect(markdown).toContain(`| sign | 25.00 | Verified | ${transfer.digest} |`);
   console.log(`Local authorization journal: ${journal}/${run}`);
-  if (v6) {
+  if (fieldModel) {
     expect(writes).toEqual(
       ["preview", "enroll", "unlock", "unlock", "sign"].map((op) => `${vault}/${op}`),
     );
@@ -371,6 +415,48 @@ test("Public Muse replay rejects another participant and signs locally with sepa
     await page.goto(`${localUrl}/?view=security`);
     await expect(button("Restore backup")).toBeVisible();
     await capture("security-mobile");
+    if (paired) {
+      await button("Freeze spending").click();
+      await expect(button("Unlock to resume")).toBeVisible();
+      expect((await state()).request).toBeNull();
+      await page.goto(`${localUrl}/?view=attacks`);
+      await button("Run contract checks").click();
+      await expect(page.getByText(/Original verified/)).toBeVisible({ timeout: 30000 });
+      await expect(page.locator(".guarded-result").getByText("Blocked")).toHaveCount(4);
+      expect((await state()).account?.balances.XLM).toBe("475.00");
+      await expect(page.locator(".run-box")).not.toContainText("Check unavailable");
+      await capture("guarded-checks");
+      if (v7 && [101, 117, 123].includes(owner)) {
+        await page.goto(`${localUrl}/?view=security`);
+        await button("Restore backup").click();
+        const manage = page.getByRole("dialog", { name: "Cross-day vault" });
+        await manage.getByRole("button", { name: "Restore backup", exact: true }).click();
+        await expect(manage.getByRole("button", { name: "Unlock vault" })).toBeEnabled();
+        await manage.getByRole("combobox", { name: "Reading", exact: true }).selectOption("3");
+        await capture("lab-return");
+        await manage.getByRole("button", { name: "Unlock vault", exact: true }).click();
+        await screen("Vault unlocked");
+        await button("Close vault").click();
+        await button("Resume spending").click();
+        await expect(button("Freeze spending")).toBeVisible();
+        const restored = await state();
+        expect(restored.lastProof).toMatchObject({ commitment: signer, kind: "unlock", minute: 3 });
+        await page.goto(`${localUrl}/?view=send`);
+        await page.getByLabel("You send").fill("2");
+        await button("Review").click();
+        await expect(reading).toHaveValue("4");
+        await expect(approval).toContainText("Lab 2 · A used for unlock");
+        await button("Approve with your mind").click();
+        await screen("Signature verified");
+        await expect(approval).toContainText("Lab 2 · B");
+        const second = await state();
+        expect(second.lastProof).toMatchObject({ commitment: signer, kind: "transfer", minute: 4 });
+        expect(second.account?.balances.XLM).toBe("473.00");
+        if (!second.lastProof) throw Error("Missing second receipt");
+        await verify(/^Download receipt$/, second.lastProof);
+        await capture("lab-receipt");
+      }
+    }
     expect(errors).toEqual([]);
     return;
   }
@@ -444,7 +530,7 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   await page.goto(`${localUrl}/?view=security`);
   await button("Export encrypted backup").click();
   const [backup] = await Promise.all([
-    page.waitForEvent("download"),
+    page.waitForEvent("download", { timeout: 20000 }),
     button("Download backup").click(),
   ]);
   const code = await page.getByRole("dialog").locator("code").innerText();

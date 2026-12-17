@@ -4,7 +4,7 @@ import { Button, GlassPanel, Heading, Icon } from "@/components/ui";
 import { validAddress } from "@/lib/address";
 import { decimal, formatAmount, stroops } from "@/lib/amount";
 import { shorten, useApp } from "@/lib/app";
-import { localhostSend, PASSKEY_LIMIT, passkeyOrigin, passkeyRequired } from "@/lib/passkey";
+import { everydayRemaining, localhostSend, passkeyOrigin, passkeyRequired } from "@/lib/passkey";
 import { Avatar, available, MissingAccount, numeric, ratio, TokenAvatar } from "./shared";
 import s from "./wallet.module.css";
 
@@ -49,20 +49,24 @@ export function Send() {
   const balance = account.balances.XLM ?? "0";
   const remaining = available(account);
   const parsed = /^[0-9]{1,12}(?:\.[0-9]{0,7})?$/.test(amount) ? stroops(amount) : 0n;
-  const error =
-    parsed <= 0n
+  const everyday = vault ? everydayRemaining(vault) : 0n;
+  const error = account.rules.includes("frozen")
+    ? "Spending is frozen. Resume in Security."
+    : parsed <= 0n
       ? "Enter a positive amount with up to 7 decimals"
       : parsed > stroops(balance)
         ? "Insufficient XLM"
         : parsed > remaining
           ? "Over today’s limit"
-          : "";
+          : replay && vault?.guarded && !vault.passkey && parsed > everyday
+            ? "Add a passkey in Security to exceed 100 XLM today"
+            : "";
   const canReview = present && !error && validRecipient;
   const requires = replay && passkeyRequired(vault, parsed);
   const useLocalhost = requires && !passkeyOrigin();
   const threshold =
-    replay && vault?.passkey && remaining > PASSKEY_LIMIT
-      ? ratio(PASSKEY_LIMIT, remaining)
+    replay && vault?.passkey && everyday > 0n && remaining > everyday
+      ? ratio(everyday, remaining)
       : undefined;
   const help = replay
     ? "Unlock with EEG to review"
@@ -192,7 +196,7 @@ export function Send() {
                 className={`sub ${s.threshold}`}
                 style={{ marginLeft: `min(${threshold}, 100% - var(--space-20) * 2)` }}
               >
-                Passkey above 100 XLM
+                {vault?.guarded ? "Passkey beyond this point" : "Passkey above 100 XLM"}
               </p>
             ) : (
               <p className="sub">

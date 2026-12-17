@@ -1,7 +1,7 @@
 "use client";
 
 import type { Attack, Metrics } from "@noha/protocol";
-import { engineOrigin as origin } from "./loopback";
+import { engineOrigin as origin, pairing } from "./loopback";
 
 export type Evidence<T> = { status: "ready"; data: T } | { status: "missing" | "unavailable" };
 
@@ -60,6 +60,8 @@ export function subscribeReplayControls(onResult: (result: Controls) => void): (
   let socket: WebSocket;
   try {
     socket = new WebSocket(`${origin.replace("http:", "ws:")}/ws?evidence=1`);
+    const key = typeof sessionStorage === "undefined" ? null : pairing();
+    if (key) socket.onopen = () => socket.send(key);
   } catch {
     onResult({ status: "unavailable" });
     return () => {};

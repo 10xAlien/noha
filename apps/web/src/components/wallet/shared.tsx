@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Button, GlassPanel, Icon } from "@/components/ui";
 import { decimal, stroops } from "@/lib/amount";
 import { useApp } from "@/lib/app";
-import { receiptUrl } from "@/lib/vault";
+import { downloadReceipt, receiptUrl } from "@/lib/vault";
 import s from "./wallet.module.css";
 
 export const numeric = (value: string) => decimal(stroops(value)).replace(/\.0+$/, "");
@@ -25,7 +25,12 @@ export const timeOfDay = (ts: number) =>
 
 export function ReceiptLink({ id }: { id: string }) {
   return (
-    <a className={`ui-button secondary ${s.receipt}`} href={receiptUrl(id)} download>
+    <a
+      className={`ui-button secondary ${s.receipt}`}
+      onClick={downloadReceipt}
+      href={receiptUrl(id)}
+      download
+    >
       <Icon name="download-minimalistic" />
       Download receipt
     </a>
@@ -66,7 +71,7 @@ export function MissingAccount() {
             </Button>
           }
         >
-          {vault.museProfile === "v6"
+          {vault.museProfile === "v6" || vault.museProfile === "v7"
             ? "Enroll with a Muse S recording from Lab 1. On a later date, use Field A to unlock and Field B to sign locally."
             : vault.muse
               ? "Enroll with Muse 2 EEG from Visit 2, then use separate recordings from a later visit to unlock and sign locally."

@@ -5,7 +5,13 @@ import { decimal, formatAmount, stroops } from "@/lib/amount";
 import { type Payment, shorten, useApp } from "@/lib/app";
 import { fieldExamples, museSource } from "@/lib/muse";
 import { localhostSend, passkeyOrigin, passkeyRequired } from "@/lib/passkey";
-import { type LocalProof, receiptUrl, type VaultSnapshot, vaultApi } from "@/lib/vault";
+import {
+  downloadReceipt,
+  type LocalProof,
+  receiptUrl,
+  type VaultSnapshot,
+  vaultApi,
+} from "@/lib/vault";
 import { Button, Chip, DetailRow, Dialog, Icon, Mindprint, useClock } from "./ui";
 import "@/styles/approve.css";
 import "@/styles/crossday.css";
@@ -20,7 +26,8 @@ type VaultActions = Close & {
 
 export function readingName(vault: VaultSnapshot, minute: number | null) {
   if (!minute) return "Return recording";
-  if (vault.museProfile === "v6") return `Field · ${minute === 1 ? "A" : "B"}`;
+  if (museSource(vault.museProfile).field)
+    return `${minute > 2 ? "Lab 2" : "Field"} · ${minute % 2 ? "A" : "B"}`;
   if (vault.muse) return `Visit ${minute <= 2 ? 4 : 5} · ${minute % 2 ? "A" : "B"}`;
   // The two local return pairs occupy the same slots as public minutes 4 and 5.
   return vault.local ? `Reading ${minute - 3}` : `Minute ${minute}`;
@@ -31,7 +38,9 @@ export function firstReading(vault: VaultSnapshot) {
 }
 
 export function unlockReadings(vault: VaultSnapshot) {
-  return vault.museProfile === "v6" ? vault.minutes.filter((n) => n === 1) : vault.minutes;
+  return museSource(vault.museProfile).field
+    ? vault.minutes.filter((n) => n % 2 === 1)
+    : vault.minutes;
 }
 
 export function unusedReadings(vault: VaultSnapshot) {
@@ -39,7 +48,8 @@ export function unusedReadings(vault: VaultSnapshot) {
     (n) =>
       n !== vault.unlockMinute &&
       !vault.usedMinutes.includes(n) &&
-      (vault.museProfile !== "v6" || n === 2),
+      (!museSource(vault.museProfile).field ||
+        (!!vault.unlockMinute && n === vault.unlockMinute + 1)),
   );
 }
 
@@ -206,7 +216,12 @@ export function RecordingFields({
 
 function ProofLink({ proof }: { proof: LocalProof }) {
   return (
-    <a className="day-proof flex-line" href={receiptUrl(proof.id)} download>
+    <a
+      className="day-proof flex-line"
+      onClick={downloadReceipt}
+      href={receiptUrl(proof.id)}
+      download
+    >
       <Icon name="download-minimalistic" size="sm" /> Download receipt
     </a>
   );
@@ -476,7 +491,7 @@ function VaultPanel({
             }
           />
           {stage === "unlock" && !other && <ReadingPlan vault={vault} minute={minute} />}
-          {!enrolled && source.field && !fieldExamples.includes(person) && (
+          {!enrolled && source.field && !fieldExamples(vault.museProfile).includes(person) && (
             <p className="sub" role="status">
               Participant {person} did not pass both field checks in every run. Replacing the new
               vault requires a successful unlock.
@@ -487,7 +502,7 @@ function VaultPanel({
               ? "This participant differs from the person who enrolled. The engine will check the recording against the same vault."
               : source.field
                 ? enrolled
-                  ? "UNIVERSE · Unlock with Field A and sign with Field B from the same later date."
+                  ? "UNIVERSE · Unlock with reading A and sign with reading B from the same visit."
                   : "UNIVERSE · Lab 1 · Two separate halves of a Muse S recording."
                 : vault.muse
                   ? enrolled
@@ -540,7 +555,7 @@ function VaultPanel({
           {!open && vault.account && (
             <Signer key={vault.account.credentialId} commitment={vault.account.credentialId} />
           )}
-          {open && !vault.muse && (
+          {open && (!vault.muse || vault.guarded) && (
             <button
               type="button"
               className="spread"
@@ -665,6 +680,8 @@ function PaymentReview({
   const current = busy ? 1 : proof || blocked ? 2 : 0;
 
   function guidance() {
+    if (proof && review.guarded)
+      return "Guarded V2 verified the heartbeat and payment in a local contract. No XLM moved on Stellar.";
     if (proof)
       return proof.passkey
         ? "The engine verified both your passkey and EEG signature. This payment stays local."
@@ -674,6 +691,10 @@ function PaymentReview({
         ? "Confirm the browser prompt. Noha checks both factors against this local payment."
         : "Checking the return recording and verifying the signature locally…";
     if (blocked) return "Check the details and your local activity before trying again.";
+    if (review.guarded)
+      return dual
+        ? "This payment takes today's total above 100 XLM. Confirm with EEG and your passkey in the local Stellar contract."
+        : "Guarded V2 will check this payment and the heartbeat in a local Stellar contract. No network submission.";
     if (dual)
       return "Payments over 100 XLM require your passkey and a separate EEG reading. No network submission.";
     return "Sign a simulated XLM payment on this device. No network submission.";

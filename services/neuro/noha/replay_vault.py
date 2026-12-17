@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
+from hashlib import sha256
 from pathlib import Path
 from secrets import token_bytes, token_hex
 from threading import Lock
@@ -35,10 +36,19 @@ from .receipt import Instruction, Receipt
 from .recordings import Recordings, RecordingsError
 from .vault import portable
 from .vault.gate import Credential, UnlockError
-from .vault.session_store import SessionStore, SessionStoreError
+from .vault.session_store import (
+    ArchiveHistory,
+    Checkpoint,
+    SessionStore,
+    SessionStoreError,
+    StaleArchive,
+)
 
 if TYPE_CHECKING:
     from .replay import Summary
+
+_GUARDED = "guarded-v2"
+_PAIRED = "paired-local"
 
 type Operation = Literal[
     "enroll",
@@ -53,6 +63,8 @@ type Operation = Literal[
     "import",
     "erase",
     "export",
+    "freeze",
+    "resume",
     "request",
     "revoke",
 ]
@@ -107,6 +119,19 @@ class Stored(p.Wire):
         self.backup = self.credential.backup(self.device, recovery.public_key())
         self.recovery = recovery.private_bytes_raw()
 
+    def checkpoint(self) -> Checkpoint:
+        # Bind the inner credential and all policy, spending, pending order and
+        # retry state. Device rewraps and fresh unlocks leave that state unchanged.
+        try:
+            generation = portable.generation_digest(self.credential, self.device)
+        except UnlockError:
+            raise SessionStoreError from None
+        state = self.model_dump_json(
+            exclude={"device", "sealed", "recovery", "backup", "last", "receipts", "restored"}
+        )
+        digest = sha256(b"noha/replay-checkpoint/v1" + generation + state.encode()).digest()
+        return Checkpoint(self.credential.commitment, digest)
+
     def roll_day(self, ts: int) -> None:
         if ts // DAY_MS > self.day:
             self.day = ts // DAY_MS
@@ -120,11 +145,18 @@ class ReplayVault:
         journal: Path,
         store: SessionStore | None = None,
         clock: Callable[[], int] = now,
+        *,
+        guarded: bool = False,
+        headset: bool = False,
     ):
         self.readings = recordings
         self.testnet = False
+        self.guarded = guarded
+        self.headset = headset
+        self.guarded_unlock_person: int | None = None
         self.network_busy: Callable[[], bool] = lambda: False
         self.store = store
+        self._volatile_history = ArchiveHistory()
         self.clock = clock
         self.journal = journal / f"{token_hex(16)}.md"
         self._lock = Lock()
@@ -157,14 +189,40 @@ class ReplayVault:
         )
 
     def _check_source(self, record: Stored, *, importing: bool = False) -> None:
+        rules = record.wallet.rules
+        # Older snapshots can carry Guarded receipts or a freeze without a marker.
+        paired = _PAIRED in rules or "frozen" in rules
+        if (paired and not self.headset) or (
+            not self.guarded
+            and (
+                paired
+                or _GUARDED in rules
+                or any(
+                    item.instruction.guarded is not None for item in record.receipts.values()
+                )
+            )
+        ):
+            message = (
+                "Open this vault in the paired Guarded wallet with the same recording source."
+            )
+            if importing:
+                raise HTTPException(409, message)
+            raise ValueError(message)
         if record.muse != self.muse or record.owner not in self.people:
             raise ValueError("Use a separate vault directory for each recording source.")
         if self.muse and not importing:
             # The outer participant label alone cannot select a sealed profile.
             name = getattr(self.readings, "profile_name", None)
             try:
-                if name and (name(record.credential, record.device) == "v6") != self.field:
+                if (
+                    name
+                    and (name(record.credential, record.device) in ("v6", "v7")) != self.field
+                ):
                     raise ValueError("Use the vault's original Muse recording source.")
+                # Bind the authenticated local enrollment, never the return-file selector.
+                personal = getattr(self.readings, "personal", None)
+                if personal is not None:
+                    personal.bind(record.owner)
             except UnlockError:
                 raise ValueError("Use the vault's original Muse recording source.") from None
 
@@ -185,7 +243,19 @@ class ReplayVault:
         if isinstance(body, p.ReadingMinute):
             if body.minute not in self.minutes:
                 raise HTTPException(422, "Choose an available return reading.")
-            if self.field and body.minute != (2 if isinstance(body, p.LocalTransfer) else 1):
+            if self.field and getattr(self.readings, "personal", None) is not None:
+                if isinstance(body, p.LocalTransfer):
+                    if (
+                        self.heartbeat is None
+                        or body.minute != self.heartbeat.minute + 1
+                        or body.minute % 2
+                    ):
+                        raise HTTPException(
+                            422, "Sign with reading B from the same visit as your unlock."
+                        )
+                elif body.minute % 2 == 0:
+                    raise HTTPException(422, "Choose Field A or Lab 2 A to unlock this vault.")
+            elif self.field and body.minute != (2 if isinstance(body, p.LocalTransfer) else 1):
                 raise HTTPException(
                     422, "Use Field A to unlock or reissue and Field B to sign."
                 )
@@ -238,6 +308,8 @@ class ReplayVault:
             restoredAt=active.restored if active else None,
             persistent=self.store is not None,
             testnet=self.testnet,
+            guarded=self.guarded,
+            headset=self.headset,
             passkey=bool(active and active.passkey),
             usedMinutes=sorted(self.used) if beat else [],
             signal=self.signal,
@@ -248,6 +320,28 @@ class ReplayVault:
         if active is None or key not in active.receipts:
             raise HTTPException(404, "Receipt unavailable for this vault.")
         return active.receipts[key]
+
+    def contract_check(self, body: p.VaultChange, key: str) -> dict[str, str | int | list[str]]:
+        if not self.guarded or self.testnet or not self.headset:
+            raise HTTPException(404, "Use the paired local wallet for contract checks.")
+        from .guarded_local import GuardedError, recheck
+
+        if not self._lock.acquire(blocking=False):
+            raise HTTPException(409, "Wait for the active wallet operation to finish.")
+        try:
+            if self.revision != body.revision:
+                raise HTTPException(409, "Refresh wallet activity before testing this payment.")
+            receipt = self.receipt(key)
+            if (
+                not self.active
+                or receipt.instruction.commitment != self.active.wallet.credentialId
+            ):
+                raise HTTPException(409, "Select a payment from this signer.")
+            return recheck(receipt)
+        except GuardedError:
+            raise HTTPException(409, "Check the saved local contract proof and host.") from None
+        finally:
+            self._lock.release()
 
     def _enroll(self, person: int) -> Stored:
         device = token_bytes(32)
@@ -303,6 +397,8 @@ class ReplayVault:
             self._lock.release()
 
     def check_review(self, body: p.TestnetReview) -> Stored:
+        if self.active and "frozen" in self.active.wallet.rules:
+            raise HTTPException(403, "Resume spending in the paired wallet.")
         if self.field or not self.testnet:
             raise HTTPException(403, "This vault is configured for offline signing only.")
         record = self.active
@@ -381,7 +477,7 @@ class ReplayVault:
                 if instruction.factor is None:
                     return "null"
                 self.prepared = (body, instruction)
-                return record.passkey.options(instruction.digest())
+                return record.passkey.options(instruction.challenge())
             if record.passkey:
                 raise HTTPException(409, "A passkey is already registered.")
             self.registration = token_bytes(32)
@@ -409,6 +505,10 @@ class ReplayVault:
     def _instruction(
         self, record: Stored, body: p.LocalTransfer
     ) -> tuple[Transfer, Instruction]:
+        if "frozen" in record.wallet.rules:
+            raise HTTPException(
+                403, "Spending is frozen. Resume in Security after a fresh unlock."
+            )
         beat = self.heartbeat
         expiry = self._expiry()
         if beat is None or expiry is None or beat.commitment != record.wallet.credentialId:
@@ -440,7 +540,26 @@ class ReplayVault:
         target = next(
             (c.address for c in wallet.contacts if c.name == transfer.party), transfer.party
         )
+        total = transfer.amount
+        snapshot_id = None
+        if self.guarded:
+            from .guarded_local import ORIGIN, PASSKEY_ORIGIN, snapshot
+
+            if self.testnet:
+                raise HTTPException(409, "Guarded reviews require the offline wallet.")
+            total += Decimal(wallet.spentToday)
+            if total > 100 and ORIGIN != PASSKEY_ORIGIN:
+                raise HTTPException(
+                    403,
+                    "Start the paired wallet on localhost:3000 to use the contract passkey.",
+                )
+            if total > 100 and not record.passkey:
+                raise HTTPException(
+                    403, "Register a passkey in Security before spending above 100 XLM today."
+                )
+            snapshot_id = snapshot(wallet, record.day)
         instr = Instruction(
+            guarded=snapshot_id,
             kind="agent" if body.agentId else "transfer",
             commitment=wallet.credentialId,
             at=self.clock(),
@@ -451,9 +570,7 @@ class ReplayVault:
             order=body.agentId,
             unlock=beat.id,
             expires=expiry,
-            factor=record.passkey.fingerprint()
-            if record.passkey and transfer.amount > 100
-            else None,
+            factor=record.passkey.fingerprint() if record.passkey and total > 100 else None,
         )
         return transfer, instr
 
@@ -467,12 +584,13 @@ class ReplayVault:
                 not record.passkey
                 or not self.prepared
                 or draft != self.prepared[0]
+                or instr.guarded != self.prepared[1].guarded
                 or not body.assertion
             ):
                 raise HTTPException(403, "A passkey is required for this payment.")
             instr = self.prepared[1]
             try:
-                record.passkey.check(body.assertion, instr.digest())
+                record.passkey.check(body.assertion, instr.challenge())
             except (WebAuthnException, ValueError, TypeError, KeyError):
                 raise HTTPException(
                     403, "Passkey verification failed. Review the payment again."
@@ -481,6 +599,17 @@ class ReplayVault:
         elif body.assertion:
             raise HTTPException(422, "Unexpected passkey response.")
         proof = self._prove(record, instr, body.person, assertion)
+        if self.guarded:
+            from .guarded_local import GuardedError, verify_payment
+
+            try:
+                verify_payment(self, record, instr, body.person)
+            except GuardedError:
+                self.heartbeat = None
+                raise HTTPException(
+                    409,
+                    "Local Guarded V2 verification failed. Check the host and review again.",
+                ) from None
         if self._expiry() is None:
             raise HTTPException(
                 409, "The unlock window expired during signing. Unlock and review again."
@@ -497,9 +626,12 @@ class ReplayVault:
                 asset="XLM",
                 amount=str(transfer.amount),
                 at=proof.at,
-                detail="WebAuthn + ML-DSA-44 verified locally"
-                if proof.passkey
-                else "ML-DSA-44 verified locally",
+                detail=("Guarded V2 · " if self.guarded else "")
+                + (
+                    "WebAuthn + ML-DSA-44 verified locally"
+                    if proof.passkey
+                    else "ML-DSA-44 verified locally"
+                ),
             ),
         )
         if body.agentId:
@@ -557,7 +689,39 @@ class ReplayVault:
                 raise HTTPException(403, "Passkey registration failed. Try again.") from None
             record.wallet.signers.append("WebAuthn")
             record.wallet.rules.append("passkey-over-100")
+        elif op in ("freeze", "resume"):
+            rules = record.wallet.rules
+            if not (self.guarded and self.headset) or self.testnet:
+                raise HTTPException(409, "Use the paired local wallet to manage spending.")
+            if op == "freeze":
+                if "frozen" in rules:
+                    raise HTTPException(409, "Spending is already frozen.")
+                rules.append("frozen")
+                self.heartbeat = None
+                self.used.clear()
+                self.guarded_unlock_person = None
+                if record.pending:
+                    order = record.pending
+                    record.wallet.history.insert(
+                        0,
+                        p.Activity(
+                            id=order.id,
+                            kind="refused",
+                            party=order.merchant,
+                            amount=order.amount,
+                            asset="XLM",
+                            at=self.clock(),
+                            detail="Cancelled when spending was frozen",
+                        ),
+                    )
+                    record.pending = None
+            elif "frozen" not in rules or not self._expiry():
+                raise HTTPException(403, "Complete a fresh EEG unlock before resuming.")
+            else:
+                rules.remove("frozen")
         elif op in ("request", "revoke"):
+            if op == "request" and "frozen" in record.wallet.rules:
+                raise HTTPException(403, "Spending is frozen. Resume in Security.")
             if not self._expiry():
                 raise HTTPException(409, "Unlock with EEG first.")
             if "agent-revoked" in record.wallet.rules:
@@ -654,7 +818,7 @@ class ReplayVault:
                 pass
         if isinstance(body, AgentOrder):
             amount = body.amount
-        if op in ("deny", "revoke") and order:
+        if op in ("deny", "revoke", "freeze") and order:
             amount = order.amount
         ts = datetime.fromtimestamp(self.clock() / 1000, UTC).isoformat(timespec="milliseconds")
         with self.journal.open("a", encoding="utf-8") as file:
@@ -667,10 +831,31 @@ class ReplayVault:
                 f"| {ts} | {name} | {amount} | {result} | {proof.digest if proof else '—'} |\n"
             )
 
-    def _save(self, record: Stored) -> None:
+    def _save(self, record: Stored, *, operation: Operation | None = None) -> None:
         self._check_source(record)
+        incoming = record.checkpoint() if operation == "import" else None
+        # Compare an older archive with its original checkpoint. The new snapshot
+        # records the stricter launcher policy even before its first payment.
+        if self.guarded:
+            policy = [_GUARDED, _PAIRED] if self.headset else [_GUARDED]
+            missing = [rule for rule in policy if rule not in record.wallet.rules]
+            if missing:
+                record.wallet = record.wallet.model_copy(
+                    update={"rules": [*record.wallet.rules, *missing]}
+                )
+        replacing = (
+            Checkpoint(self.active.credential.commitment)
+            if operation == "enroll" and self.active
+            else None
+        )
         if self.store is not None:
-            self.store.save(record.model_dump_json().encode())
+            self.store.save(
+                record.model_dump_json().encode(), incoming=incoming, replacing=replacing
+            )
+        elif incoming:
+            self._volatile_history.record(incoming, importing=True)
+        elif replacing:
+            self._volatile_history.record(replacing)
         self.active = record
 
     def export(self, body: p.VaultChange) -> dict[str, str]:
@@ -742,7 +927,9 @@ class ReplayVault:
             minutes = self._available(self.default_person)
             self.heartbeat = None
             if self.store:
-                self.store.erase()
+                self.store.erase(checkpoint=self.active.checkpoint())
+            else:
+                self._volatile_history.record(self.active.checkpoint())
             self.active = None
             self.used.clear()
             self.summaries = []
@@ -803,17 +990,25 @@ class ReplayVault:
                 "The reading took longer than the unlock window. Retry with the cached recording.",
             )
         order = self.active.pending if self.active else None
-        self._save(record)
+        try:
+            self._save(record, operation=op)
+        except StaleArchive:
+            raise HTTPException(
+                409, "This signer was replaced or the backup predates local wallet changes."
+            ) from None
         self.minutes = minutes
         if op in ("unlock", "reissue", "sign", "enroll"):
             self.summaries = self.readings.summaries
             self.signal = "enrollment" if op == "enroll" else "return"
         if op == "unlock":
             self.heartbeat = record.last
+            self.guarded_unlock_person = (
+                body.person if isinstance(body, p.ReturnReading) else None
+            )
             self.used.clear()
         if op == "sign" and proof:
             self.used.add(proof.minute)
-            if len(self.used) + 1 >= len(self.minutes):
+            if self.field or len(self.used) + 1 >= len(self.minutes):
                 self.heartbeat = None
         self._log(
             op,

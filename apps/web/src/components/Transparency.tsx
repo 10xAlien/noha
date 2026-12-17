@@ -20,6 +20,8 @@ import transfer from "../../../../ml/metrics/muse-v5-transfer.json";
 import v6 from "../../../../ml/metrics/muse-v6.json";
 import guarded from "../../../../ml/metrics/muse-v6-guard.json";
 import individual from "../../../../ml/metrics/muse-v6-personal.json";
+import v7 from "../../../../ml/metrics/muse-v7.json";
+import repeat from "../../../../ml/metrics/muse-v7-repeat.json";
 import { readingName } from "./CrossDay";
 import { ScoreCurves } from "./ScoreCurves";
 import { Button, GlassPanel, Heading, Icon } from "./ui";
@@ -300,6 +302,67 @@ function PortableMuseResults() {
   );
 }
 
+function PersonalResults({ vault }: { vault: VaultSnapshot }) {
+  const { go } = useApp();
+  const transfer = v7.checks.heroic;
+  return (
+    <GlassPanel className="measures">
+      <Heading eyebrow="UNIVERSE · Muse S · v7" title="One enrollment, two return dates" />
+      <p>
+        Lab 1 enrolls one wearer at a time. On a later date, reading A unlocks the vault and reading
+        B signs. Each result counts wearers who completed both checks in all {v7.protocol.runs}{" "}
+        runs.
+      </p>
+      <div className="facts">
+        {(
+          [
+            ["Field", v7.field],
+            ["Lab 2", v7.lab],
+          ] as const
+        ).map(([name, trial]) => (
+          <div className="fact" key={name}>
+            <span>{name}</span>
+            <span>
+              {trial.stable_people} of {trial.people} wearers
+            </span>
+            <span className="sub">
+              {trial.eligible} had enough signal for both checks. {trial.wrong_matches} of{" "}
+              {trial.wrong_usable} usable wrong-person readings matched. Outside the reference
+              group, {trial.outside_panel_verified} of {trial.outside_panel_people} wearers
+              completed both checks.
+            </span>
+          </div>
+        ))}
+        <div className="fact">
+          <span>Both return dates</span>
+          <span>
+            {repeat.stable_people} of {repeat.people_with_two_visits} wearers
+          </span>
+          <span className="sub">
+            {repeat.eligible} had enough signal on distinct dates. Participants{" "}
+            {new Intl.ListFormat("en").format(repeat.verified_every_run.map(String))} signed with
+            the same key after backup recovery.
+          </span>
+        </div>
+      </div>
+      <p className="sub">
+        These recordings informed the model. On separate HEROIC enrollments,{" "}
+        {transfer.replay_matches} of {transfer.wrong_usable} usable wrong-person readings passed the
+        first check. V7 stays restricted to UNIVERSE replay.
+      </p>
+      <Button onClick={() => go(vault.account ? "security" : "onboarding")}>
+        {vault.account ? "Review in Security" : "Open setup"}
+      </Button>
+      <a className="mono-note" href="/evidence/muse-v7.json" download>
+        Download v7 measurements
+      </a>
+      <a className="mono-note" href="/evidence/muse-v7-repeat.json" download>
+        Two-date study
+      </a>
+    </GlassPanel>
+  );
+}
+
 function FieldResults({ vault }: { vault: VaultSnapshot }) {
   const { go } = useApp();
   return (
@@ -376,6 +439,7 @@ function FieldResults({ vault }: { vault: VaultSnapshot }) {
 function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
   const { go } = useApp();
   const profile = vault.museProfile;
+  if (profile === "v7") return <PersonalResults vault={vault} />;
   if (profile === "v6") return <FieldResults vault={vault} />;
   if (!profile || !Object.hasOwn(museStudies, profile))
     return (
@@ -587,7 +651,7 @@ export function Transparency() {
   const { mode, vault } = useApp();
   const facts = vault?.muse
     ? [
-        vault.museProfile === "v6"
+        vault.museProfile === "v6" || vault.museProfile === "v7"
           ? ["Signal", "UNIVERSE", "Public Muse S EEG"]
           : ["Signal", "HEROIC", "Public Muse 2 EEG"],
         ["Channels", "Four", "AF7 / AF8 / TP9 / TP10"],

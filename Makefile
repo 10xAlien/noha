@@ -2,6 +2,11 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 export NUMBA_NUM_THREADS := 1
 export PYTHONPATH := services/neuro:.
+ifneq ($(wildcard .cache/live-deps/lib/python3.12/site-packages/mne_lsl),)
+ifeq ($(NOHA_UNIFIED),1)
+export PYTHONPATH := services/neuro:.:$(CURDIR)/.venv/lib/python3.12/site-packages:$(CURDIR)/.cache/live-deps/lib/python3.12/site-packages
+endif
+endif
 export NEXT_TELEMETRY_DISABLED := 1
 export UV_CACHE_DIR ?= $(CURDIR)/.cache/uv
 PY := .venv/bin
@@ -9,7 +14,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | muse-local | muse-v5-local | muse-v6-local | eval-muse-v6 | test-muse-v6 | live-check | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
+	@echo 'make setup | check | test | wallet-local | test-wallet-local | test-wallet-passkey | eval-awake-local | guarded-lifecycle | muse-v7-local | test-muse-v7 | eval-muse-v7 | demo | muse-local | muse-v5-local | muse-v6-local | eval-muse-v6 | test-muse-v6 | live-check | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -84,6 +89,40 @@ replay:
 .PHONY: live-check muse-v6-local eval-muse-v6 test-muse-v6
 live-check:
 	$(PY)/python -m scripts.live_check
+
+.PHONY: wallet-local guarded-local-build
+guarded-local-build:
+	$(PY)/python scripts/guarded_build.py
+	cd contracts && cargo build --locked --offline -p noha-guarded --example agent
+
+wallet-local: guarded-local-build
+	NOHA_UNIFIED=1 NOHA_GUARDED_LOCAL=1 NOHA_MUSE=1 NOHA_MUSE_V7=$(if $(filter 1,$(NOHA_MUSE_V6)),0,1) NOHA_TESTNET=0 NOHA_OFFLINE=1 $(PY)/python scripts/demo.py replay
+
+.PHONY: test-wallet-local test-wallet-passkey
+test-wallet-local:
+	@NOHA_INSTANCE="$${NOHA_INSTANCE:-16}" NOHA_TEST_PAIR=$$($(PY)/python -c "import secrets; print(secrets.token_hex(32))") NOHA_E2E=unified NOHA_MUSE=1 NOHA_MUSE_V7=$(if $(filter 1,$(NOHA_MUSE_V6)),0,1) NOHA_TESTNET=0 $(PNPM) exec playwright test
+
+test-wallet-passkey:
+	@NOHA_INSTANCE=0 NOHA_TEST_PAIR=$$($(PY)/python -c "import secrets; print(secrets.token_hex(32))") NOHA_E2E=passkey NOHA_MUSE_V7=1 NOHA_TESTNET=0 $(PNPM) exec playwright test --config=playwright.passkey.config.ts
+
+.PHONY: muse-v7-local eval-muse-v7 eval-muse-v7-repeat test-muse-v7 eval-awake-local guarded-lifecycle
+muse-v7-local:
+	NOHA_MUSE=1 NOHA_MUSE_V7=1 NOHA_TESTNET=0 NOHA_OFFLINE=1 $(PY)/python scripts/demo.py replay
+
+eval-muse-v7:
+	$(PY)/python -m ml.eval.muse_v7
+
+eval-muse-v7-repeat:
+	$(PY)/python -m ml.eval.muse_v7_repeat
+
+test-muse-v7:
+	NOHA_INSTANCE="$${NOHA_INSTANCE:-15}" NOHA_E2E=muse NOHA_MUSE=1 NOHA_MUSE_V7=1 NOHA_TESTNET=0 $(PNPM) exec playwright test
+
+eval-awake-local:
+	$(PY)/python -m ml.eval.awake
+
+guarded-lifecycle: guarded-local-build
+	cd contracts && cargo test --offline --locked -p noha-guarded --lib test::lifecycle::guarded_wasm_lifecycle -- --ignored --exact --nocapture
 
 muse-v6-local:
 	NOHA_MUSE=1 NOHA_MUSE_V6=1 NOHA_TESTNET=0 NOHA_OFFLINE=1 $(PY)/python scripts/demo.py replay

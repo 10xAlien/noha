@@ -501,6 +501,8 @@ export interface VaultSnapshot {
   revision: string;
   local: boolean;
   muse: boolean;
+  guarded?: boolean;
+  headset?: boolean;
   museProfile?: string | null;
   people?: number[];
   defaultPerson: number;

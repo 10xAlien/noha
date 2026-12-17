@@ -374,6 +374,8 @@ class VaultSnapshot(Wire):
     revision: str
     local: bool
     muse: bool
+    guarded: bool = False
+    headset: bool = False
     museProfile: str | None = None
     people: list[int] = Field(default_factory=list[int])
     defaultPerson: int

@@ -5,6 +5,7 @@ import { shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 import { getReplayMetrics, subscribeReplayControls } from "@/lib/evidence";
 import { vaultApi } from "@/lib/vault";
+import { GuardedChecks } from "./GuardedChecks";
 import { Button, Chip, GlassPanel, Heading, Icon } from "./ui";
 import "@/styles/lab.css";
 
@@ -190,6 +191,7 @@ export function AttackLab() {
   const onChain = replay && current?.steps.find((s) => s.hash && s.status === "blocked");
   return (
     <div className="lab-grid">
+      {!tour && <GuardedChecks />}
       <GlassPanel className="case-list">
         <Heading
           eyebrow="Scenarios"

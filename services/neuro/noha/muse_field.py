@@ -6,7 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 from threading import Lock
 
-from data import muse, universe_wild
+from data import muse, universe, universe_wild
 from data.universe import _capture, _rows  # pyright: ignore[reportPrivateUsage]
 from data.universe_wild import _local, _sources  # pyright: ignore[reportPrivateUsage]
 
@@ -28,9 +28,12 @@ type Encoder = muse_v6.base.OneDayMuse
 def enabled() -> bool:
     """Refuse ambiguous settings before the demo selects any recording loader."""
     flag = os.getenv("NOHA_MUSE_V6", "0")
-    if flag == "0":
+    seventh = os.getenv("NOHA_MUSE_V7", "0")
+    if seventh not in ("0", "1") or (seventh == "1" and flag != "0"):
+        raise ValueError("Choose exactly one offline Muse S profile, v6 or v7.")
+    if flag == "0" and seventh == "0":
         return False
-    if flag != "1":
+    if flag != "1" and seventh != "1":
         raise ValueError("Set NOHA_MUSE_V6 to 0 or 1.")
     if (
         os.getenv("NOHA_MUSE") != "1"
@@ -41,7 +44,7 @@ def enabled() -> bool:
         or "NOHA_RECORDINGS" in os.environ
     ):
         raise ValueError(
-            "Muse v6 requires NOHA_MUSE=1, NOHA_TESTNET=0 and the offline UNIVERSE source alone."
+            "Muse S replay requires NOHA_MUSE=1, NOHA_TESTNET=0 and the offline UNIVERSE source alone."
         )
     return True
 
@@ -78,6 +81,15 @@ def verify_cache() -> None:
             _local(wild)
     except (ValueError, OSError, KeyError, TypeError):
         raise ValueError("Check the local UNIVERSE Lab1 and Wild caches.") from None
+    if os.getenv("NOHA_MUSE_V7") == "1":
+        try:
+            for pin in universe.manifest():
+                if "Lab2" in pin.file or int(pin.person[3:]) not in PEOPLE:
+                    universe._local(pin)  # pyright: ignore[reportPrivateUsage]
+        except (ValueError, OSError, KeyError, TypeError):
+            raise ValueError(
+                "Check the local UNIVERSE reference and Lab 2 recordings."
+            ) from None
 
 
 def _validate(person: int, visit: int) -> None:

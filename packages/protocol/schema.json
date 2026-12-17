@@ -2328,6 +2328,14 @@
         "muse": {
           "type": "boolean"
         },
+        "guarded": {
+          "default": false,
+          "type": "boolean"
+        },
+        "headset": {
+          "default": false,
+          "type": "boolean"
+        },
         "museProfile": {
           "anyOf": [
             {

@@ -1,4 +1,5 @@
 import v6 from "../../../../ml/metrics/muse-v6-guard.json";
+import v7 from "../../../../ml/metrics/muse-v7.json";
 
 const heroic = {
   field: false,
@@ -17,7 +18,10 @@ const universe = {
   later: "Field",
 };
 
-export const museSource = (profile?: string | null) => (profile === "v6" ? universe : heroic);
+export const museSource = (profile?: string | null) =>
+  profile === "v6" || profile === "v7" ? universe : heroic;
 
-export const fieldExamples = v6.field.verified_pairs_every_run;
-export const fieldRuns = v6.field.runs.length;
+export const fieldExamples = (profile?: string | null) =>
+  profile === "v7" ? v7.field.verified_pairs_every_run : v6.field.verified_pairs_every_run;
+export const fieldRuns = (profile?: string | null) =>
+  profile === "v7" ? v7.protocol.runs : v6.field.runs.length;

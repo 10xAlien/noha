@@ -1,12 +1,21 @@
 """Authenticated offline recovery archive. The 256-bit code travels separately."""
 
 from base64 import b64decode, b64encode
+from hashlib import sha256
 from secrets import token_bytes
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from .gate import Credential
+
 _CONTEXT = b"noha:portable:v1"
 LIMIT = 8 * 1024 * 1024
+
+
+def generation_digest(credential: Credential, device_key: bytes) -> bytes:
+    """Identify an issuance across device rewraps without exposing its helper."""
+    inner = credential._record(device_key)  # pyright: ignore[reportPrivateUsage]
+    return sha256(b"noha/issuance/v1" + inner).digest()
 
 
 def seal(data: bytes) -> tuple[str, str]:

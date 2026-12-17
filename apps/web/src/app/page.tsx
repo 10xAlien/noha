@@ -248,7 +248,8 @@ export default function Home() {
     </GlassPanel>
   ) : failed ? (
     <GlassPanel>
-      Wallet unavailable. <Button onClick={refresh}>Retry</Button>
+      Wallet unavailable. For a paired wallet, open the private link from the launcher.{" "}
+      <Button onClick={refresh}>Retry</Button>
     </GlassPanel>
   ) : Screen ? (
     <Screen key={mode} />

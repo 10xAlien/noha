@@ -3,6 +3,7 @@
 import os
 import stat
 from contextlib import suppress
+from dataclasses import dataclass
 from hashlib import sha256
 from hmac import compare_digest
 from pathlib import Path
@@ -11,7 +12,7 @@ from secrets import token_bytes
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from .keystore import STATE_BYTES, KeyStore, KeyStoreError, MacKeychain
+from .keystore import STATE_BYTES, KeyStore, KeyStoreError, MacKeychain, MemoryKeyStore
 from .store import VaultError, locked_directory
 
 _PREFIX = "session-"
@@ -23,6 +24,48 @@ _TAG = 16
 
 class SessionStoreError(Exception):
     """The protected state could not be loaded or committed."""
+
+
+class StaleArchive(SessionStoreError):
+    """An import would replace newer local policy or revive a retired signer."""
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class Checkpoint:
+    signer: bytes
+    digest: bytes | None = None  # None retires a replaced signer.
+
+
+class ArchiveHistory:
+    """One opaque checkpoint per signer. Call under the vault or storage lock."""
+
+    def __init__(self, keys: KeyStore | None = None, scope: bytes = b"") -> None:
+        self._keys = MemoryKeyStore() if keys is None else keys
+        self._scope = scope
+
+    def record(self, checkpoint: Checkpoint, *, importing: bool = False) -> None:
+        if len(checkpoint.signer) != 32 or (importing and checkpoint.digest is None):
+            raise SessionStoreError
+        slot = sha256(b"noha/replay-import/v1" + self._scope + checkpoint.signer).digest()
+        if checkpoint.digest is None:
+            state = b"\x02" + slot + bytes(64)
+        else:
+            if len(checkpoint.digest) != 32:
+                raise SessionStoreError
+            state = b"\x01" + slot + checkpoint.digest + bytes(32)
+        try:
+            previous = self._keys.read(slot)
+        except KeyStoreError:
+            # A failed read is never proof of absence. Exclusive creation must succeed.
+            self._keys.create(slot, state)
+        else:
+            if importing:
+                if not compare_digest(previous, state):
+                    raise StaleArchive
+                return
+            self._keys.update(slot, state)
+        if not compare_digest(self._keys.read(slot), state):
+            raise SessionStoreError
 
 
 def _name(version: bytes) -> str:
@@ -80,6 +123,7 @@ class SessionStore:
         self._path = directory
         self._keys = MacKeychain() if keys is None else keys
         self._slot = sha256(_SCOPE + os.fsencode(directory)).digest()
+        self._history = ArchiveHistory(self._keys, self._slot)
         self._empty = b"\x00" + self._slot + bytes(64)
         self._version = b""
 
@@ -111,7 +155,13 @@ class SessionStore:
         except (OSError, ValueError, InvalidTag, KeyStoreError, VaultError):
             raise SessionStoreError from None
 
-    def save(self, data: bytes) -> None:
+    def save(
+        self,
+        data: bytes,
+        *,
+        incoming: Checkpoint | None = None,
+        replacing: Checkpoint | None = None,
+    ) -> None:
         if type(data) is not bytes or len(data) > _MAX_BYTES:
             raise SessionStoreError
         try:
@@ -119,6 +169,16 @@ class SessionStore:
                 previous, _ = self._current(directory)
                 if not compare_digest(previous, self._version):
                     raise SessionStoreError("The vault changed. Reload before saving.")
+                if incoming is not None:
+                    if previous or replacing is not None:
+                        raise SessionStoreError
+                    # An empty vault may have been populated and cleared since load.
+                    # Compare inside the same directory lock as the pointer update.
+                    self._history.record(incoming, importing=True)
+                if replacing is not None:
+                    if not previous or replacing.digest is not None:
+                        raise SessionStoreError
+                    self._history.record(replacing)
                 key, nonce = token_bytes(32), token_bytes(_NONCE)
                 blob = nonce + AESGCM(key).encrypt(nonce, data, _SCOPE + self._slot)
                 version = sha256(blob).digest()
@@ -137,13 +197,15 @@ class SessionStore:
         except (OSError, ValueError, InvalidTag, KeyStoreError, VaultError):
             raise SessionStoreError from None
 
-    def erase(self) -> None:
+    def erase(self, *, checkpoint: Checkpoint | None = None) -> None:
         """Invalidate the protected key before unlinking this exact loaded snapshot."""
         try:
             with locked_directory(self._path, create=True) as directory:
                 previous, _ = self._current(directory)
                 if not previous or not compare_digest(previous, self._version):
                     raise SessionStoreError("The vault changed. Reload before clearing.")
+                if checkpoint is not None:
+                    self._history.record(checkpoint)
                 self._keys.update(self._slot, self._empty)
                 if not compare_digest(self._keys.read(self._slot), self._empty):
                     raise SessionStoreError
