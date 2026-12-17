@@ -103,6 +103,33 @@ class Presence(Wire):
     since: Timestamp
 
 
+class AlphaHistory(Wire):
+    """Normalized alpha band power for up to 30 one-second steps, oldest first."""
+
+    AF7: Annotated[list[Unit], Field(min_length=1, max_length=30)]
+    AF8: Annotated[list[Unit], Field(min_length=1, max_length=30)]
+    TP9: Annotated[list[Unit], Field(min_length=1, max_length=30)]
+    TP10: Annotated[list[Unit], Field(min_length=1, max_length=30)]
+
+
+class AlphaHistoryEvent(Wire):
+    type: Literal["eeg.alpha"]
+    ts: Timestamp
+    mode: Literal["replay"]
+    data: AlphaHistory
+
+
+class VaultNotice(Wire):
+    revision: str
+
+
+class VaultNoticeEvent(Wire):
+    type: Literal["vault.state"]
+    ts: Timestamp
+    mode: Literal["replay"]
+    data: VaultNotice
+
+
 class Alertness(Wire):
     """Operator-controlled fixture. The engine never infers this from a wearer."""
 
@@ -195,6 +222,8 @@ Event = Annotated[
     | Message[Literal["eeg.bands"], Channels[Bands]]
     | Message[Literal["auth.score"], Score]
     | AuthTrialEvent
+    | VaultNoticeEvent
+    | AlphaHistoryEvent
     | Message[Literal["presence.state"], Presence]
     | AlertnessStateEvent
     | Message[Literal["liveness.challenge"], Challenge]
@@ -254,7 +283,7 @@ class Merchant(Wire):
 
 
 class Activity(Wire):
-    """Local wallet activity. An id identifies a row within one mock session."""
+    """Local wallet activity. An id identifies a row within one local account."""
 
     id: str
     kind: ActivityKind
@@ -316,11 +345,91 @@ class Resolution(Response):
     decision: Literal["approve", "deny"]
 
 
+class LocalProof(Wire):
+    """Public metadata for a verified offline authorization."""
+
+    id: str
+    kind: Literal["unlock", "transfer", "agent", "reissue"]
+    digest: str
+    commitment: str
+    at: Timestamp
+    minute: Positive
+    signatureHash: str
+    passkey: bool
+
+
+class VaultSnapshot(Wire):
+    mode: Literal["replay"]
+    revision: str
+    local: bool
+    defaultPerson: int
+    owner: int | None
+    account: Account | None
+    request: AgentRequest | None
+    unlockedUntil: Timestamp | None
+    unlockMinute: Positive | None
+    lastProof: LocalProof | None
+    minutes: list[Positive]
+    usedMinutes: list[Positive]
+    restoredAt: Timestamp | None
+    persistent: bool
+    passkey: bool
+    signal: Literal["preview", "enrollment", "return"]
+
+
+class VaultChange(Wire):
+    revision: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+
+
+class Registration(VaultChange):
+    credential: Annotated[str, Field(min_length=1, max_length=32768)]
+
+
+class DayOne(VaultChange):
+    person: Annotated[int, Field(ge=0, le=60)]
+
+
+class ReadingMinute(VaultChange):
+    minute: Annotated[int, Field(ge=1, le=5)]
+
+
+class ReturnReading(DayOne, ReadingMinute):
+    pass
+
+
+class LocalTransfer(ReturnReading):
+    amount: Annotated[str, Field(min_length=1, max_length=20)]
+    recipient: Annotated[str, Field(min_length=1, max_length=56)]
+    assertion: Annotated[str, Field(min_length=1, max_length=16384)] | None = None
+    agentId: Annotated[str, Field(max_length=64)] | None = None
+
+
+class DenyOrder(VaultChange):
+    requestId: Annotated[str, Field(min_length=1, max_length=64)]
+
+
+class LocalMerchant(VaultChange):
+    name: Annotated[str, Field(min_length=1, max_length=64)]
+
+
 class Protocol(Wire):
     """Schema entry point used by the TypeScript generator."""
 
     event: Event
-    request: Source | Intent | Alertness | Merchant
+    request: (
+        Source
+        | Intent
+        | Alertness
+        | Merchant
+        | VaultChange
+        | Registration
+        | ReadingMinute
+        | DayOne
+        | ReturnReading
+        | LocalTransfer
+        | DenyOrder
+        | LocalMerchant
+    )
     response: (
         Health
         | Sources
@@ -335,4 +444,5 @@ class Protocol(Wire):
         | Run
         | Requests
         | Resolution
+        | VaultSnapshot
     )

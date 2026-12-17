@@ -106,7 +106,7 @@
     },
     "Activity": {
       "additionalProperties": false,
-      "description": "Local wallet activity. An id identifies a row within one mock session.",
+      "description": "Local wallet activity. An id identifies a row within one local account.",
       "properties": {
         "id": {
           "type": "string"
@@ -223,6 +223,88 @@
         "data"
       ],
       "title": "AlertnessStateEvent",
+      "type": "object"
+    },
+    "AlphaHistory": {
+      "additionalProperties": false,
+      "description": "Normalized alpha band power for up to 30 one-second steps, oldest first.",
+      "properties": {
+        "AF7": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "type": "array"
+        },
+        "AF8": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "type": "array"
+        },
+        "TP9": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "type": "array"
+        },
+        "TP10": {
+          "items": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "AF7",
+        "AF8",
+        "TP9",
+        "TP10"
+      ],
+      "title": "AlphaHistory",
+      "type": "object"
+    },
+    "AlphaHistoryEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "eeg.alpha",
+          "type": "string"
+        },
+        "ts": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "const": "replay",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/AlphaHistory"
+        }
+      },
+      "required": [
+        "type",
+        "ts",
+        "mode",
+        "data"
+      ],
+      "title": "AlphaHistoryEvent",
       "type": "object"
     },
     "Approval": {
@@ -565,6 +647,46 @@
       "title": "Cost",
       "type": "object"
     },
+    "DayOne": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "person": {
+          "maximum": 60,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "person"
+      ],
+      "title": "DayOne",
+      "type": "object"
+    },
+    "DenyOrder": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "requestId": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "requestId"
+      ],
+      "title": "DenyOrder",
+      "type": "object"
+    },
     "Enrollment": {
       "additionalProperties": false,
       "properties": {
@@ -706,6 +828,139 @@
         "params"
       ],
       "title": "Intent",
+      "type": "object"
+    },
+    "LocalMerchant": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "name"
+      ],
+      "title": "LocalMerchant",
+      "type": "object"
+    },
+    "LocalProof": {
+      "additionalProperties": false,
+      "description": "Public metadata for a verified offline authorization.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "unlock",
+            "transfer",
+            "agent",
+            "reissue"
+          ],
+          "type": "string"
+        },
+        "digest": {
+          "type": "string"
+        },
+        "commitment": {
+          "type": "string"
+        },
+        "at": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minute": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "signatureHash": {
+          "type": "string"
+        },
+        "passkey": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "digest",
+        "commitment",
+        "at",
+        "minute",
+        "signatureHash",
+        "passkey"
+      ],
+      "title": "LocalProof",
+      "type": "object"
+    },
+    "LocalTransfer": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "minute": {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "person": {
+          "maximum": 60,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "amount": {
+          "maxLength": 20,
+          "minLength": 1,
+          "type": "string"
+        },
+        "recipient": {
+          "maxLength": 56,
+          "minLength": 1,
+          "type": "string"
+        },
+        "assertion": {
+          "anyOf": [
+            {
+              "maxLength": 16384,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "agentId": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "revision",
+        "minute",
+        "person",
+        "amount",
+        "recipient"
+      ],
+      "title": "LocalTransfer",
       "type": "object"
     },
     "Merchant": {
@@ -1229,6 +1484,46 @@
       "title": "Quality",
       "type": "object"
     },
+    "ReadingMinute": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "minute": {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "minute"
+      ],
+      "title": "ReadingMinute",
+      "type": "object"
+    },
+    "Registration": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "credential": {
+          "maxLength": 32768,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "credential"
+      ],
+      "title": "Registration",
+      "type": "object"
+    },
     "Reissued": {
       "additionalProperties": false,
       "properties": {
@@ -1325,6 +1620,32 @@
         "simulated"
       ],
       "title": "Result",
+      "type": "object"
+    },
+    "ReturnReading": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "minute": {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "person": {
+          "maximum": 60,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "minute",
+        "person"
+      ],
+      "title": "ReturnReading",
       "type": "object"
     },
     "Run": {
@@ -1604,6 +1925,200 @@
       ],
       "title": "Trial",
       "type": "object"
+    },
+    "VaultChange": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "VaultChange",
+      "type": "object"
+    },
+    "VaultNotice": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "title": "VaultNotice",
+      "type": "object"
+    },
+    "VaultNoticeEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "vault.state",
+          "type": "string"
+        },
+        "ts": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "const": "replay",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/VaultNotice"
+        }
+      },
+      "required": [
+        "type",
+        "ts",
+        "mode",
+        "data"
+      ],
+      "title": "VaultNoticeEvent",
+      "type": "object"
+    },
+    "VaultSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "replay",
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "local": {
+          "type": "boolean"
+        },
+        "defaultPerson": {
+          "type": "integer"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "account": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Account"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AgentRequest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unlockedUntil": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unlockMinute": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lastProof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalProof"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "minutes": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "usedMinutes": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "restoredAt": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "persistent": {
+          "type": "boolean"
+        },
+        "passkey": {
+          "type": "boolean"
+        },
+        "signal": {
+          "enum": [
+            "preview",
+            "enrollment",
+            "return"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "revision",
+        "local",
+        "defaultPerson",
+        "owner",
+        "account",
+        "request",
+        "unlockedUntil",
+        "unlockMinute",
+        "lastProof",
+        "minutes",
+        "usedMinutes",
+        "restoredAt",
+        "persistent",
+        "passkey",
+        "signal"
+      ],
+      "title": "VaultSnapshot",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1619,13 +2134,15 @@
           "auth.trial": "#/$defs/AuthTrialEvent",
           "chain.heartbeat": "#/$defs/Message_Literal_heartbeat___Heartbeat_",
           "chain.tx": "#/$defs/Message_Literal_tx___Transaction_",
+          "eeg.alpha": "#/$defs/AlphaHistoryEvent",
           "eeg.bands": "#/$defs/Message_Literal_bands___Channels_Bands__",
           "eeg.frame": "#/$defs/Message_Literal_frame___Frame_",
           "eeg.quality": "#/$defs/Message_Literal_quality___Quality_",
           "liveness.challenge": "#/$defs/Message_Literal_challenge___Challenge_",
           "liveness.result": "#/$defs/Message_Literal_result___Result_",
           "presence.state": "#/$defs/Message_Literal_state___Presence_",
-          "system.mode": "#/$defs/Message_Literal_mode___System_"
+          "system.mode": "#/$defs/Message_Literal_mode___System_",
+          "vault.state": "#/$defs/VaultNoticeEvent"
         },
         "propertyName": "type"
       },
@@ -1647,6 +2164,12 @@
         },
         {
           "$ref": "#/$defs/AuthTrialEvent"
+        },
+        {
+          "$ref": "#/$defs/VaultNoticeEvent"
+        },
+        {
+          "$ref": "#/$defs/AlphaHistoryEvent"
         },
         {
           "$ref": "#/$defs/Message_Literal_state___Presence_"
@@ -1688,6 +2211,30 @@
         },
         {
           "$ref": "#/$defs/Merchant"
+        },
+        {
+          "$ref": "#/$defs/VaultChange"
+        },
+        {
+          "$ref": "#/$defs/Registration"
+        },
+        {
+          "$ref": "#/$defs/ReadingMinute"
+        },
+        {
+          "$ref": "#/$defs/DayOne"
+        },
+        {
+          "$ref": "#/$defs/ReturnReading"
+        },
+        {
+          "$ref": "#/$defs/LocalTransfer"
+        },
+        {
+          "$ref": "#/$defs/DenyOrder"
+        },
+        {
+          "$ref": "#/$defs/LocalMerchant"
         }
       ]
     },
@@ -1731,6 +2278,9 @@
         },
         {
           "$ref": "#/$defs/Resolution"
+        },
+        {
+          "$ref": "#/$defs/VaultSnapshot"
         }
       ]
     }

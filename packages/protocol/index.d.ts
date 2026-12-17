@@ -7,6 +7,8 @@ export type EngineEvent =
   | EegBandsEvent
   | AuthScoreEvent
   | AuthTrialEvent
+  | VaultNoticeEvent
+  | AlphaHistoryEvent
   | PresenceStateEvent
   | AlertnessStateEvent
   | LivenessChallengeEvent
@@ -21,7 +23,19 @@ export type EngineEvent =
  */
 export interface Protocol {
   event: EngineEvent;
-  request: Source | Intent | Alertness | Merchant;
+  request:
+    | Source
+    | Intent
+    | Alertness
+    | Merchant
+    | VaultChange
+    | Registration
+    | ReadingMinute
+    | DayOne
+    | ReturnReading
+    | LocalTransfer
+    | DenyOrder
+    | LocalMerchant;
   response:
     | Health
     | Sources
@@ -35,7 +49,8 @@ export interface Protocol {
     | Metrics
     | Run
     | Requests
-    | Resolution;
+    | Resolution
+    | VaultSnapshot;
 }
 export interface SystemModeEvent {
   type: "system.mode";
@@ -142,6 +157,46 @@ export interface Trial {
   simulatedResponse: true;
   localOnly: true;
   finishedAt: number | null;
+}
+export interface VaultNoticeEvent {
+  type: "vault.state";
+  ts: number;
+  mode: "replay";
+  data: VaultNotice;
+}
+export interface VaultNotice {
+  revision: string;
+}
+export interface AlphaHistoryEvent {
+  type: "eeg.alpha";
+  ts: number;
+  mode: "replay";
+  data: AlphaHistory;
+}
+/**
+ * Normalized alpha band power for up to 30 one-second steps, oldest first.
+ */
+export interface AlphaHistory {
+  /**
+   * @minItems 1
+   * @maxItems 30
+   */
+  AF7: [number, ...number[]];
+  /**
+   * @minItems 1
+   * @maxItems 30
+   */
+  AF8: [number, ...number[]];
+  /**
+   * @minItems 1
+   * @maxItems 30
+   */
+  TP9: [number, ...number[]];
+  /**
+   * @minItems 1
+   * @maxItems 30
+   */
+  TP10: [number, ...number[]];
 }
 export interface PresenceStateEvent {
   type: "presence.state";
@@ -269,6 +324,43 @@ export interface Intent {
 export interface Merchant {
   name: string;
 }
+export interface VaultChange {
+  revision: string;
+}
+export interface Registration {
+  revision: string;
+  credential: string;
+}
+export interface ReadingMinute {
+  revision: string;
+  minute: number;
+}
+export interface DayOne {
+  revision: string;
+  person: number;
+}
+export interface ReturnReading {
+  revision: string;
+  minute: number;
+  person: number;
+}
+export interface LocalTransfer {
+  revision: string;
+  minute: number;
+  person: number;
+  amount: string;
+  recipient: string;
+  assertion?: string | null;
+  agentId?: string | null;
+}
+export interface DenyOrder {
+  revision: string;
+  requestId: string;
+}
+export interface LocalMerchant {
+  revision: string;
+  name: string;
+}
 export interface Health {
   mode: "mock" | "replay" | "live";
   engine: boolean;
@@ -313,7 +405,7 @@ export interface Contact {
   address: string;
 }
 /**
- * Local wallet activity. An id identifies a row within one mock session.
+ * Local wallet activity. An id identifies a row within one local account.
  */
 export interface Activity {
   id: string;
@@ -360,4 +452,35 @@ export interface Resolution {
   mode: "mock" | "replay" | "live";
   id: string;
   decision: "approve" | "deny";
+}
+export interface VaultSnapshot {
+  mode: "replay";
+  revision: string;
+  local: boolean;
+  defaultPerson: number;
+  owner: number | null;
+  account: Account | null;
+  request: AgentRequest | null;
+  unlockedUntil: number | null;
+  unlockMinute: number | null;
+  lastProof: LocalProof | null;
+  minutes: number[];
+  usedMinutes: number[];
+  restoredAt: number | null;
+  persistent: boolean;
+  passkey: boolean;
+  signal: "preview" | "enrollment" | "return";
+}
+/**
+ * Public metadata for a verified offline authorization.
+ */
+export interface LocalProof {
+  id: string;
+  kind: "unlock" | "transfer" | "agent" | "reissue";
+  digest: string;
+  commitment: string;
+  at: number;
+  minute: number;
+  signatureHash: string;
+  passkey: boolean;
 }

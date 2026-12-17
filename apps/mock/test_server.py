@@ -58,7 +58,14 @@ def test_ui_tour(client: TestClient) -> None:
         assert phases == ["built", "signed", "submitted", "success"]
         assert seen == set(
             p.Protocol.model_json_schema()["properties"]["event"]["discriminator"]["mapping"]
-        ) - {"system.mode", "auth.trial"}
+        ) - {"system.mode", "auth.trial", "vault.state", "eeg.alpha"}
+
+
+def test_mock_cannot_emit_vault_notices_or_replay_summaries() -> None:
+    with pytest.raises(ValidationError):
+        event("vault.state", p.VaultNotice(revision="changed"), 1)
+    with pytest.raises(ValidationError):
+        event("eeg.alpha", p.AlphaHistory(AF7=[0.2], AF8=[0.1], TP9=[0.4], TP10=[0.3]), 1)
 
 
 def test_mock_cannot_emit_a_replay_trial() -> None:

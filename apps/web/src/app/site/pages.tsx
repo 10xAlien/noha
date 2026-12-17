@@ -223,7 +223,7 @@ const groups = [
       ],
       [
         "Do I need a passkey?",
-        "No. The demo and testnet account work without a passkey. The guarded account verifies a virtual passkey locally in make proof-passkey.",
+        "You can add a passkey in Security after unlocking the replay vault. Once added, payments over 100 XLM need both a passkey and EEG. The testnet account uses ML-DSA alone.",
       ],
     ],
   ],
@@ -257,8 +257,10 @@ const events = {
   "eeg.frame": "Four-channel synthetic samples",
   "eeg.quality": "Signal quality",
   "eeg.bands": "Band power",
+  "eeg.alpha": "Replay history of relative alpha power",
   "auth.score": "Match confidence and decision",
   "auth.trial": "A local replay trial",
+  "vault.state": "Refresh the local vault after a change",
   "liveness.challenge": "Blink pattern and deadline",
   "liveness.result": "Outcome and simulation flag",
   "presence.state": "Presence state and reason",
@@ -299,8 +301,8 @@ make dev
               <span className="site-tag">MOCK · Local</span>Synthetic data and approval controls.
             </div>
             <div className="site-mode">
-              <span className="site-tag">REPLAYED · Local</span>Public recordings and a local
-              signature trial.
+              <span className="site-tag">REPLAYED · Local</span>Separate EEG visits and local ML-DSA
+              approval.
             </div>
             <div className="site-mode">
               <span className="site-tag">LIVE · Local</span>Muse S Athena over LSL in the terminal.
