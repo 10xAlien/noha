@@ -1,0 +1,181 @@
+{
+  "dataset": "OpenNeuro ds004148",
+  "mode": "laboratory replay, sessions 1 and 3",
+  "scope": "Reused cohort. No live authentication, liveness or key recovery.",
+  "channels": 61,
+  "features_per_condition": 976,
+  "enrollment_seconds_per_condition": 60,
+  "probe_seconds_per_condition": [
+    20,
+    60
+  ],
+  "paired_conditions": [
+    "open",
+    "closed"
+  ],
+  "training_subjects": 32,
+  "calibration_subjects": 12,
+  "held_out_subjects": 16,
+  "calibration_far_target": 0.01,
+  "bootstrap_probe_samples": 1000,
+  "development_four_folds": {
+    "open_20s": {
+      "eer": 0.107143,
+      "frr_at_pooled_cutoff": 0.34375,
+      "genuine_median": 0.447716,
+      "impostor_p99": 0.380354
+    },
+    "open_60s": {
+      "eer": 0.102679,
+      "frr_at_pooled_cutoff": 0.21875,
+      "genuine_median": 0.507122,
+      "impostor_p99": 0.388715
+    },
+    "closed_20s": {
+      "eer": 0.083333,
+      "frr_at_pooled_cutoff": 0.333333,
+      "genuine_median": 0.568445,
+      "impostor_p99": 0.487438
+    },
+    "closed_60s": {
+      "eer": 0.049107,
+      "frr_at_pooled_cutoff": 0.21875,
+      "genuine_median": 0.647641,
+      "impostor_p99": 0.450657
+    },
+    "paired_20s": {
+      "eer": 0.052083,
+      "frr_at_pooled_cutoff": 0.177083,
+      "genuine_median": 0.504856,
+      "impostor_p99": 0.360987
+    },
+    "paired_60s": {
+      "eer": 0.058036,
+      "frr_at_pooled_cutoff": 0.0625,
+      "genuine_median": 0.558973,
+      "impostor_p99": 0.383605
+    }
+  },
+  "measurements": {
+    "open_20s": {
+      "genuine_trials": 48,
+      "impostor_trials": 720,
+      "eer": 0.077778,
+      "eer_low": 0.020833,
+      "eer_high": 0.112535,
+      "far": 0.005556,
+      "far_low": 0.0,
+      "far_high": 0.013924,
+      "frr": 0.5,
+      "frr_low": 0.291667,
+      "frr_high": 0.688021,
+      "threshold": 0.4481519631,
+      "calibration_far": 0.007576,
+      "false_rejects": 24,
+      "false_accepts": 4,
+      "genuine_median": 0.451428,
+      "impostor_median": 0.014912,
+      "impostor_p99": 0.363059
+    },
+    "open_60s": {
+      "genuine_trials": 16,
+      "impostor_trials": 240,
+      "eer": 0.0625,
+      "eer_low": 0.008333,
+      "eer_high": 0.095833,
+      "far": 0.004167,
+      "far_low": 0.0,
+      "far_high": 0.0125,
+      "frr": 0.5,
+      "frr_low": 0.25,
+      "frr_high": 0.75,
+      "threshold": 0.5114538691,
+      "calibration_far": 0.007576,
+      "false_rejects": 8,
+      "false_accepts": 1,
+      "genuine_median": 0.520231,
+      "impostor_median": 0.017388,
+      "impostor_p99": 0.389192
+    },
+    "closed_20s": {
+      "genuine_trials": 48,
+      "impostor_trials": 720,
+      "eer": 0.125,
+      "eer_low": 0.041667,
+      "eer_high": 0.175035,
+      "far": 0.002778,
+      "far_low": 0.0,
+      "far_high": 0.006944,
+      "frr": 0.375,
+      "frr_low": 0.208333,
+      "frr_high": 0.520833,
+      "threshold": 0.4774725825,
+      "calibration_far": 0.007576,
+      "false_rejects": 18,
+      "false_accepts": 2,
+      "genuine_median": 0.512773,
+      "impostor_median": 0.0286,
+      "impostor_p99": 0.405371
+    },
+    "closed_60s": {
+      "genuine_trials": 16,
+      "impostor_trials": 240,
+      "eer": 0.120833,
+      "eer_low": 0.041667,
+      "eer_high": 0.175,
+      "far": 0.0,
+      "far_low": 0.0,
+      "far_high": 0.0,
+      "frr": 0.375,
+      "frr_low": 0.185938,
+      "frr_high": 0.625,
+      "threshold": 0.5482753399,
+      "calibration_far": 0.007576,
+      "false_rejects": 6,
+      "false_accepts": 0,
+      "genuine_median": 0.594638,
+      "impostor_median": 0.028801,
+      "impostor_p99": 0.424778
+    },
+    "paired_20s": {
+      "genuine_trials": 48,
+      "impostor_trials": 720,
+      "eer": 0.041667,
+      "eer_low": 0.009722,
+      "eer_high": 0.125,
+      "far": 0.0,
+      "far_low": 0.0,
+      "far_high": 0.0,
+      "frr": 0.354167,
+      "frr_low": 0.166146,
+      "frr_high": 0.5625,
+      "threshold": 0.4319144466,
+      "calibration_far": 0.007576,
+      "false_rejects": 17,
+      "false_accepts": 0,
+      "genuine_median": 0.454507,
+      "impostor_median": 0.022167,
+      "impostor_p99": 0.323489
+    },
+    "paired_60s": {
+      "genuine_trials": 16,
+      "impostor_trials": 240,
+      "eer": 0.0125,
+      "eer_low": 0.0,
+      "eer_high": 0.029167,
+      "far": 0.0,
+      "far_low": 0.0,
+      "far_high": 0.0,
+      "frr": 0.1875,
+      "frr_low": 0.0625,
+      "frr_high": 0.375,
+      "threshold": 0.4251470005,
+      "calibration_far": 0.007576,
+      "false_rejects": 3,
+      "false_accepts": 0,
+      "genuine_median": 0.517989,
+      "impostor_median": 0.029911,
+      "impostor_p99": 0.353301
+    }
+  }
+}
