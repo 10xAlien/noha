@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
 from noha.encoder import MODEL, SAMPLE_RATE, Encoder, Matrix
 from noha.matching import ENROLL, PROBE, MatchingModel, matches, usable
 from noha.vault.gate import Credential, UnlockError
+from noha.vault.projection import Profile
 from noha.vault.signing import CONTEXT
 
 from data import visits
@@ -71,7 +72,9 @@ def _recover(credential: Credential, key: bytes, embedding: Matrix) -> bool:
     return True
 
 
-def evaluate(model: MatchingModel, recordings: Matrix) -> dict[str, float]:
+def evaluate(
+    model: MatchingModel, recordings: Matrix, *, profile: Profile = "legacy"
+) -> dict[str, float]:
     """Enroll once, then compare every disjoint probe against each available credential."""
     if recordings.shape[1:] != (2, 4, ENROLL * SAMPLE_RATE) or len(recordings) < 2:
         raise ValueError("Expected at least two complete pairs of one-minute recordings")
@@ -91,7 +94,7 @@ def evaluate(model: MatchingModel, recordings: Matrix) -> dict[str, float]:
             continue
         device_key = token_bytes(32)
         try:
-            credential = Credential.enroll(directions, device_key)
+            credential = Credential.enroll(directions, device_key, profile=profile)
         except ValueError as error:
             if str(error) != "Insufficient reliable bits":
                 raise
