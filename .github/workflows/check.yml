@@ -25,6 +25,15 @@ jobs:
       - run: make build
       - run: corepack pnpm exec playwright install --with-deps chromium
       - run: make e2e
+        env:
+          NOHA_PRODUCTION: '1'
+      - name: Record mock transfers in the run summary
+        if: always()
+        run: |
+          journal=.cache/ui-tests/mock-transactions.md
+          if [ -s "$journal" ]; then
+            cat "$journal" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Build Wasm and verify the account in a local host
         run: |
           curl -fLsS --retry 3 -o "$RUNNER_TEMP/stellar-cli.tgz" https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz

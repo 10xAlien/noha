@@ -6,21 +6,18 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 890 });
     await page.goto("http://127.0.0.1:3000");
     await expect(page.getByText("REPLAYED", { exact: true })).toBeVisible({ timeout: 30000 });
-    await expect(page.getByRole("paragraph").filter({ hasText: /T9\/T10 proxies/ })).toBeVisible();
-    await expect(page.getByText("eeg.bands").first()).toBeVisible();
-    const trial = page
-      .getByRole("listitem")
-      .filter({ hasText: "auth.trial" })
-      .filter({ hasText: /"status":"(verified|failed)"/ })
-      .first();
-    await expect(trial).toBeVisible({ timeout: 130_000 });
-    await expect(trial).toContainText('"status":"verified"');
-    await expect(trial).toContainText('"simulatedResponse":true');
-    await expect(trial).toContainText('"localOnly":true');
-    await expect(trial).toContainText(/"finishedAt":\d+/);
-    await expect(page.getByRole("button", { name: "Simulate payment" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Pause" }).click();
-    await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+    await expect(page.getByText(/T9\/T10 proxies/)).toBeVisible();
+    await expect(page.locator(".bars .bar")).toHaveCount(5);
+    const trial = page.locator(".trial");
+    await expect(trial).toContainText("verified", { timeout: 130_000 });
+    await expect(trial).toContainText("Simulated blink response · local only");
+    await expect(trial).toContainText("Finished");
+    await expect(page.locator(".pill")).toBeDisabled();
+    await expect(page.locator(".trace").first()).toHaveAttribute(
+      "aria-label",
+      /raw signal unavailable/,
+    );
+    await expect(page.locator(".smart button")).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
@@ -65,4 +62,30 @@ test("replay serves historical controls and keeps both visit studies separate", 
   expect(data.measurements.external_longterm_four_joint_other_attempts).toBe(480);
   expect(data.measurements.external_holdout_four_joint_other_attempts).toBe(312);
   expect(data.measurements.external_holdout_four_joint_owners_all).toBe(6);
+});
+
+test("the console separates the historical control, lab cap and external site cohorts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  async function capture(frame: string) {
+    if (process.env.NOHA_SCREENSHOTS === "1")
+      await page.screenshot({ path: `.cache/ui/built/${frame}-1440.png` });
+  }
+  await page.goto("http://127.0.0.1:3000/?view=attacks");
+  await page.getByRole("button", { name: /Forged signature/ }).click();
+  await page.getByRole("button", { name: "Read evidence" }).click();
+  await expect(page.getByText("Blocked on chain · archived")).toBeVisible();
+  await capture("attack-lab-4-blocked-on-chain");
+  await page.getByRole("button", { name: /Impostor/ }).click();
+  await page.getByRole("button", { name: "Read evidence" }).click();
+  await expect(page.getByText(/1\/675 passed with the 61-channel lab cap/)).toContainText("0/675");
+  await capture("attack-lab-5-got-through-capped");
+  await page.getByRole("button", { name: "Transparency" }).click();
+  await expect(page.getByRole("table")).toContainText("31/45");
+  await capture("transparency-1-overview");
+  await page.getByRole("button", { name: "Other site" }).click();
+  const rows = page.getByRole("row");
+  await expect(rows.filter({ hasText: "Initial site transfer" })).toContainText("64–65/480");
+  await expect(rows.filter({ hasText: "Reserved cohort" })).toContainText("0/312");
 });
