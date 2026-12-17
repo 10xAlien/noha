@@ -9,6 +9,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict
 
 from .encoder import SAMPLE_RATE, Matrix
+from .matching import usable
 
 type Alertness = Literal["unknown", "awake", "drowsy", "asleep"]
 LABELS: tuple[Alertness, ...] = ("awake", "drowsy", "asleep", "unknown")
@@ -16,8 +17,27 @@ MODEL = Path(__file__).resolve().parents[3] / "ml" / "models" / "alertness-v1.js
 WEARABLE = MODEL.with_name("alertness-headband-v1.json")
 EPOCH = 30
 HIDDEN = 16
+MAX_GAIN_RATIO = 8
 _BANDS = (0.5, 2, 4, 6, 8, 10, 12, 14, 16, 20, 26, 32, 38)
 FEATURES = (len(_BANDS) - 1 + 2) * 3 * 2
+
+
+def distinct_channels(samples: Matrix) -> bool:
+    """Reject duplicated or inverted inputs despite channel offsets or gain changes."""
+    centered = samples - samples.mean(axis=1, keepdims=True)
+    length = np.linalg.norm(centered, axis=1, keepdims=True)
+    if np.any(length == 0):
+        return False
+    normalized = centered / length
+    return bool(np.max(np.abs(np.triu(normalized @ normalized.T, 1))) < 0.99999)
+
+
+def stable_gain(samples: Matrix) -> bool:
+    """Catch large changes hidden by normalizing each 30-second epoch separately."""
+    seconds = samples.reshape(len(samples), 2, EPOCH, SAMPLE_RATE)
+    # Use the median of the one-second deviations so brief blinks do not set the scale.
+    levels = np.median(seconds.std(axis=-1), axis=-1)
+    return bool((levels.max(axis=1) <= MAX_GAIN_RATIO * levels.min(axis=1)).all())
 
 
 def features(epochs: Matrix, rate: int) -> Matrix:
@@ -119,9 +139,8 @@ class WakeModel:
     def classify(self, samples: Matrix) -> Alertness:
         if (
             samples.shape != (4, EPOCH * SAMPLE_RATE)
-            or not np.isfinite(samples).all()
-            or np.max(np.abs(samples)) >= 1e-3
-            or np.min(np.std(samples, axis=-1)) < 1e-6
+            or not usable(samples)
+            or not distinct_channels(samples)
         ):
             return "unknown"
         if self.wearable:
@@ -131,14 +150,20 @@ class WakeModel:
     def gate(self, samples: Matrix) -> Alertness:
         """Require two nonoverlapping 30-second windows. A lone wake label stays unknown."""
         size = EPOCH * SAMPLE_RATE
-        if samples.ndim != 2 or samples.shape[1] < size:
+        if samples.ndim != 2 or samples.shape[0] != 4 or samples.shape[1] < size:
             return "unknown"
         recent = self.classify(samples[:, -size:])
         if recent != "awake":
             return recent
+        if samples.shape[1] < size * 2:
+            return "unknown"
+        pair = samples[:, -2 * size :]
+        # Also check contact at the junction of the two epochs.
+        edge = pair[:, size - SAMPLE_RATE // 2 : size + SAMPLE_RATE // 2]
         if (
-            samples.shape[1] < size * 2
-            or self.classify(samples[:, -2 * size : -size]) != "awake"
+            self.classify(pair[:, :size]) != "awake"
+            or not usable(edge)
+            or not stable_gain(pair)
         ):
             return "unknown"
         return "awake"

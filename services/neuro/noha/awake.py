@@ -73,6 +73,8 @@ class LiveMonitor:
         self._latest: float | None = None
         self._alertness: Alertness = "unknown"
         self._history: deque[Matrix] = deque(maxlen=ENROLL * 2)
+        # Blinks belong to the wake and contact history, never to the identity template.
+        self._wake_history: deque[Matrix] = deque(maxlen=4 * EPOCH)
         self._seen: set[bytes] = set()
         self._profile = ""
         self._restored = False
@@ -98,8 +100,11 @@ class LiveMonitor:
         return self._store is not None
 
     def _unlocked(self) -> bool:
-        return self._credential is not None and (
-            not self.persistent or self._clock() < self._unlock_until
+        return (
+            self._credential is not None
+            and self._alertness == "awake"
+            and all(self._contact.values())
+            and (not self.persistent or self._clock() < self._unlock_until)
         )
 
     def _revoke_review(self) -> None:
@@ -344,9 +349,7 @@ class LiveMonitor:
         self._seen.add(tag)
 
         # Check contact across the most recent full second, including during the cue.
-        previous = (
-            self._blinks[-1] if self._blinks else self._history[-1] if self._history else None
-        )
+        previous = self._wake_history[-1] if self._wake_history else None
         if previous is not None:
             status = usable_channels(np.concatenate((previous, block), axis=1))
             self._contact = dict(zip(_CONTACTS, map(bool, status), strict=True))
@@ -354,13 +357,20 @@ class LiveMonitor:
                 if self._phase != "scanning":
                     raise LiveError("Electrode contact lost. Reconnect the headset.")
                 self._history.clear()
+                self._wake_history.clear()
                 self._alertness = "unknown"
                 self._reason = _ADJUST
                 return
             if self._phase == "scanning" and self._reason == _ADJUST:
                 self._reason = None
 
+        self._wake_history.append(block)
         if self._phase == "blink":
+            # Recheck every half-second, including the final block before a saved
+            # unlock signs. A successful blink cannot revive an expired wake decision.
+            if not self._check_wake(wake):
+                self._finish(_WAIT)
+                return
             self._respond(block, captured)
             return
 
@@ -375,21 +385,20 @@ class LiveMonitor:
         )
         # Each frame is half a second. Require two complete wake epochs, including
         # after a saved enrollment is restored or electrode contact is reacquired.
-        if len(self._history) >= 4 * EPOCH and (final or self._frames % (2 * HOP) == 0):
-            window = np.concatenate(list(self._history), axis=1)
-            self._alertness = wake.gate(window)
-            if self._alertness != "awake":
-                self._revoke_review()
+        hop = self._frames % (2 * HOP) == 0
+        if len(self._wake_history) >= 4 * EPOCH and (final or hop or self._phase == "verified"):
+            awake = self._check_wake(wake)
             if self._phase == "scanning" and self._credential:
-                if self._alertness == "awake":
+                if awake:
                     self._finish(None)
                 else:
                     self._reason = _WAIT
                 return
-            if self._phase in ("checking", "verified") and self._alertness != "awake":
+            if self._phase in ("checking", "verified") and not awake:
                 self._finish(_WAIT)
                 return
-            if self._phase == "verified":
+            if self._phase == "verified" and hop:
+                window = np.concatenate(list(self._history), axis=1)
                 matched = self._matches(model, window[:, -PROBE * HZ :])
                 self._machine.observe(
                     "match" if matched else "mismatch",
@@ -436,6 +445,17 @@ class LiveMonitor:
                     self._finish("Check expired. Review a fresh request.")
                 else:
                     self._phase = "blink"
+
+    def _check_wake(self, wake: WakeModel) -> bool:
+        self._alertness = wake.gate(np.concatenate(list(self._wake_history), axis=1))
+        if self._alertness == "awake":
+            if self._reason == _WAIT:
+                self._reason = None
+            return True
+        self._revoke_review()
+        if self._phase == "enrolled" and self._reason is None:
+            self._reason = _WAIT
+        return False
 
     def _respond(self, block: Matrix, captured: float) -> None:
         if self._cue is None or self._credential is None or self._alertness != "awake":

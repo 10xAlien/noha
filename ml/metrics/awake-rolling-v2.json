@@ -1,0 +1,96 @@
+{
+  "version": "noha/awake-rolling/v2",
+  "model_sha256": "cc9357d5c7aa4baaff46c5eeac94b0be280ce81dde6c75651a81f5e9173e2d65",
+  "boas_sha256": "3cd38250f7181768b4481a6ff3a3510f5cdd91db68183e49b267d9c5f2b17091",
+  "sleep_cassette_sha256": "a5b912b1c964bff2afd25fcf224372d38cef23db9af623102f8cd7e5e7a93ad3",
+  "universe_sha256": "5fd52ba0ffc1f503b3b7a3ea672ea500acb23e50d2de843a242637c2978e50c5",
+  "universe_wild_sha256": "39f410af1fd445bcf6612e56d8372769a861d785f4b0b7f09eadd8edd3337075",
+  "hop_seconds": 2,
+  "readiness_seconds": 60,
+  "review_seconds": 20,
+  "endpoint_margin": 6.642966589957485,
+  "interior_floor": 4.0,
+  "alignment_fraction": 0.75,
+  "boas_8_calibration": {
+    "unscored": 0,
+    "wake": {
+      "total": 2591,
+      "quality": 2591,
+      "strict": 82,
+      "sustained": 202,
+      "aligned": 204,
+      "aligned_guarded": 133
+    },
+    "nonwake": {
+      "total": 3505,
+      "quality": 3465,
+      "strict": 0,
+      "sustained": 0,
+      "aligned": 0,
+      "aligned_guarded": 0
+    }
+  },
+  "sleep_edf_43_transfer": {
+    "unscored": 1305,
+    "wake": {
+      "total": 32391,
+      "quality": 29393,
+      "strict": 528,
+      "sustained": 912,
+      "aligned": 4022,
+      "aligned_guarded": 1572
+    },
+    "nonwake": {
+      "total": 8415,
+      "quality": 8345,
+      "strict": 0,
+      "sustained": 0,
+      "aligned": 132,
+      "aligned_guarded": 0
+    }
+  },
+  "universe_unlabeled": {
+    "lab_development": {
+      "total": 4378,
+      "quality": 957,
+      "strict": 0,
+      "sustained": 0,
+      "aligned": 105,
+      "aligned_guarded": 5,
+      "visits": 22,
+      "quality_visits": 11,
+      "strict_visits": 0,
+      "sustained_visits": 0,
+      "aligned_visits": 4,
+      "aligned_guarded_visits": 1
+    },
+    "lab_reserved": {
+      "total": 4390,
+      "quality": 1217,
+      "strict": 0,
+      "sustained": 0,
+      "aligned": 18,
+      "aligned_guarded": 0,
+      "visits": 22,
+      "quality_visits": 16,
+      "strict_visits": 0,
+      "sustained_visits": 0,
+      "aligned_visits": 4,
+      "aligned_guarded_visits": 0
+    },
+    "field": {
+      "total": 8560,
+      "quality": 2762,
+      "strict": 32,
+      "sustained": 38,
+      "aligned": 250,
+      "aligned_guarded": 54,
+      "visits": 22,
+      "quality_visits": 16,
+      "strict_visits": 1,
+      "sustained_visits": 2,
+      "aligned_visits": 5,
+      "aligned_guarded_visits": 1
+    }
+  }
+}

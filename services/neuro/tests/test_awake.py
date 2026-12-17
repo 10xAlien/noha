@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from hashlib import sha256
+from itertools import pairwise
 from queue import Queue
 from secrets import token_bytes
 from threading import Event
@@ -610,10 +611,12 @@ def test_blink_failure_cooldown_and_nonwake_cancel(source):
     with pytest.raises(LiveError):
         monitor.consume(digest)
     assert monitor.snapshot()["alertness"] == "drowsy"
+    assert not monitor.snapshot()["unlocked"]
     with pytest.raises(LiveError):
         monitor.challenge()
     inlet.alertness = "awake"
     inlet.rest(4)
+    assert monitor.snapshot()["reason"] is None
     monitor.challenge()
     inlet.alertness = "unknown"
     inlet.rest(4)
@@ -729,3 +732,72 @@ def test_headband_model_pins():
         strict=True,
     ):
         assert metrics[key]["subjects"] == sorted(group)
+
+
+@pytest.mark.parametrize("label", ["unknown", "drowsy", "asleep"])
+def test_wake_loss_during_blink_cancels_the_saved_unlock(restored, label, monkeypatch):
+    monitor, inlet, _ = restored
+    monitor.unlock()
+    inlet.rest(40)
+    assert monitor.snapshot()["phase"] == "blink"
+    # Keep eight valid half-second blocks so this exercises the final cue boundary.
+    inlet.rest(8)
+    assert monitor.snapshot()["slot"] == 3
+    inlet.alertness = label
+    monkeypatch.setattr(awake, "detect", lambda *_: pytest.fail("Stale wake reached blink"))
+    inlet.rest(1)
+    state = monitor.snapshot()
+    assert state["phase"] == "enrolled" and state["alertness"] == label
+    assert not state["verified"] and not state["unlocked"]
+    assert state["cue"] is None and monitor._review_reference is None
+    assert not monitor._digest
+    with pytest.raises(LiveError):
+        monitor.unlock()
+
+
+def test_wake_screen_tracks_cue_and_every_pending_confirmation_block(restored, monkeypatch):
+    monitor, inlet, _ = restored
+    _unlock(monitor, inlet)
+    digest = token_bytes(32)
+    monitor.submit(digest)
+    inlet.rest(40)
+    history = []
+
+    def screen(_, window):
+        history.append(window)
+        return inlet.alertness
+
+    monkeypatch.setattr(WakeModel, "gate", screen)
+    inlet.blink(monitor)
+    assert monitor.snapshot()["verified"] and len(history) == 9
+    # The latest awake window includes the actual blink blocks in order.
+    for first, second in pairwise(history):
+        np.testing.assert_array_equal(first[:, 80:], second[:, :-80])
+    assert np.max(history[-1][:2, -720:]) > 100e-6
+    inlet.alertness = "unknown"
+    inlet.rest(1)
+    assert len(history) == 10 and not monitor.snapshot()["verified"]
+    np.testing.assert_array_equal(history[-2][:, 80:], history[-1][:, :-80])
+    with pytest.raises(LiveError):
+        monitor.consume(digest)
+
+
+def test_wake_rejects_quality_failures_even_with_confident_predictions(monkeypatch):
+    model = WakeModel.load()
+    monkeypatch.setattr(WakeModel, "predict", lambda *_: ["awake"])
+    source = np.random.default_rng(15).normal(0, 5e-6, (4, 9600))
+    assert model.gate(source) == "awake"
+    # Common sensor faults can survive per-epoch power normalization.
+    signal = source.copy()
+    signal[1] = 10e-6 - 1.3 * signal[0]
+    assert model.gate(signal) == "unknown"
+    signal = source.copy()
+    signal[0, 4800:] *= 10
+    assert model.gate(signal) == "unknown"
+    signal = source.copy()
+    signal[2, 4799:4801] = (200e-6, -200e-6)
+    assert model.gate(signal) == "unknown"
+    signal = source.copy()
+    signal[0, 4790:4810] = 0
+    assert model.gate(signal) == "unknown"
+    assert model.gate(source[:, :4800]) == "unknown"
