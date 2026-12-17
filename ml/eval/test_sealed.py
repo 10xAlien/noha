@@ -104,3 +104,19 @@ def test_published_aggregate_is_consistent():
                     <= run["verified_both_final_readings"]
                     <= rows[key]["genuine_verified"]
                 )
+
+
+def test_demo_freezes_original_calibration_without_reading_local_reports(monkeypatch):
+    reference = json.loads(sealed.OUTPUT.with_name("sealed.json").read_text())
+    assert sealed.DEMO_CUTOFF == reference["joint"]["calibration"]["cutoff"]
+    calibrate = Mock(side_effect=AssertionError("unexpected recalibration"))
+    issue = Mock(return_value=[[None] * 16])
+    model = Mock()
+    monkeypatch.setattr(sealed, "calibrate", calibrate)
+    monkeypatch.setattr(sealed, "issue", issue)
+    monkeypatch.setattr(sealed.joint, "train", lambda: model)
+    monkeypatch.setattr(crossday, "capture", Mock(return_value=None))
+    summary = sealed.report()
+    issue.assert_called_once_with(model, sealed.DEMO_CUTOFF, 1)
+    assert "Other participants unlocked" in sealed.display(summary)
+    assert set(summary["joint"]["runs"][0]["by_minute"]) == {"4", "5"}

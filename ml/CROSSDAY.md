@@ -8,7 +8,7 @@ Run `make setup` once. From the repository root, use the following commands.
 
 | Command | Scope |
 | --- | --- |
-| `make auth-crossday` | One new joint-encoder enrollment per evaluation participant, then two later readings and ML-KEM restore. Prints a short summary. |
+| `make auth-crossday` | One new joint-encoder enrollment per evaluation participant with the original calibration frozen, then two later readings and ML-KEM restore. Prints a short summary. |
 | `make eval-crossday` | Rebuild models and run the four-position, cap and longer comparisons. Each experiment uses three independent sets of disposable credentials. Prints JSON and writes ignored `ml/metrics/*.local.json` files. |
 | `make test` | Offline tests, including a recording-based check when the optional data are present. |
 
@@ -62,3 +62,14 @@ Every reading passing this matcher recovered a key, including the incorrect cap 
 The [pooled comparison](eval/pooled.py) averages two unit joint embeddings and normalizes once. It rejects pairs with a missing reading. It makes a single decision on minutes 1–2, then restores the signer and makes one on minutes 4–5. Minute 3 is unused. Calibration repeats the same pooling on minutes 1–2 of separate participants. One calibration probe failed quality. Six of 605 other-person calibration comparisons passed across five draws.
 
 In [each of three runs](metrics/pooled.json), 10 of 15 enrolled owners succeeded on each attempt, eight succeeded twice, and zero of 450 other-person comparisons passed. One genuine and 14 other-person comparisons failed quality. Doubling the acquisition time gave no clear gain in repeatability. This exploratory check reused samples after earlier results were known. It cannot establish a lower rate of false acceptance on future users.
+
+## Independent projection draws on the same recordings
+
+A second complete invocation of `make eval-crossday` recalibrated with new projection draws and generated fresh credentials. The in-memory and four-minute experiments reproduced their counts. The sealed model counts shifted. Each cell lists three runs in order.
+
+| Encoder | New cutoff | Genuine / 75 | Other / 1,125 | Owners passing all five / 15 | Owners passing both final readings / 15 |
+| --- | ---: | --- | --- | --- | --- |
+| Joint | 1.129743 | 50, 51, 51 | 0, 0, 0 | 7, 7, 6 | 10, 10, 10 |
+| Paired | 1.489026 | 48, 45, 46 | 0, 1, 1 | 5, 4, 5 | 6, 5, 6 |
+
+The paired model's two wrong-person signatures occurred on reading 4. Neither encoder consistently excluded other people across the two experiments. The rerun changed calibration and credential randomness together and reused the same subjects. These are sensitivity checks. The [historical API](../docs/CROSSDAY_METRICS.md) always describes the original three draws. The short replay pins the first joint cutoff, 1.1175067165850199, while issuing fresh credentials. No local result can replace that cutoff.

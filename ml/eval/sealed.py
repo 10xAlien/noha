@@ -23,6 +23,8 @@ from ml.train import joint, longitudinal
 OUTPUT = Path(__file__).parents[1] / "metrics" / "sealed.local.json"
 CALIBRATION_DRAWS = 5
 LAST = (4, 5)
+# Freeze the original joint calibration. Local research reruns cannot move this cutoff.
+DEMO_CUTOFF = 1.1175067165850199
 
 
 def calibrate(model: Model) -> dict[str, float]:
@@ -150,7 +152,7 @@ def verify(
 
 
 def experiment(model: Model, *, compare: bool) -> dict[str, object]:
-    calibration = calibrate(model)
+    calibration = calibrate(model) if compare else {"cutoff": DEMO_CUTOFF}
     galleries = issue(model, calibration["cutoff"], 3 if compare else 1)
     minutes = (*crossday.MINUTES, *LAST) if compare else LAST
     probes = {
@@ -201,6 +203,9 @@ def display(report: dict) -> str:
     lines.append(
         f"Both readings verified for {run['verified_both_final_readings']}/{n} enrolled participants."
     )
+    lines.append(
+        "Research only. Other participants unlocked credentials in the five-reading study."
+    )
     return "\n".join(lines)
 
 
@@ -217,7 +222,7 @@ if __name__ == "__main__":
             "REPLAY · OpenNeuro ds004148 · four lab-cap positions · no liveness or ledger",
             flush=True,
         )
-        print("Preparing public recordings and calibrating before verification…", flush=True)
+        print("Preparing public recordings with the original joint-model cutoff…", flush=True)
     result = report(compare=args.compare)
     payload = json.dumps(result, indent=2, allow_nan=False) + "\n"
     if args.compare:
