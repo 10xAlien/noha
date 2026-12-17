@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -128,3 +128,13 @@ auth-testnet: auth-data
 eval-recovery:
 	$(PY)/python -m ml.eval.recovery
 	$(PY)/python -m ml.eval.visit_recovery
+
+.PHONY: auth-crossday eval-crossday
+auth-crossday eval-crossday: export OPENBLAS_NUM_THREADS := 1
+auth-crossday eval-crossday: export VECLIB_MAXIMUM_THREADS := 1
+auth-crossday:
+	$(PY)/python -m ml.eval.sealed
+
+eval-crossday:
+	$(PY)/python -m ml.eval.crossday --compare
+	$(PY)/python -m ml.eval.sealed --compare
