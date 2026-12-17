@@ -1,6 +1,7 @@
 """Compare the frozen metric and original baseline on identical cross-condition trials."""
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
@@ -44,7 +45,9 @@ def summarize(
     return result
 
 
-def compare(model: Encoder, calibration: range, test: range) -> dict[str, float]:
+def frozen_cohorts(
+    model: Encoder, calibration: range, test: range
+) -> Iterator[tuple[str, Matrix, int, float]]:
     """Calibrate both approaches on the same cohort before opening the evaluation recordings."""
     if set(calibration) & set(test) or set(TRAIN) & (set(calibration) | set(test)):
         raise ValueError("Overlapping subject partitions")
@@ -71,14 +74,19 @@ def compare(model: Encoder, calibration: range, test: range) -> dict[str, float]
                 threshold = model.threshold(seconds)
             cutoffs[name, seconds] = threshold
 
-    draws = np.random.default_rng(0).integers(len(test), size=(BOOTSTRAPS, len(test)))
-    result: dict[str, float] = {}
     for name, x in representations(cohort(test, transform)).items():
         for seconds in DURATIONS:
-            scores = baseline.trials(x, seconds // 4)
-            row = summarize(scores, cutoffs[name, seconds], draws)
-            for key, value in row.items():
-                result[f"{name}_{seconds}s_{key}"] = value
+            yield name, x, seconds, cutoffs[name, seconds]
+
+
+def compare(model: Encoder, calibration: range, test: range) -> dict[str, float]:
+    draws = np.random.default_rng(0).integers(len(test), size=(BOOTSTRAPS, len(test)))
+    result: dict[str, float] = {}
+    for name, x, seconds, cutoff in frozen_cohorts(model, calibration, test):
+        scores = baseline.trials(x, seconds // 4)
+        row = summarize(scores, cutoff, draws)
+        for key, value in row.items():
+            result[f"{name}_{seconds}s_{key}"] = value
     return result
 
 

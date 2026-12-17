@@ -95,7 +95,7 @@ class Trials:
         return float(np.nextafter(neg[-allowed - 1], np.inf))
 
 
-def trials(cohort: Matrix, pool: int) -> Trials:
+def trials(cohort: Matrix, pool: int, *, rolling: bool = False) -> Trials:
     """Compare closed-eye probes to open-eye enrollment in the same identity partition."""
     count, runs, windows, width = cohort.shape
     if runs != 2 or count < 2 or pool < 1 or windows % pool:
@@ -103,6 +103,10 @@ def trials(cohort: Matrix, pool: int) -> Trials:
     x = _normalize(cohort)
     templates = _normalize(x[:, 0].mean(axis=1))
     groups = x[:, 1].reshape(count, windows // pool, pool, width)
+    if rolling:
+        groups = np.lib.stride_tricks.sliding_window_view(x[:, 1], pool, axis=1).swapaxes(
+            -1, -2
+        )
     probes = _normalize(groups.mean(axis=2))
     scores = probes @ templates.T
     mask = np.eye(count, dtype=bool)
