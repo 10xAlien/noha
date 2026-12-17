@@ -168,7 +168,7 @@ export function Security() {
           <Notes>
             {[
               "The Weighted model verified 65 to 67 of 75 owner attempts a month later.",
-              "The separate HEROIC Muse 2 study verified 2 to 3 of 231 attempts by other people.",
+              "The lab model accepted 2 to 3 of 231 other-person attempts on Muse 2. With a signal check, the wearable model accepted 0 of 440 on later visits.",
               "The earlier joint model verified 1 to 3 of 1,125 attempts by other people.",
               "The 61-channel cap accepted 1 of 675 attempts by other people.",
               "The live inlet validates stream metadata. It cannot authenticate a headset.",
@@ -214,7 +214,7 @@ const groups = [
       ],
       [
         "How accurate is it?",
-        "The Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The three runs used the same lab recordings. Research also reports false accepts on a separate wearable dataset.",
+        "The Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The three runs used the same lab recordings. On Muse 2 recordings, 6 of 12 people completed both checks on at least one later visit. The research page reports both wearable studies.",
       ],
     ],
   ],
@@ -545,7 +545,7 @@ export function Research() {
         >
           All four tests use the same cutoff of 1.35, chosen on a separate group of 16 people.
           Extended and Weighted use the same 24 new participants. Each result covers three runs. The
-          home headset trial recorded false acceptances in every run.
+          original headset transfer recorded false acceptances in every run.
         </SectionHeader>
         <div className="site-grid">
           <article className="site-panel site-stack">
@@ -608,6 +608,71 @@ export function Research() {
               ]}
             />
             <code>make eval-heroic</code>
+          </article>
+        </div>
+      </section>
+      <section>
+        <SectionHeader
+          number="05"
+          eyebrow="Muse 2 replay"
+          title="Returning home with the headband."
+        >
+          The wearable model learned from visits 2 and 3 of the same 12 people. Visit 2 supplied
+          each vault’s enrollment. We tested visits 4 and 5, seven to nine days after enrollment.
+        </SectionHeader>
+        <div className="site-grid">
+          <article className="site-panel site-stack">
+            <small>HEROIC · Five fresh credentials per person</small>
+            <h3>Later visits</h3>
+            <p>
+              Two disjoint sets of four-second windows supply separate unlock and signing checks.
+              Nineteen of 40 readings stopped before key recovery.
+            </p>
+            <Rows
+              items={[
+                ["Enrolled", "12/12"],
+                ["Owner passed", "16–17/40"],
+                ["Others passed", "0/440"],
+                ["Visits with both", "8/20"],
+              ]}
+            />
+            <code>make eval-muse</code>
+          </article>
+          <article className="site-panel site-stack">
+            <small>Local wallet · Recorded EEG</small>
+            <h3>Unlock and sign</h3>
+            <p>
+              Six people completed both steps on at least one later visit. Of the eight with a fifth
+              visit, two completed both steps on both dates. This test measures new dates for known
+              wearers.
+            </p>
+            <Rows
+              items={[
+                ["Verified payments", "8/20"],
+                ["Unlock refused", "12/20"],
+                ["Signing refused", "0/8"],
+                ["Stellar submissions", "0"],
+              ]}
+            />
+            <code>make eval-muse-wallet</code>
+          </article>
+          <article className="site-panel site-stack">
+            <small>Independent Muse 2 recordings · Ahn and Lee</small>
+            <h3>Unfamiliar signals</h3>
+            <p>
+              The first wearable model recovered other people’s test secrets in 30–32 of 1,224
+              comparisons. The added signal check refused all 102 recordings before key recovery.
+              Nine people informed the check. The other 18 supplied 66 confirmation recordings.
+            </p>
+            <Rows
+              items={[
+                ["People", "27"],
+                ["Recordings", "102"],
+                ["Reached key recovery", "0/102"],
+                ["Confirmation matches", "0/792"],
+              ]}
+            />
+            <code>make eval-muse-controls</code>
           </article>
         </div>
       </section>

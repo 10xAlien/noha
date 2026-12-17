@@ -4,7 +4,7 @@ In a second, disjoint group of 24 people, [longer enrollment](#longer-enrollment
 
 The [Dortmund lab-cap study](metrics/dortmund.json) verified **33–37 of 46 owner attempts** and **0 of 1,058 other-person attempts** per issuance. Between 14 and 16 of 23 enrolled owners verified on both return readings, several years after enrollment.
 
-**Transfer to the HEROIC Muse 2 recordings failed.** The [wearable study](metrics/heroic.json) verified only **4–5 of 21 owner attempts** per issuance. Other people produced **2–3 valid signatures in 231 attempts**. None of the seven enrolled owners verified on every return day. These results do not support using this profile to authenticate Muse 2 users.
+**Transfer to the HEROIC Muse 2 recordings failed.** The [wearable study](metrics/heroic.json) verified only **4–5 of 21 owner attempts** per issuance. Other people produced **2–3 valid signatures in 231 attempts**. None of the seven enrolled owners verified on every return day. The [headband replay](MUSE.md) uses a dedicated model and reports the independent negative controls separately.
 
 ## What each study measures
 

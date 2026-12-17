@@ -5,7 +5,8 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 ## Verified paths
 
 - [x] [Weighted replay](../ml/WEIGHTED.md) improved five-reading recovery from 8/15 to 10/15. Both final readings verified for 13–14/15. Three fresh credentials per owner recorded 0/1,125 other-person signatures per run.
-- [x] [Independent validation](../ml/INDEPENDENT.md) on two disjoint Dortmund groups and one home Muse 2 dataset. A second Dortmund group recorded 18/24 on both returns with Extended and 0/1,104 other-person signatures in each run. The headset transfer produced false acceptances and remains excluded from the browser.
+- [x] [Independent validation](../ml/INDEPENDENT.md) on two disjoint Dortmund groups and one home Muse 2 dataset. A second Dortmund group recorded 18/24 on both returns with Extended and 0/1,104 other-person signatures in each run. The lab model transfer produced false acceptances. The browser uses a separate Muse 2 model.
+- [x] [Muse 2 replay](../ml/MUSE.md) enrolled 12 people. Six completed unlock and signing on a later date. The guard kept other-person signatures at 0/440 per run, with 231 comparisons reaching key recovery. [Local receipts](MUSE_TRANSACTIONS.md) include two dates and a restored signer in Chrome.
 - [x] [Longer local imports](IMPORTED_TRIAL.md) through the CSV reader, restore, unlock and payment receipt API. All 24 people enrolled, 19 unlocked and 18 signed a local transfer.
 
 - [x] [Browser payment](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) from the landing page through enrollment, backup recovery, month-apart unlock, deployment, funding, heartbeat and transfer. The downloaded proof verified offline and against Stellar RPC.

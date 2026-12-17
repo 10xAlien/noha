@@ -91,3 +91,10 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Keep the existing mixed and joint vaults on their authenticated profile. New imported FCz cap files use the stricter external cutoff of 1.35. Both formats use the same Margin return embedding. Two longer enrollment sessions use Extended pooling, which passed both return readings for 18/24 owners in the reserved Dortmund group, compared with 14/24 for Weighted.
 - Keep the public comparison group separate from the [external study](../ml/INDEPENDENT.md). Freeze the site cutoff on 16 development participants, report both 24-person groups, and count unusable attempts. Preserve the failed home Muse 2 transfer results. The browser offers no live headset payment path.
 - Preserve high DC offsets only on explicit import request. Never interpolate a rejected interval or relax the per-interval gate. Verify all temporary CSV outputs through the wallet and retain [local receipts and refusals](IMPORTED_TRIAL.md) without participant names or raw EEG.
+
+## 2026-12-17 · Public Muse 2 replay
+
+- Use a separate, explicit `NOHA_MUSE=1` instance for HEROIC recordings. Keep the existing cap profiles, private import format and live inlet independent. Isolate saved vaults by source and keep these public headband signatures off Stellar.
+- Fit the shared [headband encoder](../ml/MUSE.md) on visits 2 and 3. Issue the helper from visit 2 alone. Keep the two-day enrollment comparison in the evaluation tools. Both profiles recognized six people at least once.
+- Use participant 5 as a reproducible example of a fourth visit, backup restore and fifth visit. All 12 remain selectable. The encoder receives native voltages. The selector supplies no identity to the signing gate.
+- Require the spectral support checks for every headband probe. The [independent controls](../data/AHN.md) demonstrated that normalization could amplify weak out-of-cohort responses. Keep the original results available for comparison. Report how many recordings reached key recovery and include early refusals in all denominators.

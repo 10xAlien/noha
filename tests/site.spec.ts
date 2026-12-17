@@ -229,6 +229,10 @@ test("research separates the current replay measurements from earlier trials", a
       rates.every,
     ]);
   }
+  const muse = page
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: "Later visits" }) });
+  await expect(muse.locator("dd")).toHaveText(["12/12", "16–17/40", "0/440", "8/20"]);
   await expect(page.getByRole("row").filter({ hasText: "Earlier joint model" })).toContainText(
     "1–3/1,125",
   );

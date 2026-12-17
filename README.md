@@ -7,7 +7,7 @@ Noha unlocks a local signing key with EEG recorded on a different day from enrol
 - **Network** · Stellar testnet. The [browser account](deployments/console.json) signed a [heartbeat `b8864e08…1291a2`](https://stellar.expert/explorer/testnet/tx/b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2) and returned [1 test XLM `a738906f…ececf4`](https://stellar.expert/explorer/testnet/tx/a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4). The expiry test [rejected a late payment `15b982b2…a57910`](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). [All 39 transactions](docs/TRANSACTIONS.md)
 - **Demo mode** · Enroll with public EEG, unlock a month later and choose a local instruction or a testnet payment. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make auth-live`. Verified with a synthetic inlet. Wearer testing remains open.
 - **Attack Lab** · The quantum break of the fee-payer key is simulated. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
-- **Metrics** · [Weighted EEG](ml/WEIGHTED.md) verified 65–67/75 owner attempts and 0/1,125 other-person attempts per run. [Independent tests](docs/metrics.md) include Dortmund laboratory recordings and a Muse 2 transfer trial with 2–3 false acceptances per 231 attempts.
+- **Metrics** · [Weighted EEG](ml/WEIGHTED.md) verified 65–67/75 owner attempts and 0/1,125 other-person attempts per run. [Muse 2 replay](ml/MUSE.md) verified both steps on 8 of 20 later visits and 0 of 440 other-person attempts per run. [All studies](docs/metrics.md) include early refusals and earlier false acceptances.
 - **Security** · [Unaudited, testnet only](docs/SECURITY.md).
 
 | Contract | Testnet ID |
@@ -36,6 +36,8 @@ Open the [landing page](http://localhost:3000/site) and choose **Get started**, 
 
 Use `NOHA_TESTNET=0 make demo` for local signing alone. Opening the app or enrolling never submits a transaction.
 
+For [Muse 2 replay](ml/MUSE.md), start a separate engine with `NOHA_MUSE=1 make demo`. Choose **Open setup** and keep participant 5, a selected example. Enroll with Visit 2, unlock with Visit 4 A and approve with Visit 4 B. In Security, restore the backup and repeat with Visit 5 A and B. These payments stay local. The model learned from visits 2 and 3 of these 12 people. Six completed both steps on at least one later date.
+
 The default vault lasts until the engine stops. The [recordings guide](docs/RECORDINGS.md) covers your own two-day recordings, optional Mac persistence and [signed receipts](docs/REPLAY_TRANSACTIONS.md).
 
 **Judge mode** walks through eleven steps. Use arrow keys, R to restart and Esc to exit. Explore the [site](http://localhost:3000/site) or [browser journal](docs/UI_TESTS.md).
@@ -51,6 +53,7 @@ For simulated headset and blink controls, stop replay with Ctrl-C and run `make 
 | `make verify-console FILE=proof.json` | Verify a downloaded [Stellar proof](docs/INTENT.md#browser-approval) offline, including both ML-DSA signatures |
 | `make eval-weighted` | Verify the public replay encoder on [month-apart recordings](ml/WEIGHTED.md) |
 | `make eval-stability` | Check whether [the same owners pass](docs/metrics.md#did-the-same-owners-pass-every-time) with ten new credentials each |
+| `make test-muse`, `make eval-muse`, `make eval-muse-wallet` | Verify [public headband replay](ml/MUSE.md), individual signatures and [wallet instructions](docs/MUSE_TRANSACTIONS.md) |
 | `make eval-dortmund`, `make eval-reserved`, `make eval-heroic` | Repeat the [independent lab-cap and headset studies](ml/INDEPENDENT.md) |
 | `make verify-receipt FILE=receipt.json` | Recompute a downloaded local instruction digest and check ML-DSA and any WebAuthn assertion |
 | `make auth` | [Separate enrollment and verification readings](docs/AUTHENTICATION.md), two local signatures and three negative controls |
