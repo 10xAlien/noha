@@ -8,6 +8,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@fontsource-variable/readex-pro": "^5.3.1",
     "@noha/protocol": "workspace:*",
     "next": "16.5.2",
     "react": "19.3.1",

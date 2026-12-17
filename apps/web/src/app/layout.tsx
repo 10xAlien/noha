@@ -1,7 +1,15 @@
 import type { ReactNode } from "react";
-import "./preview.css";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/readex-pro";
+import "../../../../packages/ui/tokens.css";
+import "@/styles/ui.css";
 
-export const metadata = { title: "Noha · Engine monitor" };
+export const metadata = {
+  icons: { icon: "/ui/brand/logo-mark.svg" },
+  title: "Noha · Neural Console",
+  description: "Explore EEG authentication and a Stellar testnet smart account.",
+};
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
