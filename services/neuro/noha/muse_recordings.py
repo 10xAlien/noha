@@ -1,17 +1,21 @@
 """Local public Muse replay. The visit selector never enters the biometric encoder."""
 
-from typing import TYPE_CHECKING, cast
+from collections.abc import Callable
+from typing import TYPE_CHECKING, NamedTuple, cast
 from zipfile import BadZipFile
 
 import numpy as np
 from scipy.signal import resample_poly  # pyright: ignore[reportMissingTypeStubs, reportUnknownVariableType]
 
-from data import heroic, muse
+from data import heroic, muse, muse_capture
 
 from . import protocol as p
 from .encoder import Matrix
-from .muse import CUTOFF, MIN_CLEAN
-from .muse_guard import public_model
+from .muse import CUTOFF as V2_CUTOFF
+from .muse import MIN_CLEAN
+from .muse_consensus import CUTOFF, ConsensusMuse, public_model
+from .muse_guard import GuardedMuse
+from .muse_guard import public_model as guarded_model
 from .recordings import Recordings, RecordingsError, verify_signature
 from .vault.drift import DayProfile
 from .vault.gate import Credential, UnlockError
@@ -22,6 +26,20 @@ if TYPE_CHECKING:
 
 _ARCHIVE_ERRORS = (BadZipFile, OSError, ValueError, KeyError, IndexError)
 _ARCHIVE_MESSAGE = "Check the HEROIC Muse 2 archive and the selected recording."
+
+
+class _Profile(NamedTuple):
+    load: Callable[[int, int], tuple[Matrix, Matrix]]
+    model: Callable[[], ConsensusMuse | GuardedMuse]
+
+
+def _profile(cutoff: float) -> _Profile:
+    """Select one acquisition and encoder pair from the exact sealed cutoff."""
+    if cutoff == CUTOFF:
+        return _Profile(muse_capture.load, public_model)
+    if cutoff == V2_CUTOFF:
+        return _Profile(muse.load, guarded_model)
+    raise UnlockError
 
 
 def _summaries(epochs: Matrix) -> list["Summary"]:
@@ -83,17 +101,17 @@ class MuseRecordings(Recordings):
             total=len(a),
         )
 
-    def _enrollment(self, person: int) -> tuple[Matrix, Matrix]:
+    def _enrollment(self, person: int, profile: _Profile) -> tuple[Matrix, Matrix]:
         try:
-            reads = muse.load(person, 2)
-            sessions = public_model().enroll(reads)
+            reads = profile.load(person, 2)
+            sessions = profile.model().enroll(reads)
             return sessions, np.concatenate(reads)
         except (*_ARCHIVE_ERRORS, np.linalg.LinAlgError):
             raise RecordingsError(_ARCHIVE_MESSAGE) from None
 
     def enroll(self, person: int, device: bytes) -> Credential:
         self.summaries = []
-        sessions, epochs = self._enrollment(person)
+        sessions, epochs = self._enrollment(person, _profile(CUTOFF))
         try:
             result = Credential.enroll(sessions, device, profile=DayProfile(CUTOFF))
         except ValueError:
@@ -103,27 +121,26 @@ class MuseRecordings(Recordings):
 
     def _probe(
         self, credential: Credential, device: bytes, person: int, minute: int
-    ) -> tuple[Matrix, Matrix]:
+    ) -> tuple[Matrix, Matrix, _Profile]:
         self.summaries = []
-        if credential.day_profile(device).cutoff != CUTOFF:
-            raise UnlockError
+        profile = _profile(credential.day_profile(device).cutoff)
         if type(minute) is not int or minute not in self.available(person):
             raise RecordingsError("Choose an available return recording.")
         offset, slot = divmod(minute - 1, 2)
         try:
-            epochs = muse.load(person, 4 + offset)[slot]
-            model = public_model()
-        except _ARCHIVE_ERRORS:
+            epochs = profile.load(person, 4 + offset)[slot]
+            model = profile.model()
+        except (*_ARCHIVE_ERRORS, np.linalg.LinAlgError):
             raise RecordingsError(_ARCHIVE_MESSAGE) from None
         try:
-            return model.probe(epochs), epochs
+            return model.probe(epochs), epochs, profile
         except (ValueError, np.linalg.LinAlgError):
             raise UnlockError from None
 
     def sign(
         self, credential: Credential, device: bytes, person: int, minute: int, digest: bytes
     ) -> Signature:
-        sample, epochs = self._probe(credential, device, person, minute)
+        sample, epochs, _ = self._probe(credential, device, person, minute)
         signed = credential.sign(sample, device, digest)
         verify_signature(credential, signed, digest)
         self.summaries = _summaries(epochs)
@@ -132,8 +149,8 @@ class MuseRecordings(Recordings):
     def reissue(
         self, credential: Credential, device: bytes, person: int, minute: int, new_device: bytes
     ) -> Credential:
-        sample, epochs = self._probe(credential, device, person, minute)
-        sessions, _ = self._enrollment(person)
+        sample, epochs, profile = self._probe(credential, device, person, minute)
+        sessions, _ = self._enrollment(person, profile)
         try:
             rebound = credential.reissue(sample, device, sessions, new_device)
         except ValueError:
