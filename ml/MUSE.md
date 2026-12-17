@@ -4,6 +4,32 @@ This offline study tests a specific question. Can the same 12 people who supplie
 
 ## Current browser profile
 
+New enrollments use **v3.1**. The paired model fits visits 2 and 3. The credential uses two separate sets of clean EEG from visit 2. In five fresh credential sets, the same **8 of 12 wearers** unlocked and signed on **11 of 20 later dates**. Five completed every available date. Of the eight people with two later dates, three completed both. The longer evidence requirement retained the same count of successful wearers as v3 and reduced the successful dates from 12 to 11.
+
+The [v4 one-date profile](MUSE_V4.md) fits and enrolls on visit 2 alone. Use `NOHA_MUSE=1 NOHA_MUSE_V4=1 NOHA_TESTNET=0 make demo` for that study. Previously issued credentials keep their original profile.
+
+Each v3.1 return reading needs **36 clean four-second epochs**. The [encoder](../services/neuro/noha/muse_v3_1.py) runs the full paired-date checks, then splits the reading into three disjoint blocks in recording order. Each block generates its own ridge response. To vote for the whole reading, a block must have a positive projection onto the whole direction, with at least four times the average residual energy per remaining axis. Two blocks must agree. This score tests consistency over time. The sealed 1.80 cutoff and vault signature verify the credential separately.
+
+The [benchmark](eval/muse_v3_1.py) includes all available returns, including readings below the new length requirement. Each enrollment has its own device key. It tests A and B independently against all credentials and restores each vault before visit 5. The omission test refits the reference model without the probe wearer. The external controls use the 102 Ahn recordings. For each recording longer than 12, 24, 32, 36 or 48 clean epochs, the study also challenges the first, middle and last windows at that length. Overlapping windows count as separate stress tests. They provide no additional independent people.
+
+### Measured results for v3.1
+
+All 12 enrolled. Across the [five credential sets](metrics/muse-v3.1.json), 22 of 40 owner readings produced verified ML-DSA signatures per run. Seventeen stopped at the signal checks and one failed key recovery. Six of 12 wearers completed both steps on visit 4, and five of eight did so after restoration on visit 5. Run `make eval-muse-v3-1` with both public archives available to generate `ml/metrics/muse-v3.1.local.json`.
+
+| Wrong-person signatures per run | Full readings | 12 epochs | 24 epochs | 32 epochs | 36 epochs | 48 epochs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Other enrolled wearers | 0/440 | 0/1,144 | 0/924 | 0/924 | 0/924 | 0/825 |
+| Refit without the probe wearer | 0/440 | 0/1,144 | 0/924 | 0/924 | 0/924 | 0/825 |
+| External recordings | 0/1,224 | 0/3,564 | 0/3,420 | — | — | — |
+
+All windows under 36 epochs stopped before recovery. All external recordings fell below that minimum, so this external result measures the length rule. Of the 159 longer owner excerpts, 52/84 verified at 36 epochs and 56/75 verified at 48 epochs. Six longer omitted-person excerpts reached the vault. All six failed on all 11 remaining credentials in each set. Across all groups, the 16,466 additional wrong-person comparisons include early refusals.
+
+The [manifest](models/muse-v3.1.json) records the model, test code and inputs. The benchmark reuses a known population. The shifted-window failures described below informed model selection. The results measure observed performance on these recordings. They do not establish a zero population false-acceptance rate.
+
+An additional calibration experiment included the earlier lab visit in the reference direction when a complete pair was available. It improved a development comparison but produced strong wrong-person similarities on later dates. The released profiles exclude this variant. All model studies use random challenges with no payment or ledger instruction.
+
+## Historical paired profile v3
+
 All 12 people enrolled with two nonoverlapping readings from **visit 2 alone**. In [five fresh credential sets](metrics/muse-v3.json), the same **8 of 12** unlocked and signed on at least one later date, seven to nine days after enrollment. Six succeeded on every date available to them. Four of the eight with two return dates succeeded on both. The [wallet journal](../docs/MUSE_TRANSACTIONS.md) records 12 verified payments and eight refused unlocks, including results after backup restoration. Participant 5 completed both dates in Chrome.
 
 | Measure per credential set | [V2](metrics/muse.json) | [V3](metrics/muse-v3.json) |
@@ -48,7 +74,7 @@ Every eligible comparison uses the correct device key for the challenged vault. 
 
 ### Does one day also suffice to calibrate the model?
 
-The current implementation needs two distinct calibration dates per wearer. A separate experiment replaced the target wearer's development pair with A and B of visit 2. The other 11 people retained their original pairs. Each of 12 folds built only the target vault and challenged it with every reading from visits 4 and 5. The cutoff and all other settings remained fixed.
+The v3 model uses two distinct calibration dates per wearer. A separate experiment replaced the target wearer's development pair with A and B of visit 2. The other 11 people retained their original pairs. Each of 12 folds built only the target vault and challenged it with every reading from visits 4 and 5. The cutoff and all other settings remained fixed.
 
 | Five fresh issuances on the same recordings | Paired calibration | One target date for calibration |
 | --- | ---: | ---: |
@@ -106,7 +132,42 @@ PYTHON
 
 ### Minimum-length check
 
-The [short-reading study](metrics/muse-v3-short.json) takes the first and last 12 clean epochs of each reading longer than 12. Each excerpt contains 48 seconds of EEG. Excerpts from the same reading can overlap. The test rates each separately and never treats them as independent unlock and approval samples. Full enrollment stays unchanged. Of 70 owner excerpts, 24 reached recovery and 19 verified. Wrong-person signatures were 0/770 among enrolled wearers and 0/2,376 on 198 external excerpts. Three external excerpts reached recovery. The browser retains the full clean readings.
+The [original short-reading study](metrics/muse-v3-short.json) takes the first and last 12 clean epochs of each reading longer than 12. Each excerpt contains 48 seconds of EEG. Of 70 owner excerpts, 24 reached recovery and 19 verified. Wrong-person signatures were 0/770 among enrolled wearers and 0/2,376 on 198 external excerpts. Three external excerpts reached recovery.
+
+**The v3 edge result did not hold for other windows.** One further set of offline challenges verified wrong-person signatures on 2/1,188 centered 12-epoch external comparisons, 2/2,280 first or last 24-epoch comparisons and 1/1,140 centered 24-epoch comparisons. These signatures used throwaway challenges. No payments were authorized. The replay interface selects complete public readings. The expanded study is why newly issued v3.1 credentials require longer evidence and agreement across independent blocks. The original v3 credentials retain their historical acceptance rule.
+
+<details>
+<summary>Reproduce the historical v3 external window stress test</summary>
+
+Run from the repository root with both public archives available. The helper uses fresh randomness.
+
+```sh
+PYTHONPATH=services/neuro:. OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 .venv/bin/python - <<'PYTHON'
+from collections import Counter
+from data import ahn
+from ml.eval.muse import PEOPLE, Version, issue, probe, recover_probe
+
+v = Version.CONSENSUS
+model = v.checked_model()
+vaults = [issue(v, model.enroll(v.load(i, 2))) for i in PEOPLE]
+attempts, verified = Counter(), Counter()
+for person, task in ahn.catalog():
+    x = ahn.load(person, task)
+    for n in (12, 24):
+        extra = len(x) - n
+        if extra <= 0:
+            continue
+        for start in dict.fromkeys((0, extra, extra // 2)):
+            key = (n, "edge" if start in (0, extra) else "center")
+            attempts[key] += len(vaults)
+            sample = probe(model, x[start : start + n])
+            if sample is not None:
+                verified[key] += sum(recover_probe(row.reopen(), row.device, sample) for row in vaults)
+print(verified, attempts)
+PYTHON
+```
+
+</details>
 
 ## Original protocol and earlier models
 
@@ -170,10 +231,12 @@ In the [exploratory two-day variant](metrics/muse-paired.json), the helper takes
 
 | Command | Purpose |
 | --- | --- |
-| `NOHA_MUSE=1 make demo` | Open the local public Muse replay with v3 enabled |
+| `NOHA_MUSE=1 make demo` | Open the public Muse replay with v3.1 for new enrollments |
+| `make eval-muse-v3-1` | Verify the current paired model, omission folds and shifted-window controls |
+| `make eval-muse-v4` | Verify the one-date model and its control sets |
 | `make test-muse` | Verify setup, refusal, two payments and a restored signer in Chromium |
 | `make eval-muse-wallet` | [Exercise all available dates through the wallet](../docs/MUSE_TRANSACTIONS.md) |
-| `make eval-muse` | Verify both individual readings for all wearers, including after an unlock refusal |
+| `make eval-muse` | Reproduce the original v3 full-reading study |
 | `PYTHONPATH=services/neuro:. .venv/bin/python -m ml.eval.muse_short` | Test minimum-length excerpts after downloading both archives |
 | `PYTHONPATH=services/neuro:. .venv/bin/python -m ml.eval.muse --previous` | Reproduce v2. The same flag applies to `muse_controls` and `muse_unseen` |
 | `make eval-muse-paired` | Repeat the v2 study with two enrollment dates |
