@@ -1,0 +1,494 @@
+{
+  "protocol": {
+    "scope": "Exploratory offline signatures. Thresholds revised after inspecting UNIVERSE and HEROIC.",
+    "last_reference_id": 111,
+    "minimum_clean_epochs": 24,
+    "cutoff": 1.98,
+    "runs": 5,
+    "sha256": {
+      "services/neuro/noha/muse_v7.py": "c6e9c9fb3d7582371552a74ff5a74dbc530834acac3909747ed965c589163c3d",
+      "ml/eval/muse_v7.py": "d03320d38ff1e6376bcb555c9d236ece0ee46455ba3b43968ce0856f14542dc9",
+      "services/neuro/noha/muse_v6.py": "1615b92610bcbef3537c03ed25807a9da1be9e0ffaca5d61318a88a44d670ccd",
+      "services/neuro/noha/muse.py": "23bc6f17261437e319ba86c7282b664e720dcb336c1e691edba4dbc245e6b813",
+      "services/neuro/noha/vault/drift.py": "7895699a5ed7e87a22b1955f54d285894ea5504f346a22fe2ed5d3adf70d5fcf",
+      "ml/eval/muse_independent.py": "0f271bd447ff244edc0186b0e5ecbe2a532f04233361107f3fb3e835a0873c52",
+      "ml/eval/wearable_dates.py": "10738d3454cc0553fbd7ac1f5207939ee54d96209f29bef535b66abbef5c52e1",
+      "data/muse.py": "9026743935b9614866120d45f2a737c78e3f714b513ecab44269f3f40ab7e99a",
+      "data/universe.py": "8ea298f2f1f8610e740e00acab42b772089689078673610bafd8ee7d21fba90f",
+      "data/universe.json": "5fd52ba0ffc1f503b3b7a3ea672ea500acb23e50d2de843a242637c2978e50c5",
+      "data/universe_wild.py": "514d52d89d6af05a78cbe1d2224bb17ec424df3c727d832b2bb6c963063cd315",
+      "data/universe_wild.json": "39f410af1fd445bcf6612e56d8372769a861d785f4b0b7f09eadd8edd3337075",
+      "data/muse_single.py": "d4f4006f4372d766be9f9ac5189c75b45d21e884ad7306f2af40ae2c35a2cea7",
+      "data/ahn.py": "aac479f84222dbdd9473bbf2cb4469fdaa890bd20066a3a7132e7be02b9ef1ec",
+      "data/heroic.py": "837ceca5f9e44acb3ff74515b2df8528aba3ef103be4a3e9eb3d082f0bc3a62a",
+      "ml/eval/muse_controls.py": "b24db25f8abf680c8a5fed3cbacc0dca3f87d3efc48f24a0908e46252495f2a9",
+      "ml/eval/recovery.py": "3c644f1bc83e7ce74acab27fc7997a1f97c755998f978c0e14675db6460c6f1f",
+      "ml/eval/sealed.py": "eea4b53ca8a1744ae31a566c54b4176e7903c57f8411fb3fc392b95961a2b6fe"
+    }
+  },
+  "reference_pairs": 28,
+  "checks": {
+    "lab": {
+      "wrong_attempts": 840,
+      "wrong_usable": 840,
+      "original_matches": 0,
+      "replay_matches": 0,
+      "joint_matches": 0
+    },
+    "field": {
+      "wrong_attempts": 882,
+      "wrong_usable": 722,
+      "original_matches": 0,
+      "replay_matches": 0,
+      "joint_matches": 0
+    },
+    "universe_other_lab1": {
+      "wrong_attempts": 924,
+      "wrong_usable": 840,
+      "original_matches": 2,
+      "replay_matches": 0,
+      "joint_matches": 0
+    },
+    "universe_against_heroic": {
+      "wrong_attempts": 2352,
+      "wrong_usable": 1974,
+      "original_matches": 0,
+      "replay_matches": 0,
+      "joint_matches": 0
+    },
+    "universe_against_ahn": {
+      "wrong_attempts": 2142,
+      "wrong_usable": 1995,
+      "original_matches": 0,
+      "replay_matches": 0,
+      "joint_matches": 0
+    },
+    "heroic": {
+      "wrong_attempts": 440,
+      "wrong_usable": 330,
+      "original_matches": 11,
+      "replay_matches": 10,
+      "joint_matches": 0
+    },
+    "heroic_other_visits": {
+      "wrong_attempts": 792,
+      "wrong_usable": 704,
+      "original_matches": 12,
+      "replay_matches": 12,
+      "joint_matches": 0
+    },
+    "heroic_against_universe": {
+      "wrong_attempts": 1608,
+      "wrong_usable": 1464,
+      "original_matches": 0,
+      "replay_matches": 0,
+      "joint_matches": 0
+    },
+    "heroic_against_ahn": {
+      "wrong_attempts": 1224,
+      "wrong_usable": 1140,
+      "original_matches": 12,
+      "replay_matches": 9,
+      "joint_matches": 0
+    }
+  },
+  "unused_ahn_panel": {
+    "wrong_attempts": 440,
+    "wrong_usable": 330,
+    "original_matches": 143,
+    "replay_matches": 130,
+    "joint_matches": 42
+  },
+  "lab": {
+    "people": 22,
+    "enrolled": 20,
+    "eligible": 20,
+    "visits": 22,
+    "eligible_visits": 20,
+    "stable_people": 7,
+    "stable_visits": 7,
+    "verified_pairs_every_run": [
+      101,
+      111,
+      115,
+      116,
+      117,
+      122,
+      123
+    ],
+    "stable_pairs": [
+      [
+        101,
+        2
+      ],
+      [
+        111,
+        2
+      ],
+      [
+        115,
+        2
+      ],
+      [
+        116,
+        2
+      ],
+      [
+        117,
+        2
+      ],
+      [
+        122,
+        2
+      ],
+      [
+        123,
+        2
+      ]
+    ],
+    "owner_readings_at_gate": 19,
+    "wrong_usable": 840,
+    "wrong_attempts": 840,
+    "wrong_matches": 0,
+    "wrong_signatures": 0,
+    "runs": [
+      {
+        "A": 12,
+        "B": 7,
+        "both": 7
+      },
+      {
+        "A": 12,
+        "B": 7,
+        "both": 7
+      },
+      {
+        "A": 12,
+        "B": 7,
+        "both": 7
+      },
+      {
+        "A": 12,
+        "B": 7,
+        "both": 7
+      },
+      {
+        "A": 12,
+        "B": 7,
+        "both": 7
+      }
+    ],
+    "outside_panel_people": 11,
+    "outside_panel_verified": 5
+  },
+  "field": {
+    "people": 22,
+    "enrolled": 21,
+    "eligible": 17,
+    "visits": 22,
+    "eligible_visits": 17,
+    "stable_people": 8,
+    "stable_visits": 8,
+    "verified_pairs_every_run": [
+      101,
+      102,
+      107,
+      108,
+      112,
+      117,
+      119,
+      123
+    ],
+    "stable_pairs": [
+      [
+        101,
+        3
+      ],
+      [
+        102,
+        3
+      ],
+      [
+        107,
+        3
+      ],
+      [
+        108,
+        3
+      ],
+      [
+        112,
+        3
+      ],
+      [
+        117,
+        3
+      ],
+      [
+        119,
+        3
+      ],
+      [
+        123,
+        3
+      ]
+    ],
+    "owner_readings_at_gate": 18,
+    "wrong_usable": 722,
+    "wrong_attempts": 882,
+    "wrong_matches": 0,
+    "wrong_signatures": 0,
+    "runs": [
+      {
+        "A": 10,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 10,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 10,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 10,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 10,
+        "B": 8,
+        "both": 8
+      }
+    ],
+    "outside_panel_people": 12,
+    "outside_panel_verified": 4
+  },
+  "joint": {
+    "lab": {
+      "people": 22,
+      "enrolled": 20,
+      "eligible": 20,
+      "visits": 22,
+      "eligible_visits": 20,
+      "stable_people": 5,
+      "stable_visits": 5,
+      "verified_pairs_every_run": [
+        101,
+        116,
+        117,
+        122,
+        123
+      ],
+      "stable_pairs": [
+        [
+          101,
+          2
+        ],
+        [
+          116,
+          2
+        ],
+        [
+          117,
+          2
+        ],
+        [
+          122,
+          2
+        ],
+        [
+          123,
+          2
+        ]
+      ],
+      "owner_readings_at_gate": 14,
+      "wrong_usable": 840,
+      "wrong_attempts": 840,
+      "wrong_matches": 0,
+      "wrong_signatures": 0,
+      "runs": [
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        }
+      ]
+    },
+    "field": {
+      "people": 22,
+      "enrolled": 21,
+      "eligible": 17,
+      "visits": 22,
+      "eligible_visits": 17,
+      "stable_people": 5,
+      "stable_visits": 5,
+      "verified_pairs_every_run": [
+        101,
+        107,
+        108,
+        112,
+        123
+      ],
+      "stable_pairs": [
+        [
+          101,
+          3
+        ],
+        [
+          107,
+          3
+        ],
+        [
+          108,
+          3
+        ],
+        [
+          112,
+          3
+        ],
+        [
+          123,
+          3
+        ]
+      ],
+      "owner_readings_at_gate": 14,
+      "wrong_usable": 722,
+      "wrong_attempts": 882,
+      "wrong_matches": 0,
+      "wrong_signatures": 0,
+      "runs": [
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        },
+        {
+          "A": 8,
+          "B": 6,
+          "both": 5
+        }
+      ]
+    }
+  },
+  "heroic": {
+    "people": 12,
+    "enrolled": 12,
+    "eligible": 8,
+    "visits": 20,
+    "eligible_visits": 15,
+    "stable_people": 4,
+    "stable_visits": 8,
+    "verified_pairs_every_run": [
+      2,
+      5,
+      6,
+      11
+    ],
+    "stable_pairs": [
+      [
+        2,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        5,
+        4
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        6,
+        4
+      ],
+      [
+        7,
+        4
+      ],
+      [
+        11,
+        4
+      ],
+      [
+        11,
+        5
+      ]
+    ],
+    "owner_readings_at_gate": 16,
+    "wrong_usable": 330,
+    "wrong_attempts": 440,
+    "wrong_matches": 0,
+    "wrong_signatures": 0,
+    "runs": [
+      {
+        "A": 8,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 8,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 8,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 8,
+        "B": 8,
+        "both": 8
+      },
+      {
+        "A": 8,
+        "B": 8,
+        "both": 8
+      }
+    ]
+  }
+}
