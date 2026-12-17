@@ -1,0 +1,244 @@
+{
+  "scope": "Local signature challenges with one enrollment date and later recordings.",
+  "protocol": {
+    "profile": "noha.muse_v4_2",
+    "sealed_cutoff": 1.95,
+    "minimum_clean_epochs": 24,
+    "runs": 5,
+    "restore_before": "B",
+    "model_sha256": "9aefceff9dc31c1ec1b4243f1297f34b3e4e80ab4200a5c03086c1751087714a",
+    "evaluator_sha256": "10738d3454cc0553fbd7ac1f5207939ee54d96209f29bef535b66abbef5c52e1"
+  },
+  "people": 22,
+  "enrolled": 10,
+  "return_days": 22,
+  "people_with_multiple_returns": 0,
+  "runs": [
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 10,
+          "owner_verified": 4,
+          "owner_rejected_before_gate": 6,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 174
+        },
+        "B": {
+          "owner_attempts": 10,
+          "owner_verified": 2,
+          "owner_rejected_before_gate": 8,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 192
+        }
+      },
+      "both_on_return_days": 2,
+      "people_at_least_once": 2,
+      "people_every_available_day": 2,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 10,
+          "owner_verified": 4,
+          "owner_rejected_before_gate": 6,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 174
+        },
+        "B": {
+          "owner_attempts": 10,
+          "owner_verified": 2,
+          "owner_rejected_before_gate": 8,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 192
+        }
+      },
+      "both_on_return_days": 2,
+      "people_at_least_once": 2,
+      "people_every_available_day": 2,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 10,
+          "owner_verified": 4,
+          "owner_rejected_before_gate": 6,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 174
+        },
+        "B": {
+          "owner_attempts": 10,
+          "owner_verified": 2,
+          "owner_rejected_before_gate": 8,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 192
+        }
+      },
+      "both_on_return_days": 2,
+      "people_at_least_once": 2,
+      "people_every_available_day": 2,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 10,
+          "owner_verified": 4,
+          "owner_rejected_before_gate": 6,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 174
+        },
+        "B": {
+          "owner_attempts": 10,
+          "owner_verified": 2,
+          "owner_rejected_before_gate": 8,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 192
+        }
+      },
+      "both_on_return_days": 2,
+      "people_at_least_once": 2,
+      "people_every_available_day": 2,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 10,
+          "owner_verified": 4,
+          "owner_rejected_before_gate": 6,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 174
+        },
+        "B": {
+          "owner_attempts": 10,
+          "owner_verified": 2,
+          "owner_rejected_before_gate": 8,
+          "other_attempts": 210,
+          "other_verified": 0,
+          "other_rejected_before_gate": 192
+        }
+      },
+      "both_on_return_days": 2,
+      "people_at_least_once": 2,
+      "people_every_available_day": 2,
+      "people_both_days": 0
+    }
+  ],
+  "same_returns_every_run": {
+    "both_on_return_days": 2,
+    "people_at_least_once": 2,
+    "people_every_available_day": 2,
+    "people_both_days": 0
+  },
+  "dataset": "UNIVERSE Muse S \u00b7 Zenodo 10371068",
+  "acquisition": {
+    "manifest_sha256": "5fd52ba0ffc1f503b3b7a3ea672ea500acb23e50d2de843a242637c2978e50c5",
+    "reader_sha256": "8ea298f2f1f8610e740e00acab42b772089689078673610bafd8ee7d21fba90f",
+    "calendar_day_gaps": {
+      "3": 3,
+      "5": 1,
+      "6": 2,
+      "7": 8,
+      "8": 2,
+      "9": 1,
+      "10": 1,
+      "11": 2,
+      "14": 1,
+      "16": 1
+    },
+    "start_second": 60,
+    "end_exclusive": 540,
+    "split": "midpoint before quality checks",
+    "minimum_per_slot": 24,
+    "maximum_clock_error_seconds": 0.25,
+    "offset_microvolts": 825,
+    "people_with_sufficient_signal_on_both_dates": 9,
+    "quality": {
+      "enroll": {
+        "recordings": 22,
+        "both_slots_long_enough": 10,
+        "short_or_poor_quality_pairs": 12,
+        "counts": {
+          "samples": 2690950,
+          "epochs": 2622,
+          "timing_failures": 14,
+          "rail_failures": 995,
+          "missing_channel_samples": 12,
+          "clean_a": 606,
+          "clean_b": 887,
+          "rejected_epochs": 1129
+        },
+        "ranges": {
+          "recorded_seconds": [
+            453.8125,
+            480.109375
+          ],
+          "elapsed_seconds": [
+            479.882,
+            479.999008
+          ],
+          "maximum_gap_seconds": [
+            0.125,
+            26.269999999999982
+          ],
+          "clean_a": [
+            0,
+            60
+          ],
+          "clean_b": [
+            0,
+            60
+          ]
+        }
+      },
+      "return": {
+        "recordings": 22,
+        "both_slots_long_enough": 17,
+        "short_or_poor_quality_pairs": 5,
+        "counts": {
+          "samples": 2685794,
+          "epochs": 2620,
+          "timing_failures": 7,
+          "rail_failures": 418,
+          "missing_channel_samples": 0,
+          "clean_a": 892,
+          "clean_b": 1163,
+          "rejected_epochs": 565
+        },
+        "ranges": {
+          "recorded_seconds": [
+            457.91796875,
+            480.1015625
+          ],
+          "elapsed_seconds": [
+            479.914,
+            479.999
+          ],
+          "maximum_gap_seconds": [
+            0.09700000000000841,
+            12.334999999999994
+          ],
+          "clean_a": [
+            0,
+            60
+          ],
+          "clean_b": [
+            0,
+            60
+          ]
+        }
+      }
+    }
+  }
+}

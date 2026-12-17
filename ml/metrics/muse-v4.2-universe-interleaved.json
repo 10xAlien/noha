@@ -1,0 +1,153 @@
+{
+  "scope": "Local signature challenges with one enrollment date and later recordings.",
+  "protocol": {
+    "profile": "noha.muse_v4_2",
+    "sealed_cutoff": 1.95,
+    "minimum_clean_epochs": 24,
+    "runs": 5,
+    "restore_before": "B",
+    "model_sha256": "9aefceff9dc31c1ec1b4243f1297f34b3e4e80ab4200a5c03086c1751087714a",
+    "evaluator_sha256": "10738d3454cc0553fbd7ac1f5207939ee54d96209f29bef535b66abbef5c52e1"
+  },
+  "people": 22,
+  "enrolled": 20,
+  "return_days": 22,
+  "people_with_multiple_returns": 0,
+  "runs": [
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        },
+        "B": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        }
+      },
+      "both_on_return_days": 4,
+      "people_at_least_once": 4,
+      "people_every_available_day": 4,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        },
+        "B": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        }
+      },
+      "both_on_return_days": 4,
+      "people_at_least_once": 4,
+      "people_every_available_day": 4,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        },
+        "B": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        }
+      },
+      "both_on_return_days": 4,
+      "people_at_least_once": 4,
+      "people_every_available_day": 4,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        },
+        "B": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        }
+      },
+      "both_on_return_days": 4,
+      "people_at_least_once": 4,
+      "people_every_available_day": 4,
+      "people_both_days": 0
+    },
+    {
+      "readings": {
+        "A": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        },
+        "B": {
+          "owner_attempts": 20,
+          "owner_verified": 5,
+          "owner_rejected_before_gate": 15,
+          "other_attempts": 420,
+          "other_verified": 0,
+          "other_rejected_before_gate": 325
+        }
+      },
+      "both_on_return_days": 4,
+      "people_at_least_once": 4,
+      "people_every_available_day": 4,
+      "people_both_days": 0
+    }
+  ],
+  "same_returns_every_run": {
+    "both_on_return_days": 4,
+    "people_at_least_once": 4,
+    "people_every_available_day": 4,
+    "people_both_days": 0
+  },
+  "dataset": "UNIVERSE Muse S \u00b7 Zenodo 10371068",
+  "acquisition": {
+    "manifest_sha256": "5fd52ba0ffc1f503b3b7a3ea672ea500acb23e50d2de843a242637c2978e50c5",
+    "reader_sha256": "8ea298f2f1f8610e740e00acab42b772089689078673610bafd8ee7d21fba90f",
+    "split_sha256": "5385487971feb4ec0161ed62856268b36f6191c64c3d42315f52626d867b900c",
+    "split": "Alternating disjoint clean epochs. Exploratory. A and B span the same visit.",
+    "start_second": 60,
+    "end_exclusive": "last complete row in prefix"
+  }
+}
