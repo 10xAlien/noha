@@ -7,7 +7,7 @@ Noha unlocks a local signing key with EEG recorded on a different day from enrol
 - **Network** · Stellar testnet. The [EEG account](deployments/eeg.json) authorized a [heartbeat `14d3c3da…5736ac`](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) and a [1 XLM payment `0f7d8ca6…195b12`](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12). The expiry test [rejected a late payment `15b982b2…a57910`](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). [All 34 transactions](docs/TRANSACTIONS.md)
 - **Demo mode** · Enroll with public EEG, unlock a month later and sign local XLM instructions. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make auth-live`. Verified with a synthetic inlet. Wearer testing remains open.
 - **Attack Lab** · The quantum break of the fee-payer key is simulated. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
-- **Metrics** · [Public dataset measurements](docs/metrics.md) include 56/75 owner and 2/1,125 other-person verifications in the month-apart shape and phase study.
+- **Metrics** · On [public EEG](docs/metrics.md), the [replay model](ml/CROSSDAY.md) verified 49–52/75 owner attempts and 1–3/1,125 other-person attempts per run. The separate shape and phase model verified 56/75 and 2/1,125 respectively.
 - **Security** · [Unaudited, testnet only](docs/SECURITY.md).
 
 | Contract | Testnet ID |

@@ -84,6 +84,16 @@ The engine writes a new Markdown file in `.cache/replay-transactions/` for each 
 | 07:41:20.548 | agent | 86.00 | Verified | `d170740cd4c089a0911ee8e90437b023e6c803d7ec18d8fec39884621b76469d` | 414.00 |
 | 07:41:21.025 | lock | — | Completed | — | 414.00 |
 
+## Browser run 6 · Four-file import
+
+The [importer](RECORDINGS.md#use-two-of-your-own-visits) read four 160 Hz CSVs built from the same public EEG as run 5. Each file contained 120 seconds of eyes-open or eyes-closed data. Two example dates identified the visits. Chrome enrolled the first day, unlocked with **Reading 1** and signed 7.25 XLM to Ada with **Reading 2**. The engine closed the signing window. After reload, the Console showed **3/3 Signed** and **Vault locked**. Activity listed one debit. The downloaded receipt verified against the signer saved at enrollment and referenced the unlock digest below.
+
+| UTC | Operation | XLM | Outcome | Authorization digest | Balance |
+| --- | --- | --- | --- | --- | ---: |
+| 07:44:08.410 | enroll | — | Completed | — | 500.00 |
+| 07:44:10.503 | unlock | — | Verified | `4b435ff959ed1f5de8ddca3eac5d39510e4ed95a62231dabf40aaf0e9ad7619f` | 500.00 |
+| 07:44:11.354 | sign | 7.25 | Verified | `f04bee0333d2d52456759ce6f6afb8a5289e888da131da3c45fe101041329544` | 492.75 |
+
 ## API and concurrency tests
 
 The [private recording import](RECORDINGS.md#private-route-test-journal) exercises one 7.25 XLM authorization. [Local authorization tests](../services/neuro/tests/test_replay_vault.py) repeat the following isolated transfers per suite run with synthetic embeddings. Each case has a temporary Markdown journal.
