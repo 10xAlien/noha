@@ -189,6 +189,35 @@ The [Stellar ledger](TRANSACTIONS.md) records all 58 network transactions, inclu
 | 2026-12-17T13:16:28.824+00:00 | agent | 86.00 | Verified | 4839a55c5e38e1ede90f14ba713d2d8b41b7da0e269b49442da3e1dc1ac63121 |
 | 2026-12-17T13:16:29.184+00:00 | lock | — | Completed | — |
 
+### Muse v4 review and testnet label check
+
+| UTC | Operation | XLM | Outcome | Authorization digest |
+| --- | --- | --- | --- | --- |
+| 2026-12-17T13:31:26.404+00:00 | enroll | — | Completed | — |
+| 2026-12-17T13:31:26.663+00:00 | restore | — | Completed | — |
+| 2026-12-17T13:31:29.687+00:00 | unlock | — | Verified | fbf2641749df18ee97d8ba5cd2a60a90b4645da8c9d6a0955c93e1c5b6705e40 |
+| 2026-12-17T13:31:32.428+00:00 | lock | — | Completed | — |
+| 2026-12-17T13:31:33.696+00:00 | unlock | — | Verified | 1e745610d686bac2afa0388cd951682f7590d7792fdff98c95b817cc7f142261 |
+
+### Muse v3.1 local mode and backup check
+
+| UTC | Operation | XLM | Outcome | Authorization digest |
+| --- | --- | --- | --- | --- |
+| 2026-12-17T13:32:02.744+00:00 | enroll | — | Completed | — |
+| 2026-12-17T13:32:03.304+00:00 | unlock | — | Refused (403) | — |
+| 2026-12-17T13:32:05.611+00:00 | unlock | — | Verified | deca86f6555ddc4fdd9a3fd00c45cda7686a6162c346907def25dd6ae273bb0e |
+| 2026-12-17T13:32:06.964+00:00 | sign | 25.00 | Verified | ecc8376e86ceb4dccf9b39dcbcc4be8d9e1f1cfbccf930a23dc774f05bbb33e8 |
+| 2026-12-17T13:32:08.083+00:00 | restore | — | Completed | — |
+| 2026-12-17T13:32:08.586+00:00 | unlock | — | Verified | e5e923d043a82030798002ee588af833c5b112d242f997f5d1f1e225cf05d914 |
+| 2026-12-17T13:32:09.943+00:00 | sign | 2.00 | Verified | 02341834a1a7463573d721c0f7c81267fe7846039fb794cc74e28d6c141a9991 |
+| 2026-12-17T13:32:10.667+00:00 | deny | 86.00 | Denied | — |
+| 2026-12-17T13:32:10.766+00:00 | request | 72.50 | Completed | — |
+| 2026-12-17T13:32:10.864+00:00 | revoke | 72.50 | Completed | — |
+| 2026-12-17T13:32:11.132+00:00 | export | — | Completed | — |
+| 2026-12-17T13:32:11.314+00:00 | erase | — | Completed | — |
+| 2026-12-17T13:32:11.446+00:00 | import | — | Completed | — |
+| 2026-12-17T13:32:11.951+00:00 | unlock | — | Verified | d5e64a36d67d5b2b385afde716baa80d8fa66f74a14e291fb4ebffea6100cd46 |
+
 ## Mock server
 
 Wallet history from the simulated browser runs. Each refusal leaves the simulated balance unchanged.

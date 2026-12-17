@@ -37,7 +37,9 @@ Stop the demo first. Each [Playwright run](../../playwright.config.ts) starts it
 | `make e2e` | Site, film, mock setup, console and wallet | None |
 | `make test-replay` | EEG recovery, wrong participant, receipts and passkey | None |
 | `make test-onboarding` | Home page through enrollment, restore and testnet review | None |
-| `make test-stellar-ui` | Full public testnet flow through payment confirmation | Yes, logged in `deployments/transactions.local.md` |
+| `make test-muse` | Public headband replay, local signatures and recovery | None |
+| `make test-muse-onboarding` | Visit 2 enrollment through Visit 4 testnet review | None |
+| `make test-stellar-ui`, `make test-muse-stellar` | Full public testnet flow through payment confirmation | Yes, logged in `deployments/transactions.local.md` |
 
 Set `NOHA_SCREENSHOTS=1` with `make test-onboarding` or `make test-stellar-ui` to save frames under `.cache/stellar-ui/`. See the [interaction checks](../../docs/UI_TESTS.md).
 

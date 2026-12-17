@@ -2,6 +2,15 @@
 
 On 17 December 2026 the browser tests used a local mock account and public EEG replay. The opt-in [browser run](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) added five confirmed testnet transactions to the 34 earlier records. The [replay journal](REPLAY_TRANSACTIONS.md#guided-setup-and-wallet-regression) records local enrollments, recoveries, unlocks, signed instructions and refusals. The [local contract journal](LOCAL_TRANSACTIONS.md) covers Wasm calls.
 
+## Wearable release
+
+The [integration journal](INTEGRATION_TRANSACTIONS.md) records every local replay run, mock transfer and simulated demo payment from this release. [All testnet receipts](TRANSACTIONS.md) include 19 additional transactions for two public Muse payments and the Guarded account. The two transfers used the same participant with two different credential profiles. Guarded used separate software credentials.
+
+- 22 production browser tests passed in Chrome, including the live review with a simulated monitor and the isolated demo. The [amount field](../tests/wallet.spec.ts) uses the same neutral underline for pointer and keyboard focus.
+- Six replay tests passed. Both current profiles passed the [Muse browser test](../tests/muse.spec.ts) on participant 5. The second visit followed a restore. Importing an encrypted file also required a fresh unlock.
+- The [headset tests](../tests/live.spec.ts) exercised one explicit confirmation and cancellation on page exit. The loopback check used a synthetic LSL outlet. A separate Chrome check confirmed no stream access before consent and a locked review when the named outlet was absent.
+- Lighthouse measured 100 for accessibility on the landing page, browser demo and Neural Console. The final static export scored 92 for landing performance and 99 for the browser demo. The local console scored 69 under concurrent testing. These scores describe individual runs on this machine.
+
 ## Reproduce
 
 Run from the repository root after `make setup`. Leave ports 3000 and 8787 free. Each suite starts its own servers. Replay uses the recording cache described in the [data guide](../data/README.md).
@@ -28,7 +37,7 @@ The local review used Chrome via `NOHA_BROWSER=chrome`. CI runs the production b
 
 ## Browser testnet run
 
-Run `make test-stellar-ui` for a new submission. This is the only browser suite that requests network payments. Use `NOHA_INSTANCE=4` to isolate the tests on ports 3004 and 8791, `NOHA_PRODUCTION=1` after `make build` and `NOHA_SCREENSHOTS=1` to save local screen captures. The public [test](../tests/stellar.spec.ts) starts at the landing page and checks that no testnet write occurs before account review.
+Use `make test-stellar-ui` for the lab replay or `make test-muse-stellar` for headband replay. Each submits five testnet transactions. For review without submission use `make test-onboarding` or `make test-muse-onboarding`. Use `NOHA_INSTANCE=4` to isolate the tests on ports 3004 and 8791, `NOHA_PRODUCTION=1` after `make build` and `NOHA_SCREENSHOTS=1` to save local screen captures. The public [test](../tests/stellar.spec.ts) starts at the landing page and checks that no testnet write occurs before account review.
 
 On 17 December the browser restored the same signer, submitted a setup review and refreshed during deployment. It then submitted one payment review. Friendbot creation, contract deployment, one-XLM funding, heartbeat and one-XLM return all succeeded. The wallet locked, local balance stayed at 500.00 and local transfer history stayed empty. The four downloaded envelopes matched the [public archive](../deployments/console.json). Both ML-DSA signatures verified independently. Five altered copies failed verification when the signer commitment, network, payment envelope, payment hash or wallet was changed. The [Stellar journal](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) records the hashes and fees.
 
