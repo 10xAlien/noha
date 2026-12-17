@@ -16,6 +16,7 @@ CACHE = Path(__file__).parent / "cache" / "ds004148"
 MANIFEST = Path(__file__).with_suffix(".sha256")
 CLOSED_MANIFEST = Path(__file__).with_name("visits_closed.sha256")
 REPEATS = Path(__file__).with_name("visits_repeat.sha256")
+POOLED = Path(__file__).with_name("visits_pooled.sha256")
 RETURN = Path(__file__).with_name("visits_return.sha256")
 CHANNELS = ("AF7", "AF8", "TP9", "TP10")
 CAP_CHANNELS = (
@@ -142,23 +143,29 @@ def load(
 def repeat(
     subject: int, session: int, minute: int, *, full: bool = False, closed: bool = False
 ) -> NDArray[np.float64]:
-    """Expose session 2 only for enrollment and minutes 2–5 of session 3 only for testing."""
+    """Expose session 2 only for enrollment and later minutes of session 3 by split."""
     if not 33 <= subject <= 60 or not (
         (session == 2 and minute == 1)
-        or (session == 3 and minute in (2, 3, 4, 5) and subject >= 45)
+        or (session == 3 and minute == 2)
+        or (session == 3 and minute in (3, 4, 5) and subject >= 45)
     ):
         raise ValueError("Unsupported follow-up recording")
-    return _minute(_prefix(subject, session, closed), minute, full, closed, extra=True)
+    return _minute(
+        _prefix(subject, session, closed),
+        minute,
+        full,
+        closed,
+        extra=POOLED if session == 3 and subject <= 44 else (RETURN if minute > 3 else REPEATS),
+    )
 
 
 def _minute(
-    prefix: str, minute: int, full: bool, closed: bool, *, extra: bool = False
+    prefix: str, minute: int, full: bool, closed: bool, *, extra: Path | None = None
 ) -> NDArray[np.float64]:
     manifest = CLOSED_MANIFEST if closed else MANIFEST
     hashes = dict(line.split()[::-1] for line in manifest.read_text().splitlines())
     if extra:
-        extra_manifest = RETURN if minute > 3 else REPEATS
-        hashes.update(line.split()[::-1] for line in extra_manifest.read_text().splitlines())
+        hashes.update(line.split()[::-1] for line in extra.read_text().splitlines())
     CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
 
     def checked(suffix: str, size: int | None = None) -> bytes:

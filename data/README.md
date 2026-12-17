@@ -20,7 +20,7 @@ uv run --group replay python -m pytest services/neuro/tests/test_replay.py
 uv run --group replay python -m uvicorn noha.replay:create_app --factory --app-dir services/neuro --host 127.0.0.1 --port 8787
 ```
 
-The service exposes `GET /health`, `GET /metrics` and `/ws`. Metrics are cohort aggregates from the [offline pilot and paired comparison](../ml/MODEL_CARD.md), separate from the displayed recording. A missing report yields an empty measurements object. Each WebSocket starts at the first complete two-second window of S001R01 and advances by one second. Windows loop within the file. Only replay labels and aggregate measurements leave the engine.
+The service exposes `GET /health`, `GET /metrics` and `/ws`. Metrics include the [offline pilot and paired comparison](../ml/MODEL_CARD.md) and [historical cross-day counts](../docs/CROSSDAY_METRICS.md), separate from the displayed recording. A missing report omits its own fields. Each WebSocket starts at the first complete two-second window of S001R01 and advances by one second. Windows loop within the file. Only replay labels and aggregate measurements leave the engine.
 
 - `eeg.quality` reports the fraction of consecutive samples with different values and the mean across channels. This simple flatline indicator cannot measure electrode contact or distinguish movement from signal.
 - `eeg.bands` reports integrated one-sided power in µV² after demeaning and applying a Hann window. Intervals include the lower bound and exclude the upper bound. Delta covers 1–4 Hz, theta 4–8 Hz, alpha 8–13 Hz, beta 13–30 Hz and gamma 30–40 Hz.
@@ -41,13 +41,14 @@ The cache at `data/cache/ds004148/` needs about 880 MB. Each BrainVision binary 
 
 ### Additional minutes for cross-day authentication
 
-The cross-day study adds eyes-closed rest, using the same channel order, units and [binary format](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesclosed_eeg.vhdr). The [acquisition protocol](https://www.nature.com/articles/s41597-022-01607-9) puts both initial sessions on the same day. The repeated probes come from a single return visit. The full cache needs about 3.11 GB for 424 one-minute segments and their small channel tables. The cap arm reuses these bytes with all 61 positions in a fixed name order.
+The [cross-day study](../ml/CROSSDAY.md) adds eyes-closed rest, using the same channel order, units and [binary format](https://s3.amazonaws.com/openneuro.org/ds004148/sub-01/ses-session1/eeg/sub-01_ses-session1_task-eyesclosed_eeg.vhdr). The [acquisition protocol](https://www.nature.com/articles/s41597-022-01607-9) puts both initial sessions on the same day. The repeated probes come from a single return visit. The full cache needs about 3.28 GB for 448 one-minute segments and their small channel tables. The cap arm reuses these bytes with all 61 positions in a fixed name order.
 
 | Recording | Participants | Purpose | SHA-256 pins |
 | --- | --- | --- | --- |
 | Sessions 1 and 3, minute 1 | 01–60 | Fit, calibrate or test by identity split | [open](visits.sha256), [closed](visits_closed.sha256) |
 | Session 2, minute 1 | 33–60 | Second enrollment on the first day | [repeats](visits_repeat.sha256) |
 | Session 3, minutes 2 and 3 | 45–60 | Additional disjoint return readings | [repeats](visits_repeat.sha256) |
+| Session 3, minute 2 | 33–44 | Separate calibration for four-minute pooled return readings | [pooled](visits_pooled.sha256) |
 | Session 3, minutes 4 and 5 | 45–60 | Return after discarding enrollment embeddings | [final readings](visits_return.sha256) |
 
 A suffix such as `.m2` is a cache label. The loader requests bytes 7,320,000 through 14,639,999 of the original object, checks the exact Content-Range and digest and resamples only those bytes. The pins are local integrity checks, independent of the recording labels. Every signal segment has a distinct digest. Downloads go to the ignored research cache. No recordings, individualized scores or enrollment material belong in version control.

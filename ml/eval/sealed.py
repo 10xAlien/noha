@@ -27,7 +27,10 @@ LAST = (4, 5)
 
 def calibrate(model: Model) -> dict[str, float]:
     """Use separate helpers on the calibration identities only."""
-    records = crossday.collect(model, CALIBRATION)
+    return fit_cutoff(crossday.collect(model, CALIBRATION))
+
+
+def fit_cutoff(records: list[crossday.Record]) -> dict[str, float]:
     values = []
     for i, owner in enumerate(records):
         if owner.enrollment is None:
@@ -96,12 +99,17 @@ def issue(model: Model, cutoff: float, runs: int) -> list[list[Local | None]]:
 
 
 def verify(
-    gallery: list[Local | None], probes: dict[int, list[Matrix | None]]
+    gallery: list[Local | None],
+    probes: dict[int, list[Matrix | None]],
+    *,
+    confirmation: tuple[int, int] = LAST,
 ) -> dict[str, object]:
     """Sign a random digest for each comparison and verify against the original commitment."""
     n = len(gallery)
     enrolled = sum(owner is not None for owner in gallery)
-    if not set(LAST).issubset(probes) or any(len(rows) != n for rows in probes.values()):
+    if not set(confirmation).issubset(probes) or any(
+        len(rows) != n for rows in probes.values()
+    ):
         raise ValueError("Incomplete return roster")
     hits = np.zeros(n, dtype=int)
     final_hits = np.zeros(n, dtype=int)
@@ -120,7 +128,7 @@ def verify(
                 if i == j:
                     genuine += int(proof)
                     hits[i] += int(proof)
-                    if minute in LAST:
+                    if minute in confirmation:
                         final_hits[i] += int(proof)
                 else:
                     different += int(proof)
@@ -136,7 +144,7 @@ def verify(
         "enrolled": enrolled,
         "enrollment_failures": n - enrolled,
         "by_minute": by_minute,
-        "verified_both_final_readings": int((final_hits == len(LAST)).sum()),
+        "verified_both_final_readings": int((final_hits == len(confirmation)).sum()),
         "verified_every_reading": int((hits == len(probes)).sum()),
     }
 

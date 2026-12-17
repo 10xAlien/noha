@@ -1,0 +1,103 @@
+{
+  "mode": "replay",
+  "dataset": "OpenNeuro ds004148",
+  "scope": "Exploratory longer joint-encoder probes. Reuses the same participants and samples.",
+  "enrollment_sessions": [
+    1,
+    2
+  ],
+  "return_session": 3,
+  "paired_minutes_by_end": {
+    "2": [
+      1,
+      2
+    ],
+    "5": [
+      4,
+      5
+    ]
+  },
+  "seconds_per_condition": 120,
+  "restore_before_second_pair": true,
+  "evaluation_subjects": 16,
+  "calibration": {
+    "cutoff": 1.1785483282117892,
+    "draws": 5,
+    "comparisons": 605,
+    "accepted": 6
+  },
+  "runs": [
+    {
+      "enrolled": 15,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "2": {
+          "genuine_verified": 10,
+          "genuine_attempts": 15,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 14
+        },
+        "5": {
+          "genuine_verified": 10,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 8,
+      "verified_every_reading": 8
+    },
+    {
+      "enrolled": 15,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "2": {
+          "genuine_verified": 10,
+          "genuine_attempts": 15,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 14
+        },
+        "5": {
+          "genuine_verified": 10,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 8,
+      "verified_every_reading": 8
+    },
+    {
+      "enrolled": 15,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "2": {
+          "genuine_verified": 10,
+          "genuine_attempts": 15,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 14
+        },
+        "5": {
+          "genuine_verified": 10,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 8,
+      "verified_every_reading": 8
+    }
+  ]
+}

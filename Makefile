@@ -138,3 +138,4 @@ auth-crossday:
 eval-crossday:
 	$(PY)/python -m ml.eval.crossday --compare
 	$(PY)/python -m ml.eval.sealed --compare
+	$(PY)/python -m ml.eval.pooled
