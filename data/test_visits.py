@@ -65,20 +65,27 @@ def test_additional_recordings_are_disjoint():
         for c in (True, False)
         for minute in (2, 3)
     }
+    last = {
+        visits.stem(s, 3, closed=c) + f"eeg.eeg.m{minute}"
+        for s in range(45, 61)
+        for c in (True, False)
+        for minute in (4, 5)
+    }
     signals = []
     for manifest, names in (
         (visits.MANIFEST, None),
         (visits.CLOSED_MANIFEST, closed),
         (visits.REPEATS, repeated),
+        (visits.RETURN, last),
     ):
         entries = [line.split() for line in manifest.read_text().splitlines()]
         if names:
             assert sorted(name for _, name in entries) == sorted(names)
         assert all(len(bytes.fromhex(d)) == 32 for d, _ in entries)
         signals.extend(d for d, name in entries if "eeg.eeg" in name)
-    assert len(signals) == len(set(signals)) == 360
+    assert len(signals) == len(set(signals)) == 424
     assert [visits.CAP_CHANNELS.index(c) for c in visits.CHANNELS] == [2, 34, 21, 52]
-    for invalid in ((32, 2, 1), (44, 3, 2), (45, 3, 1), (45, 2, 2), (45, 3, 4)):
+    for invalid in ((32, 2, 1), (44, 3, 2), (45, 3, 1), (45, 2, 2), (45, 3, 6)):
         with pytest.raises(ValueError):
             visits.repeat(*invalid)
 
