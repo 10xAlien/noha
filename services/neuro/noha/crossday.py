@@ -4,19 +4,23 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from hashlib import sha256
 from secrets import token_bytes
+from typing import Protocol
 
 import numpy as np
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
 
 from .cap import CapEncoder
 from .encoder import WINDOW, Matrix, normalize
-from .joint import JointEncoder
-from .longitudinal import LongitudinalEncoder
 from .matching import usable
 from .vault.gate import Credential, UnlockError
 from .vault.signing import CONTEXT
 
-type Model = LongitudinalEncoder | CapEncoder | JointEncoder
+
+class FourChannelEncoder(Protocol):
+    def embed(self, paired: Matrix, /) -> Matrix: ...
+
+
+type Model = FourChannelEncoder | CapEncoder
 EPOCHS = 15
 MIN_CLEAN = 10
 _CAP_POSITIONS = (2, 34, 21, 52)
