@@ -216,8 +216,8 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
         </div>
         <div className="fact">
           <span>Visits 4 and 5</span>
-          <span>Both checks passed on 8 of 20 visits</span>
-          <span className="sub">6 of 12 people · 0 of 440 other-person attempts per run</span>
+          <span>Both checks passed on 12 of 20 visits</span>
+          <span className="sub">8 of 12 people · 0 of 440 other-person attempts per run</span>
         </div>
         {vault.account && (
           <div className="fact">
