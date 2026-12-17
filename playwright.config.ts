@@ -13,13 +13,17 @@ export default defineConfig({
       ? "stellar.spec.ts"
       : replay
         ? "replay.spec.ts"
-        : ["monitor.spec.ts", "identity.spec.ts", "wallet.spec.ts", "site.spec.ts"],
+        : ["monitor.spec.ts", "identity.spec.ts", "wallet.spec.ts", "site.spec.ts", "live.spec.ts"],
   workers: 1,
   use: { channel: process.env.NOHA_BROWSER || undefined },
   webServer: replay
     ? {
         command: "env -u NOHA_RECORDINGS -u NOHA_VAULT_DIR NOHA_OPEN=0 make demo",
-        env: muse ? { NOHA_MUSE: "1", NOHA_TESTNET: "0" } : { NOHA_MUSE: "0" },
+        env: muse
+          ? { NOHA_MUSE: "1", NOHA_TESTNET: "0" }
+          : journey && process.env.NOHA_MUSE === "1"
+            ? { NOHA_MUSE: "1", NOHA_TESTNET: "1" }
+            : { NOHA_MUSE: "0" },
         gracefulShutdown: { signal: "SIGTERM", timeout: 10000 },
         url,
         timeout: 150000,

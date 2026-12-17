@@ -1,0 +1,57 @@
+.shell {
+  min-height: 100dvh;
+  padding: var(--space-8) max(var(--space-5), (100% - 990px) / 2);
+  background: var(--atmosphere-neutral);
+}
+.shell[data-ready="true"] { background: var(--atmosphere-present); }
+.shell > header, .shell > section, .row, .review {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.shell > section { margin: var(--space-12) 0 var(--space-6); }
+.shell p, .shell small { color: var(--color-text-secondary); }
+.grid, .form, .panel, .form label {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+}
+.grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.form label { gap: var(--space-2); }
+.form input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--color-bg-raised);
+  border: var(--glass-line);
+  border-radius: var(--radius-md);
+}
+.form .check { grid-template-columns: auto 1fr; align-items: start; }
+.form input, .panel progress { accent-color: var(--color-status-present-fg); }
+.panel progress { width: 100%; }
+.contacts { display:grid; grid-template-columns: repeat(4,1fr); gap: var(--space-2); }
+.contacts div { display:grid; gap: var(--space-2); justify-items:center; font: var(--text-mono-m); }
+.contacts span {
+  display:grid;
+  place-items:center;
+  width: min(100%, var(--space-16));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: var(--glass-line);
+}
+.contacts [data-ok="true"] span, .receipt {
+  color: var(--color-status-present-text);
+  background: var(--color-status-present-bg);
+  border-color: var(--color-status-present-border);
+}
+.review { margin-top: var(--space-5); }
+.receipt { width:100%; padding: var(--space-3); border-radius:var(--radius-md); overflow-wrap:anywhere; }
+.cue { display:grid; gap:var(--space-3); font:var(--text-number-xl); }
+.cue small {font:var(--text-label-m);}
+@media (max-width: 740px) {
+  .grid { grid-template-columns: minmax(0,1fr); }
+  .shell > section { margin-top:var(--space-6); }
+  .review button { width: 100%; }
+}
