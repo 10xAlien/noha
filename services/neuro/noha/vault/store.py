@@ -83,7 +83,7 @@ def _state(master: bytes, slot: bytes, blob: bytes, failures: int) -> bytes:
 
 
 @contextmanager
-def _locked(path: Path, *, create: bool) -> Generator[int, None, None]:
+def locked_directory(path: Path, *, create: bool) -> Generator[int, None, None]:
     """Pin the physical directory and serialize all cooperating processes on its inode."""
     fd = os.open("/", _DIRECTORY)
     try:
@@ -178,7 +178,7 @@ class LocalVault:
         ):
             raise VaultError("Invalid day profile or attempt budget")
         try:
-            with _locked(self._path, create=True) as directory:
+            with locked_directory(self._path, create=True) as directory:
                 try:
                     os.stat(_FILE, dir_fd=directory, follow_symlinks=False)
                 except FileNotFoundError:
@@ -208,7 +208,7 @@ class LocalVault:
     def prove(self, probe: ArrayLike, *, expected_commitment: bytes) -> LocalProof:
         """Consume an attempt before decoding and verify a locally generated challenge."""
         try:
-            with _locked(self._path, create=False) as directory:
+            with locked_directory(self._path, create=False) as directory:
                 blob = _read(directory)
                 state = self._keys.read(self._slot)
                 if len(state) != STATE_BYTES:
@@ -252,7 +252,7 @@ class LocalVault:
     def delete(self) -> None:
         """Remove the separate key first. Leave the parent directory and other files alone."""
         try:
-            with _locked(self._path, create=False) as directory:
+            with locked_directory(self._path, create=False) as directory:
                 try:
                     _read(directory)
                 except FileNotFoundError:
