@@ -68,3 +68,11 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Model Awake, Drowsy and Asleep as explicit mock controls. Drowsy and Asleep stop approval and discard pending payment intents. Returning to Awake requires a fresh presence check. No sleep classifier runs on personal data.
 - Use the handoff’s CSS glass recipes and local font assets. The browser draws synthetic EEG samples on canvas. Recovery rehearsal uses disposable mock metadata.
 - Keep internal planning, briefs and competitive analysis outside the repository. Retain technical evidence and setup instructions.
+
+## 2026-12-17 · Interactive cross-day wallet
+
+- Use one pinned joint model and the original calibration for the selected OpenNeuro example and [local two-visit import](RECORDINGS.md). The browser sends a recording selection. Only the engine handles samples, recovered secrets or device factors.
+- Enroll on two first-day sessions. A different visit must unlock the same signer. Require another return reading for each payment within a 90-second window. Replaying a file demonstrates recovery across visits and provides no proof of a live wearer.
+- Keep the local wallet separate from Stellar. Sign structured local instructions with a fresh nonce. Report each debit after verifying its signature against the original commitment. Expose downloadable receipts and [Markdown journals](REPLAY_TRANSACTIONS.md).
+- Start with an in-memory account. Opt in to encrypted snapshots protected by the macOS Keychain for restarts. The default process retains its local backup only while running.
+- Allow an unlocked owner to register a localhost passkey. When registered, payments above 100 XLM require user verification over the same instruction digest as the ML-DSA signature. Test with an isolated virtual authenticator.

@@ -23,11 +23,11 @@ The local review used Chrome via `NOHA_BROWSER=chrome`. CI runs the production b
 | [Identity](../tests/identity.spec.ts) | Practice enrollment pauses on contact loss. Restore rejects the wrong signal or code. Reissue locks the account. |
 | [Wallet and agents](../tests/wallet.spec.ts) | Checksum, seven-decimal precision, daily cap, modal focus, history, merchant approval and denial. |
 | [Website](../tests/site.spec.ts) | Navigation, mobile width, chapter controls, copy buttons, local fonts and artwork, evidence links and 404 handling. |
-| [Public replay](../tests/replay.spec.ts) | Local signature trial, source labels, archived controls, separate study cohorts and other-person outcomes. |
+| [Public replay](../tests/replay.spec.ts) | Source labels, archived controls, study cohorts, cross-day enrollment and refusal, restore, signing, downloaded verification, virtual WebAuthn, reissue and mobile agent approval. |
 
 ## Visual review
 
-Reviewed all 94 [handoff images](design/screens). Compared captures of 91 applicable states at their reference widths. The flow map describes navigation. Two passkey frames depend on an active browser signer as specified in [the handoff](design/HANDOFF.md). The local guarded account exercises WebAuthn through `make proof-phase`. The mock wallet has no passkey step.
+Reviewed all 94 [handoff images](design/screens). Compared the 91 original applicable states and the two passkey layouts. The flow map describes navigation. The [replay wallet](RECORDINGS.md) adds optional passkey setup through Security. Its Send screen shows the second factor above 100 XLM for registered accounts. The mock wallet has no passkey step.
 
 The site has a pointer-controlled signal illustration and a captioned, chaptered walkthrough. Text, plots and source labels follow the current [measurements](metrics.md). Long pages grow with the copy. The mock wallet displays no deposit address. Enrollment uses a practice code and saves metadata only.
 
@@ -45,8 +45,9 @@ A reset starts with 1,240 XLM and 46 XLM spent. The [seed history](../apps/mock/
 | Production · 06:46 UTC | Sent · `mock-intent-14` | Approved · `mock-agent-30` | Asleep stopped Ada, separate `demo-order` denied |
 | Development · 06:49 UTC | Sent · `mock-intent-14` | Approved · `mock-agent-30` | Asleep stopped Ada, separate `demo-order` denied |
 | Production · 06:52 UTC | Sent · `mock-intent-14` | Approved · `mock-agent-30` | Asleep stopped Ada, separate `demo-order` denied |
+| Production · 07:37–07:38 UTC | Sent · `mock-intent-14` | Approved · `mock-agent-30` | Asleep stopped Ada, separate `demo-order` denied |
 
-Ada left 1,215 XLM and 71 XLM spent. The agent approval left 1,154 XLM and 132 XLM spent in its own session. The limit and address checks stopped at review. Replay and Judge mode created no payment entries.
+Ada left 1,215 XLM and 71 XLM spent. The agent approval left 1,154 XLM and 132 XLM spent in its own session. The limit and address checks stopped at review. The mock tour leaves the balance unchanged. See the [cross-day signature journal](REPLAY_TRANSACTIONS.md) for replay payments.
 
 ## Mock API fixtures
 

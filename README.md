@@ -1,11 +1,11 @@
 # Noha · نُهى
 
-Noha uses an EEG match to unlock a local signing key. A Stellar smart account checks the ML-DSA signature, the spending limit and the last authorized heartbeat. Everyday spending stops when that heartbeat is more than 90 seconds old.
+Noha unlocks a local signing key with EEG recorded on a different day from enrollment. A Stellar smart account checks the ML-DSA signature, the spending limit and the last authorized heartbeat. Everyday spending stops when that heartbeat is more than 90 seconds old.
 
 ## Status
 
 - **Network** · Stellar testnet. The [EEG account](deployments/eeg.json) authorized a [heartbeat `14d3c3da…5736ac`](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) and a [1 XLM payment `0f7d8ca6…195b12`](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12). The expiry test [rejected a late payment `15b982b2…a57910`](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). [All 34 transactions](docs/TRANSACTIONS.md)
-- **Demo mode** · Replays public EEG recordings with simulated blinks. No headset needed. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make auth-live`. Verified with a synthetic inlet. Wearer testing remains open.
+- **Demo mode** · Enroll with public EEG, unlock a month later and sign local XLM instructions. No headset needed. The separate blink trial uses simulated cues. **Live mode** · [Muse S Athena over LSL](docs/LIVE.md) through `make auth-live`. Verified with a synthetic inlet. Wearer testing remains open.
 - **Attack Lab** · The quantum break of the fee-payer key is simulated. The other [local checks](apps/mock/README.md#attack-lab) run against the listed fixtures. [Replay evidence](docs/CONTROLS.md) includes historical receipts.
 - **Metrics** · [Public dataset measurements](docs/metrics.md) include 56/75 owner and 2/1,125 other-person verifications in the month-apart shape and phase study.
 - **Security** · [Unaudited, testnet only](docs/SECURITY.md).
@@ -26,11 +26,18 @@ Use macOS or Linux, Make, [Node](.node-version), Corepack and [uv](https://docs.
 make demo
 ```
 
-Open the [Neural Console](http://127.0.0.1:3000). **REPLAYED** shows electrode contact estimates, band power and the result of an offline signature trial. Open **Transparency** to compare return visits across two datasets.
+Open the [Neural Console](http://localhost:3000). **REPLAYED** uses real EEG and signs locally. The local wallet starts with 500 simulated XLM.
 
-For an interactive wallet, stop the replay with Ctrl-C and run `make dev`. In **MOCK**, choose **Unlock**, confirm the simulated blink, then select **Done → Send → Review → Approve with your mind**. Open the presence pill to try Drowsy or Asleep. Return to Awake and unlock again to resume. Mock balances stay in memory.
+1. Choose **Enroll with EEG → Enroll vault**. Participant 46 is a selected working example. Two sessions from the first day seal the key.
+2. Choose **Unlock vault**. Minute 4 of the return visit opens a 90-second window. Try participant 45 to see a refusal.
+3. Choose **Send → Review → Approve with your mind**. Minute 5 signs the exact amount and recipient. Download the receipt to verify the signature.
+4. Open **Security** to restore the backup, reissue the credential or add a passkey. After registration, payments over 100 XLM require both EEG and the passkey.
 
-**Judge mode** walks through eleven steps. Use the arrow keys to navigate, R to restart and Esc to exit. Explore the [site](http://127.0.0.1:3000/site), [setup](http://127.0.0.1:3000/?view=onboarding) or [browser test journal](docs/UI_TESTS.md).
+The default vault lasts until the engine stops. The [recordings guide](docs/RECORDINGS.md) covers your own two-day recordings, optional Mac persistence and [signed receipts](docs/REPLAY_TRANSACTIONS.md).
+
+**Judge mode** walks through eleven steps. Use arrow keys, R to restart and Esc to exit. Explore the [site](http://localhost:3000/site) or [browser journal](docs/UI_TESTS.md).
+
+For simulated headset and blink controls, stop replay with Ctrl-C and run `make dev`. In **MOCK**, open the presence pill to try Awake, Drowsy and Asleep.
 
 ## Verify the results
 
@@ -38,6 +45,7 @@ For an interactive wallet, stop the replay with Ctrl-C and run `make dev`. In **
 
 | Command | Evidence |
 | --- | --- |
+| `make verify-receipt FILE=receipt.json` | Recompute a downloaded local instruction digest and check ML-DSA and any WebAuthn assertion |
 | `make auth` | [Separate enrollment and verification readings](docs/AUTHENTICATION.md), two local signatures and three negative controls |
 | `make auth-crossday` | [Reopen and restore a vault](ml/CROSSDAY.md) using month-apart recordings |
 | `make eval-phase` | [Shape and phase model](ml/PHASE.md) on all 16 evaluation participants |

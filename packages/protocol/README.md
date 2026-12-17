@@ -1,9 +1,19 @@
 # @noha/protocol
 
-Import `EngineEvent` and response types as TypeScript types. The event's `type` field narrows `data`. Use the top-level `mode` for labels. See [the changelog](CHANGELOG.md) for units and simulation boundaries.
+Import `EngineEvent` and response types as TypeScript types. The event's `type` narrows `data`. Use the top-level `mode` for source labels. The [changelog](CHANGELOG.md) describes units and simulation boundaries.
 
-Only MOCK emits `eeg.frame` and `alertness.state`. The operator chooses Awake, Drowsy or Asleep. Replay sends band power and a signal variation summary. Its temporal channels use the labeled T9 and T10 proxies. See [mock operations](../../apps/mock/README.md) and the [replay archive](../../docs/CONTROLS.md).
+| Source | Signal and authorization |
+| --- | --- |
+| MOCK · `make dev` | Only this service emits synthetic `eeg.frame` and operator-controlled `alertness.state` events. [Mock approvals](../../apps/mock/README.md) change an in-memory balance. |
+| REPLAYED · `make demo` | `eeg.quality` and `eeg.bands` summarize the selected signal. [Cross-day approvals](../../docs/RECORDINGS.md) produce verifiable signatures on local instructions. The wallet simulates XLM transfers. |
+| LIVE · `make auth-live` | The terminal [LSL experiment](../../docs/LIVE.md) runs a separate local proof. |
 
-An optional `auth.trial` event repeats the result of one local replay experiment. Keep the simulated blink and offline labels visible. A repeated result confers no authority to sign or spend.
+The PhysioNet preview labels T9 and T10 as proxies for TP9 and TP10. The cross-day vault uses AF7, AF8, TP9 and TP10 from OpenNeuro or configured local files. The optional `auth.trial` status reports one separate experiment with simulated blinks. It grants no vault access.
+
+## Interactive replay
+
+Read `GET /vault` on the loopback engine for the current `VaultSnapshot`. Use its revision in every change. A `vault.state` event signals a new revision. Refetch after a notice or refusal. Never infer unlock from a prior proof or a displayed chart. Use `unlockedUntil`, `unlockMinute` and `usedMinutes` to determine available readings. The engine enforces the checks again.
+
+See the [typed routes](../../services/neuro/noha/vault_api.py), [web client](../../apps/web/src/lib/vault.ts) and [receipt verifier](../../services/neuro/noha/receipt.py). The [replay archive](../../docs/CONTROLS.md) and `/metrics` remain independent of the current credential.
 
 Edit [the Pydantic models](../../services/neuro/noha/protocol.py), then run `make protocol` and `make check`. Commit the regenerated schema and declarations together. Runtime validators additionally check channel lengths and consistent simulation labels.

@@ -2,7 +2,7 @@
 
 ## Run locally
 
-Use Node from [.node-version](.node-version), Corepack and uv. Run `make setup` to install dependencies and the commit hook. Use `make demo` for public EEG replay, `make auth` for its terminal trial and `make dev` for interactive mock controls. Open the [Neural Console](http://127.0.0.1:3000) or [site](http://127.0.0.1:3000/site). All three commands run without network payments.
+Use Node from [.node-version](.node-version), Corepack and uv. Run `make setup` to install dependencies and the commit hook. Use `make demo` for cross-day EEG enrollment and local signing, `make auth` for its terminal trial and `make dev` for interactive mock controls. Open the [Neural Console](http://localhost:3000) or [site](http://127.0.0.1:3000/site). All three commands run without network payments.
 
 ## Contribute
 

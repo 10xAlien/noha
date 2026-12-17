@@ -7,6 +7,13 @@ flowchart LR
   EDF[Public PhysioNet EDF] -->|SHA-256| FIF[Local MNE cache]
   FIF --> Summaries[Band power and variation]
   Summaries -->|replay| View[Neural Console and Attack Lab]
+  Visits[OpenNeuro or private paired EEG] --> Joint[Joint encoder]
+  Joint --> DayVault[Sealed cross-day signer]
+  View -->|reviewed instruction fields| Wallet[Local replay wallet]
+  Wallet -->|local digest| DayVault
+  DayVault -->|ML-DSA signature| Wallet
+  Authenticator[Optional WebAuthn passkey] -->|same digest| Wallet
+  Wallet -->|verified receipt and balances| View
   Mock[Local synthetic signals and wallet] -->|mock| View
   Checks[Fixed defensive checks] --> Mock
   History[Archived controls and aggregate metrics] -->|replay| View
@@ -23,7 +30,18 @@ flowchart LR
   Account --> Asset[Native XLM contract]
 ```
 
-The browser connects to one loopback engine. `make demo` serves public EEG summaries, [historical evidence](CONTROLS.md) and the status of one offline signature trial. `make dev` serves synthetic channel samples, [mock wallet operations and local checks](../apps/mock/README.md). Only this mock service accepts browser approval requests. The simulated account changes in memory. The mock recovery kit contains a credential label, issue time and format version.
+The browser connects to one loopback engine. `make dev` serves [mock wallet operations and local checks](../apps/mock/README.md). `make demo` serves a local replay wallet and [historical evidence](CONTROLS.md). The public preview starts an independent PhysioNet signature trial with simulated blinks. Configuring private files skips that trial.
+
+## Cross-day browser approval
+
+1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer using the joint encoder, a BCH helper and a device key. Raw EEG stays local. The browser receives variation and band power.
+2. A return reading must recover the key and sign a fresh unlock challenge. The [wallet](../services/neuro/noha/replay_vault.py) verifies the enrolled commitment and opens a 90-second window. Each payment needs a separate unused reading in that window.
+3. The engine checks the balance, daily cap and any agent order. It constructs the [instruction](../services/neuro/noha/receipt.py) with the signer, nonce, reading, amount, recipient, unlock digest and expiry. An enrolled [passkey](../services/neuro/noha/passkey.py) adds an assertion over the same digest for payments above 100 XLM.
+4. After verification, the engine updates the simulated balance and records the authorization in a local Markdown journal. The browser can download and independently verify the JSON receipt. Restore uses ML-KEM to bind the same signer to a new device key. Restore and reissue require a fresh unlock before spending.
+
+Session state stays in memory by default. Optional [encrypted snapshots](../services/neuro/noha/vault/session_store.py) use macOS Keychain and preserve the wallet across restarts. The unlocked state always ends with the process.
+
+## Testnet boundary
 
 The browser and the testnet runner have separate trust boundaries. The [presence state machine](PRESENCE.md) consumes categorical evidence from the [experiment](AUTHENTICATION.md). The [live adapter](LIVE.md) only has access to a separate local proof path. The public replay signer independently builds [two testnet intents](INTENT.md). A production integration would require an independently validated identity model, detector, authenticated local session and confirmation of the actual intent before each unlock. The current code deliberately exposes no generic signing API.
 
