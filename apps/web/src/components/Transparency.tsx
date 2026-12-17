@@ -1,0 +1,224 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useApp } from "@/lib/app";
+import { getReplayMetrics } from "@/lib/evidence";
+import { Button, GlassPanel, Heading, Icon } from "./ui";
+import "@/styles/lab.css";
+
+const studies = [
+  ["Four sensors", "Held in memory", "crossday_memory_four_paired"],
+  ["Full cap · 61 channels", "Held in memory", "crossday_memory_cap61_paired"],
+  ["Four sensors, sealed", "Joint model", "crossday_sealed_four_joint"],
+  ["Four sensors, sealed", "Paired model", "crossday_sealed_four_paired"],
+];
+const external = [
+  ["Initial site transfer", "Unadjusted", "external_longterm_four_joint"],
+  ["Reserved cohort", "Site-adjusted", "external_holdout_four_joint"],
+];
+type Report = Awaited<ReturnType<typeof getReplayMetrics>>;
+function Results() {
+  const [results, set] = useState<Report>();
+  const [site, toggle] = useState(false);
+  const [attempt, retry] = useState(0);
+  const { mode } = useApp();
+  useEffect(() => {
+    if (mode !== "replay") return;
+    const controller = new AbortController();
+    if (attempt) set(undefined);
+    getReplayMetrics(controller.signal).then((report) => {
+      if (!controller.signal.aborted) set(report);
+    });
+    return () => controller.abort();
+  }, [mode, attempt]);
+  const data = results?.status === "ready" ? results.data : null;
+  const rows = site ? external : studies;
+  return (
+    <GlassPanel className="measures">
+      <div className="spread">
+        <Heading
+          eyebrow={site ? "Evidence · OpenNeuro ds007176" : "Evidence · OpenNeuro ds004148"}
+          title={site ? "Two return visits" : "A month later"}
+        />
+        {data && (
+          <Button onClick={() => toggle(!site)}>{site ? "Month apart" : "Other site"}</Button>
+        )}
+      </div>
+      {!data ? (
+        <div className="lab-error">
+          <Icon name="chart-2" size="lg" />
+          <h3>
+            {mode === "mock"
+              ? "Not measured yet"
+              : mode === "replay" && !results
+                ? "Loading…"
+                : "Measurements unavailable"}
+          </h3>
+          <p className="sub">
+            {mode === "mock"
+              ? "Run make demo to inspect the public recordings and return visits."
+              : "Recorded measurements · separate from the current trial"}
+          </p>
+          {mode === "replay" && results && (
+            <Button onClick={() => retry((n) => n + 1)}>Retry</Button>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="study-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Owner passed</th>
+                  <th>Others let in</th>
+                  <th>Passed every time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(([label, detail, prefix]) => {
+                  const count = (key: string) => data[`${prefix}_${key}`];
+                  const fmt = (k: string) =>
+                    count(k) !== undefined
+                      ? count(k).toLocaleString("en-US")
+                      : count(`${k}_min`) !== undefined && count(`${k}_max`) !== undefined
+                        ? `${count(`${k}_min`)}–${count(`${k}_max`)}`
+                        : "—";
+                  const misses = count("participants") - count("enrolled");
+                  return (
+                    <tr key={prefix}>
+                      <th>
+                        {label}
+                        <small>
+                          {detail} · {fmt("readings")} readings
+                        </small>
+                        <small>
+                          {fmt("enrolled")}/{fmt("participants")} enrolled ·{" "}
+                          {Number.isFinite(misses) ? misses : "—"} missed
+                        </small>
+                      </th>
+                      <td>
+                        {fmt("same_verified")}/{fmt("same_attempts")}
+                      </td>
+                      <td
+                        className={
+                          count("other_verified") || count("other_verified_max") ? "nonzero" : ""
+                        }
+                      >
+                        {fmt("other_verified")}/{fmt("other_attempts")}
+                      </td>
+                      <td>
+                        {fmt("owners_all")}/{fmt("enrolled")}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mono-note">Historical verification counts · range across runs</p>
+          {data.metric_20s_eer !== undefined && (
+            <p className="mono-note">
+              Separate within-visit test · 20 s held-out EER{" "}
+              {(100 * data.metric_20s_eer).toFixed(2)}%
+            </p>
+          )}
+        </>
+      )}
+    </GlassPanel>
+  );
+}
+const costs = [
+  ["ML-DSA-44", 1574740],
+  ["Ed25519", 752576],
+] as const;
+export function Transparency() {
+  const { mode } = useApp();
+  const facts = [
+    [
+      "Signal",
+      mode === "mock" ? "Synthetic" : "Public replay",
+      mode === "mock" ? "Four generated channels" : "PhysioNet · T9/T10 proxies",
+    ],
+    ["Blink", "Simulated", "Local cue response"],
+    ["Signature", "Verified", "make auth · ML-DSA-44"],
+    ["Heartbeat", "Testnet", "90-second contract window"],
+    [
+      "Attack Lab",
+      mode === "mock" ? "Local" : "Archive",
+      mode === "mock" ? "Fixed test fixtures" : "Includes testnet receipts",
+    ],
+    ["Quantum break", "Simulated", "Fee-payer compromise assumed"],
+    ["Passkeys", "Local Wasm", "Virtual authenticator"],
+  ];
+  return (
+    <div className="transparency">
+      <div data-focus="evidence" className="evidence-pair">
+        <Results />
+        <GlassPanel className="costs">
+          <Heading eyebrow="Cost" title="Signature verification" />
+          <h3>
+            <strong>{(costs[0][1] / costs[1][1]).toFixed(1)}× </strong>the cost of Ed25519
+          </h3>
+          {costs.map(([label, value]) => (
+            <div key={label}>
+              <div className="spread">
+                {label}
+                <span className="mono-note">{value.toLocaleString("en-US")}</span>
+              </div>
+              <div className="meter">
+                <i style={{ width: `${(100 * value) / costs[0][1]}%` }} />
+              </div>
+            </div>
+          ))}
+          <p className="sub">CPU instructions per signature · local host</p>
+          <div className="spread">
+            Signature <span className="mono-note">2,420 B vs 64 B</span>
+          </div>
+          <div className="spread">
+            Public key <span className="mono-note">1,312 B vs 32 B</span>
+          </div>
+        </GlassPanel>
+      </div>
+      <div className="evidence-pair">
+        <GlassPanel>
+          <Heading eyebrow="Provenance" title="What’s real" />
+          {facts.map(([name, kind, text]) => (
+            <div key={name} className="fact">
+              <span>{name}</span>
+              <span className="flex-line">
+                <Icon name="info-circle" size="sm" />
+                {kind}
+              </span>
+              <span className="sub">{text}</span>
+            </div>
+          ))}
+        </GlassPanel>
+        <GlassPanel className="limits">
+          <Heading eyebrow="Limits" title="What the tests measure" />
+          {[
+            "Some owners fail to verify on return visits.",
+            "A headset stream can have an unverified source.",
+            "Leaked helper data can aid offline guessing.",
+            "The fee payer still signs with Ed25519.",
+            "Repeated lab readings cannot establish live error rates.",
+          ].map((x) => (
+            <p key={x}>
+              <Icon name="info-circle" size="sm" />
+              {x}
+            </p>
+          ))}
+          <p>
+            <a href="/evidence/metrics.md">Metrics</a> ·{" "}
+            <a href="/evidence/TRANSACTIONS.md">Transaction journal</a>
+          </p>
+          <p className="mono-note">
+            <a href="https://www.figma.com/community/file/1166831539721848736">
+              Solar icons by 480 Design
+            </a>
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+          </p>
+        </GlassPanel>
+      </div>
+    </div>
+  );
+}
