@@ -129,6 +129,15 @@ test("the console separates the historical control, lab cap and external site co
   await page.getByRole("button", { name: "Read evidence" }).click();
   await expect(page.getByText(/1\/675 passed with the 61-channel lab cap/)).toContainText("0/675");
   await capture("attack-lab-5-got-through-capped");
+  await page.getByRole("button", { name: "Run fresh checks" }).click();
+  await page.getByRole("button", { name: /Forged signature/ }).click();
+  await page.getByRole("button", { name: "Run attack" }).click();
+  await expect(page.getByText("Blocked by the local check")).toBeVisible();
+  await expect(
+    page.getByText("ML-DSA-44 verification rejected the altered test signature."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "View archive" }).click();
+  await expect(page.getByText("4 archived controls")).toBeVisible();
   await page.getByRole("button", { name: "Transparency" }).click();
   await expect(page.getByRole("table")).toContainText("31/45");
   const trial = (name: string) => page.getByRole("row").filter({ hasText: name });
@@ -148,6 +157,31 @@ test("the console separates the historical control, lab cap and external site co
   const rows = page.getByRole("row");
   await expect(rows.filter({ hasText: "Initial site transfer" })).toContainText("64–65/480");
   await expect(rows.filter({ hasText: "Reserved cohort" })).toContainText("0/312");
+  const chart = page.getByRole("region", { name: "PhysioNet score comparison" });
+  await expect(chart.getByRole("img", { name: /20-second receiver operating/ })).toBeVisible();
+  await expect(chart).toContainText("14/48 · 29.17%");
+  await expect(chart).toContainText("47/176 · 26.70%");
+  await chart.getByRole("button", { name: "DET" }).click();
+  await expect(chart.getByRole("button", { name: "DET" })).toHaveAttribute("aria-pressed", "true");
+  await chart.getByRole("button", { name: "12 s" }).click();
+  await expect(chart.getByRole("img", { name: /12-second detection error/ })).toBeVisible();
+  await expect(chart).toContainText("22/80 · 27.50%");
+  await expect(chart).toContainText("59/208 · 28.37%");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => chart.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    if (process.env.NOHA_SCREENSHOTS === "1") {
+      // Keep the entire figure above the fixed tab bar for the isolated panel capture.
+      const height = await chart.evaluate(
+        (el) => Math.ceil(el.getBoundingClientRect().height) + 240,
+      );
+      await page.setViewportSize({ width, height });
+      await chart.evaluate((el) => el.scrollIntoView({ behavior: "instant", block: "center" }));
+      await chart.screenshot({ path: `.cache/ui/built/score-curves-${width}.png` });
+    }
+  }
+  await chart.getByRole("button", { name: "60 s" }).click();
+  await expect(chart).toContainText("One full minute gives one check per person.");
 });
 
 test("enroll, reject another participant, restore, sign and verify both factors", async ({
@@ -303,9 +337,19 @@ test("enroll, reject another participant, restore, sign and verify both factors"
   await page.keyboard.press("Escape");
   await page.goto(`${web}/?view=onboarding`);
   await dialog.getByText("Manage vault", { exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Replace vault" })).toBeDisabled();
+  await expect(dialog).toContainText("Unlock with EEG to replace this vault.");
+  await click("Unlock vault");
+  await expect(dialog.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
+    timeout: 30000,
+  });
+  await dialog.getByText("Manage vault", { exact: true }).click();
   await click("Replace vault");
   await click("Replace vault");
   await expect(btn("Unlock vault")).toBeEnabled({ timeout: 30000 });
+  const replaced = await state();
+  expect(replaced.account.credentialId).not.toBe(signer);
+  expect(replaced.unlockedUntil).toBeNull();
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${web}/?view=agents`);

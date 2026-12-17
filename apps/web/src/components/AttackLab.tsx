@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { shorten, useApp } from "@/lib/app";
 import { mock } from "@/lib/engine";
 import { getReplayMetrics, subscribeReplayControls } from "@/lib/evidence";
+import { vaultApi } from "@/lib/vault";
 import { Button, Chip, GlassPanel, Heading, Icon } from "./ui";
 import "@/styles/lab.css";
 
@@ -80,7 +81,9 @@ function CrossDayResult() {
 }
 export function AttackLab() {
   const { mode, recent, tour } = useApp();
-  const replay = mode === "replay";
+  const [fresh, choose] = useState(false);
+  const fixed = mode === "replay" && fresh;
+  const replay = mode === "replay" && !fresh;
   const list = replay ? archive : cases;
   const [which, pick] = useState<Case>("replay");
   const [history, save] = useState<Partial<Record<Case, Result>>>({});
@@ -136,6 +139,18 @@ export function AttackLab() {
       });
       return;
     }
+    if (fixed) {
+      start(true);
+      try {
+        const result = await vaultApi.control(which);
+        if (result.scenario !== which || result.step !== "finish" || result.status === "running")
+          throw Error();
+        record(which, { steps: [result], status: result.status });
+      } catch {
+        record(which, { steps: [], status: "error" });
+      }
+      return;
+    }
     if (mode !== "mock") return;
     start(true);
     try {
@@ -180,6 +195,19 @@ export function AttackLab() {
           eyebrow="Scenarios"
           title={list.length + (replay ? " archived controls" : " checks")}
         />
+        {mode === "replay" && !tour && (
+          <Button
+            disabled={pending}
+            onClick={() => {
+              save({});
+              pick("replay");
+              read(undefined);
+              choose(!fresh);
+            }}
+          >
+            {fresh ? "View archive" : "Run fresh checks"}
+          </Button>
+        )}
         {groups.map((label, i) => (
           <section key={label}>
             <p className="mono-note">{label}</p>
@@ -242,7 +270,7 @@ export function AttackLab() {
             >
               {pending
                 ? "Running"
-                : error || evidence === null
+                : error || (replay && evidence === null)
                   ? "Try again"
                   : current
                     ? "Next attack"
@@ -254,6 +282,7 @@ export function AttackLab() {
         </div>
         <p>
           {replay ? "Archived checks · positive controls are legitimate attempts." : description}
+          {fixed && " Synthetic fixture · isolated from your vault."}
         </p>
         {which === "fee_payer" && <Chip icon="test-tube">Simulated fee-payer compromise</Chip>}
         <div className="defenses">
@@ -270,7 +299,7 @@ export function AttackLab() {
           ))}
         </div>
         <div aria-live="polite">
-          {error || evidence === null ? (
+          {error || (replay && evidence === null) ? (
             <div className="lab-error">
               <Icon name="danger-triangle" size="lg" />
               <h2>Check unavailable</h2>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useApp } from "@/lib/app";
+import { useApp, type View } from "@/lib/app";
 import { ApproveModal } from "./ApproveModal";
 import { Button, Chip, GlassPanel, Icon } from "./ui";
 import "@/styles/tour.css";
@@ -10,7 +10,7 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
     [
       "Meet Noha",
       muse
-        ? "Follow a local payment from a public Muse 2 recording to a verified ML-DSA signature. The vault checks a separate recording for each step."
+        ? "Follow a payment from a public Muse 2 recording to a verified ML-DSA signature. The vault checks a separate recording for each step."
         : "Follow a payment from the EEG signal to a Stellar smart account. The signer checks a fresh reading. The account checks the signer, the spending limit and the last heartbeat.",
       "",
     ],
@@ -18,7 +18,7 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
       "Choose a source",
       muse
         ? "This session replays public HEROIC recordings. Each participant wore a Muse 2 headband at home. The mode chip shows the source and where signing happens."
-        : "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. The separate make auth-live command reads a named LSL stream.",
+        : "Run make demo for recorded EEG or make dev for interactive mock controls. The mode chip identifies the source. Run make live to connect a named LSL stream.",
       "mode",
     ],
     [
@@ -38,7 +38,7 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
     [
       testnet ? "Create a testnet account" : "Explore the local wallet",
       testnet
-        ? "After unlocking, choose Open Stellar testnet, then Create and fund. A disposable fee payer deploys the ML-DSA account and deposits one test XLM. The local balance stays separate."
+        ? "After unlocking, choose Open Stellar testnet. Review the deposit and destination, then choose Create and fund. A disposable fee payer deploys the ML-DSA account. The local balance stays separate."
         : replay
           ? "Enrollment creates a local wallet with a simulated balance. The vault checks each payment with a return reading and verifies the signature on this device."
           : "The mock account lets you try a payment without calling Stellar. Run make demo to enroll with recorded EEG and create an account on Stellar testnet.",
@@ -46,10 +46,10 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
     ],
     [
       "Approve a payment with your mind",
-      muse
-        ? "Choose Sign a payment, review the amount and recipient, then approve with recording B. The engine signs this instruction with a separate set of EEG intervals."
-        : testnet
-          ? "Review the return of one test XLM to the fee payer. Choose a different reading and select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
+      testnet
+        ? "Review the recipient and amount. Check the separate payment reading, then select Approve with your mind. The account checks the signed heartbeat and payment. The tour submits nothing."
+        : muse && !testnet
+          ? "Choose Sign a payment, review the amount and recipient, then approve with recording B. The engine signs this instruction with a separate set of EEG intervals."
           : replay
             ? "Choose Sign a payment. Review the amount and recipient. A second reading signs that exact instruction with ML-DSA. The transfer stays local."
             : "Review the recipient and amount. The mock engine simulates a blink response before recording a local payment. The tour leaves the balance unchanged.",
@@ -58,15 +58,19 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
     [
       "Try to break it",
       muse
-        ? "Attack Lab shows archived experiments. For a new check against this vault, choose another participant in Return recording or Signing recording and review the result."
+        ? "Attack Lab runs fresh local checks and shows archived experiments. For a new check against this vault, choose another participant in Return recording or Signing recording and review the result."
         : replay
           ? "Compare the recorded replay check with the forged-signature receipt. The receipt links to a testnet transaction rejected by the account contract."
           : "Attack Lab runs ten local checks. Try a changed signature or a stale heartbeat. The quantum break of the fee-payer key is simulated.",
       "lab",
     ],
     [
-      muse ? "The local signing window" : replay ? "Two 90-second windows" : "Take the headset off",
-      muse
+      replay && !testnet
+        ? "The local signing window"
+        : replay
+          ? "Two 90-second windows"
+          : "Take the headset off",
+      replay && !testnet
         ? "A verified recording opens the vault for 90 seconds. The vault closes when time runs out or all available signing recordings have been used."
         : replay
           ? "A return reading unlocks the local vault for 90 seconds. On Stellar, the contract starts its own 90-second window when it accepts a signed heartbeat."
@@ -97,10 +101,25 @@ const guide = (replay: boolean, testnet: boolean, muse: boolean) =>
   ] as const;
 
 export function JudgeMode({ step, setStep }: { step: number; setStep: (value: number) => void }) {
-  const { account, request, mode, vault } = useApp();
+  const { account, request, mode, vault, go } = useApp();
   const replay = mode === "replay";
   const captions = guide(replay, replay && !!vault?.testnet, !!vault?.muse);
   const [title, text, target] = captions[step - 1];
+  const links: Record<number, [string, View]> = {
+    2: ["Open setup", "onboarding"],
+    3: ["Check signal", "console"],
+    4: account ? ["Review credential", "security"] : ["Start enrollment", "onboarding"],
+    5:
+      vault?.testnet && account ? ["Review testnet account", "testnet"] : ["Open wallet", "wallet"],
+    6: account
+      ? ["Review a payment", vault?.testnet ? "testnet" : "send"]
+      : ["Start enrollment", "onboarding"],
+    7: ["Open Attack Lab", "attacks"],
+    9: ["Open Security", "security"],
+    10: ["Review agent requests", "agents"],
+    11: ["Explore measurements", "transparency"],
+  };
+  const jump = links[step];
   const dialog = useRef<HTMLDialogElement>(null);
   const [box, spotlight] = useState<DOMRect>();
   const next = () => setStep(step === captions.length ? 0 : step + 1);
@@ -226,6 +245,16 @@ export function JudgeMode({ step, setStep }: { step: number; setStep: (value: nu
             <h3>What’s happening</h3>
             <p>{text}</p>
           </div>
+          {jump && (
+            <Button
+              onClick={() => {
+                setStep(0);
+                go(jump[1]);
+              }}
+            >
+              {jump[0]}
+            </Button>
+          )}
           <progress aria-label="Tour progress" value={step} max={captions.length} />
           <footer className="flex-line">
             <Button variant="ghost" onClick={() => setStep(0)}>
