@@ -1,0 +1,53 @@
+[
+  {
+    "cutoff": 0.86,
+    "counts": [
+      65,
+      0,
+      10,
+      13
+    ],
+    "genuine_attempts": 75,
+    "different_attempts": 1125,
+    "different_unusable": 14,
+    "genuine_unusable": 1,
+    "max_other_strength": 0.765334705702181,
+    "different_passing_cutoff": 0,
+    "different_rejected_by_radius_or_unusable": 1121,
+    "genuine_rejected_by_radius_or_unusable": 4
+  },
+  {
+    "cutoff": 0.86,
+    "counts": [
+      65,
+      0,
+      10,
+      13
+    ],
+    "genuine_attempts": 75,
+    "different_attempts": 1125,
+    "different_unusable": 14,
+    "genuine_unusable": 1,
+    "max_other_strength": 0.801519355157429,
+    "different_passing_cutoff": 0,
+    "different_rejected_by_radius_or_unusable": 1121,
+    "genuine_rejected_by_radius_or_unusable": 5
+  },
+  {
+    "cutoff": 0.86,
+    "counts": [
+      64,
+      0,
+      9,
+      12
+    ],
+    "genuine_attempts": 75,
+    "different_attempts": 1125,
+    "different_unusable": 14,
+    "genuine_unusable": 1,
+    "max_other_strength": 0.7954055092001291,
+    "different_passing_cutoff": 0,
+    "different_rejected_by_radius_or_unusable": 1123,
+    "genuine_rejected_by_radius_or_unusable": 6
+  }
+]

@@ -1,0 +1,113 @@
+{
+  "mode": "replay",
+  "scope": "Public EEG. Fresh random signing challenges, correct device even for other people. No ledger submissions.",
+  "dataset": "HEROIC 11493897",
+  "model": "MarginEncoder",
+  "cutoff": 1.35,
+  "evaluation_subjects": 12,
+  "enrollment": "Day 1 split into two whole-epoch halves",
+  "return_labels": {
+    "3": "Day 2",
+    "4": "Day 3",
+    "5": "Day 4"
+  },
+  "restore_before_label": 5,
+  "runs": [
+    {
+      "enrolled": 7,
+      "enrollment_failures": 5,
+      "by_minute": {
+        "3": {
+          "genuine_verified": 2,
+          "genuine_attempts": 7,
+          "genuine_unusable": 2,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 19
+        },
+        "4": {
+          "genuine_verified": 1,
+          "genuine_attempts": 7,
+          "genuine_unusable": 3,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 25
+        },
+        "5": {
+          "genuine_verified": 1,
+          "genuine_attempts": 7,
+          "genuine_unusable": 1,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 13
+        }
+      },
+      "verified_both_final_readings": 1,
+      "verified_every_reading": 0
+    },
+    {
+      "enrolled": 7,
+      "enrollment_failures": 5,
+      "by_minute": {
+        "3": {
+          "genuine_verified": 2,
+          "genuine_attempts": 7,
+          "genuine_unusable": 2,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 19
+        },
+        "4": {
+          "genuine_verified": 1,
+          "genuine_attempts": 7,
+          "genuine_unusable": 3,
+          "different_verified": 0,
+          "different_attempts": 77,
+          "different_unusable": 25
+        },
+        "5": {
+          "genuine_verified": 1,
+          "genuine_attempts": 7,
+          "genuine_unusable": 1,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 13
+        }
+      },
+      "verified_both_final_readings": 0,
+      "verified_every_reading": 0
+    },
+    {
+      "enrolled": 7,
+      "enrollment_failures": 5,
+      "by_minute": {
+        "3": {
+          "genuine_verified": 2,
+          "genuine_attempts": 7,
+          "genuine_unusable": 2,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 19
+        },
+        "4": {
+          "genuine_verified": 2,
+          "genuine_attempts": 7,
+          "genuine_unusable": 3,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 25
+        },
+        "5": {
+          "genuine_verified": 1,
+          "genuine_attempts": 7,
+          "genuine_unusable": 1,
+          "different_verified": 1,
+          "different_attempts": 77,
+          "different_unusable": 13
+        }
+      },
+      "verified_both_final_readings": 1,
+      "verified_every_reading": 0
+    }
+  ]
+}

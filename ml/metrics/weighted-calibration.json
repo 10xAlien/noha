@@ -1,0 +1,30 @@
+{
+  "participants": 12,
+  "enrolled": 11,
+  "return_minutes": [
+    1,
+    2
+  ],
+  "target": 0.01,
+  "draws": [
+    {
+      "scheduled": 242,
+      "usable": 231,
+      "allowed": 2,
+      "excluded_strength": 0.855257527254089
+    },
+    {
+      "scheduled": 242,
+      "usable": 231,
+      "allowed": 2,
+      "excluded_strength": 0.8475496766070292
+    },
+    {
+      "scheduled": 242,
+      "usable": 231,
+      "allowed": 2,
+      "excluded_strength": 0.8086673257773417
+    }
+  ],
+  "cutoff": 0.86
+}

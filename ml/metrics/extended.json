@@ -1,0 +1,168 @@
+{
+  "mode": "replay",
+  "scope": "Reused public recordings. Longer enrollment. Offline verification only.",
+  "model": "ExtendedEncoder",
+  "training_subjects": 32,
+  "calibration_subjects": 12,
+  "dataset": "OpenNeuro ds004148",
+  "evaluation_subjects": 16,
+  "conditions": [
+    "open",
+    "closed"
+  ],
+  "seconds_per_condition": 60,
+  "enrollment_seconds_per_condition_per_session": 120,
+  "enrollment_sessions": [
+    1,
+    2
+  ],
+  "return_session": 3,
+  "restore_before_minute": 5,
+  "cutoff": 0.92,
+  "runs": [
+    {
+      "enrolled": 15,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "1": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 14
+        },
+        "2": {
+          "genuine_verified": 12,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "3": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "4": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "5": {
+          "genuine_verified": 12,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 12,
+      "verified_every_reading": 10
+    },
+    {
+      "enrolled": 15,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "1": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 14
+        },
+        "2": {
+          "genuine_verified": 12,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "3": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "4": {
+          "genuine_verified": 14,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "5": {
+          "genuine_verified": 11,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 11,
+      "verified_every_reading": 9
+    },
+    {
+      "enrolled": 15,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "1": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 14
+        },
+        "2": {
+          "genuine_verified": 12,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "3": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "4": {
+          "genuine_verified": 13,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        },
+        "5": {
+          "genuine_verified": 11,
+          "genuine_attempts": 15,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 225,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 11,
+      "verified_every_reading": 9
+    }
+  ]
+}

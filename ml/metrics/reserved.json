@@ -1,0 +1,90 @@
+{
+  "mode": "replay",
+  "scope": "New cohort. Site cutoff and enrollment procedure fixed before signal access. Offline signatures only.",
+  "dataset": "OpenNeuro ds005385 v1.0.3",
+  "model": "ExtendedEncoder",
+  "cutoff": 1.35,
+  "evaluation_subjects": 24,
+  "enrollment_seconds_per_condition_per_session": 120,
+  "seconds_per_condition": 60,
+  "enrollment": "First visit, pre and post",
+  "return_labels": {
+    "4": "Second visit, pre",
+    "5": "Second visit, post"
+  },
+  "restore_before_label": 5,
+  "runs": [
+    {
+      "enrolled": 24,
+      "enrollment_failures": 0,
+      "by_minute": {
+        "4": {
+          "genuine_verified": 19,
+          "genuine_attempts": 24,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 552,
+          "different_unusable": 23
+        },
+        "5": {
+          "genuine_verified": 18,
+          "genuine_attempts": 24,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 552,
+          "different_unusable": 23
+        }
+      },
+      "verified_both_final_readings": 18,
+      "verified_every_reading": 18
+    },
+    {
+      "enrolled": 24,
+      "enrollment_failures": 0,
+      "by_minute": {
+        "4": {
+          "genuine_verified": 19,
+          "genuine_attempts": 24,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 552,
+          "different_unusable": 23
+        },
+        "5": {
+          "genuine_verified": 19,
+          "genuine_attempts": 24,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 552,
+          "different_unusable": 23
+        }
+      },
+      "verified_both_final_readings": 18,
+      "verified_every_reading": 18
+    },
+    {
+      "enrolled": 24,
+      "enrollment_failures": 0,
+      "by_minute": {
+        "4": {
+          "genuine_verified": 19,
+          "genuine_attempts": 24,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 552,
+          "different_unusable": 23
+        },
+        "5": {
+          "genuine_verified": 19,
+          "genuine_attempts": 24,
+          "genuine_unusable": 1,
+          "different_verified": 0,
+          "different_attempts": 552,
+          "different_unusable": 23
+        }
+      },
+      "verified_both_final_readings": 18,
+      "verified_every_reading": 18
+    }
+  ]
+}

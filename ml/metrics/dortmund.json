@@ -1,0 +1,88 @@
+{
+  "mode": "replay",
+  "scope": "Public EEG. Fresh random signing challenges, correct device even for other people. No ledger submissions.",
+  "dataset": "OpenNeuro ds005385 v1.0.3",
+  "model": "MarginEncoder",
+  "cutoff": 1.35,
+  "evaluation_subjects": 24,
+  "enrollment": "First visit, pre and post",
+  "return_labels": {
+    "4": "Second visit, pre",
+    "5": "Second visit, post"
+  },
+  "restore_before_label": 5,
+  "runs": [
+    {
+      "enrolled": 23,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "4": {
+          "genuine_verified": 21,
+          "genuine_attempts": 23,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 529,
+          "different_unusable": 0
+        },
+        "5": {
+          "genuine_verified": 16,
+          "genuine_attempts": 23,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 529,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 16,
+      "verified_every_reading": 16
+    },
+    {
+      "enrolled": 23,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "4": {
+          "genuine_verified": 17,
+          "genuine_attempts": 23,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 529,
+          "different_unusable": 0
+        },
+        "5": {
+          "genuine_verified": 16,
+          "genuine_attempts": 23,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 529,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 14,
+      "verified_every_reading": 14
+    },
+    {
+      "enrolled": 23,
+      "enrollment_failures": 1,
+      "by_minute": {
+        "4": {
+          "genuine_verified": 20,
+          "genuine_attempts": 23,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 529,
+          "different_unusable": 0
+        },
+        "5": {
+          "genuine_verified": 16,
+          "genuine_attempts": 23,
+          "genuine_unusable": 0,
+          "different_verified": 0,
+          "different_attempts": 529,
+          "different_unusable": 0
+        }
+      },
+      "verified_both_final_readings": 16,
+      "verified_every_reading": 16
+    }
+  ]
+}
