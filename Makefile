@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-control | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | contracts | deploy-testnet | smoke-testnet | transactions | verify-archive | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -99,9 +99,13 @@ deploy-testnet: contracts
 test-replay:
 	NOHA_E2E=replay $(PNPM) exec playwright test
 
-.PHONY: smoke-testnet verify-testnet
+.PHONY: smoke-testnet verify-testnet verify-archive
 smoke-testnet:
 	node packages/sdk/src/smoke.mts --expiry
+
+verify-archive:
+	node packages/sdk/src/verify.mts --offline
+	$(PY)/python scripts/transactions.py --check
 
 verify-testnet:
 	node packages/sdk/src/verify.mts
@@ -144,8 +148,8 @@ eval-crossday:
 controls: auth-data
 	$(PY)/python -m services.attacks
 
-eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-control: export OPENBLAS_NUM_THREADS := 1
-eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-control: export VECLIB_MAXIMUM_THREADS := 1
+eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export OPENBLAS_NUM_THREADS := 1
+eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export VECLIB_MAXIMUM_THREADS := 1
 eval-longterm:
 	$(PY)/python -m ml.eval.longterm
 
@@ -162,6 +166,14 @@ eval-phase:
 	$(PY)/python -m ml.eval.phase
 
 proof-tour: controls proof proof-agent proof-passkey
+
+.PHONY: proof-paced eval-paced
+eval-paced:
+	$(PY)/python -c 'from data.visits import prepare_return; prepare_return((1,2,3,4,5))'
+	$(PY)/python -m ml.eval.paced
+
+proof-paced: proof-build
+	$(PY)/python -m scripts.paced
 
 .PHONY: proof-build proof proof-control proof-agent proof-passkey proof-phase
 proof-build:
@@ -183,3 +195,4 @@ proof-phase: proof-build
 proof-control: proof-build
 	$(PY)/python -m scripts.boundary --synthetic
 	$(PY)/python -m scripts.boundary --synthetic --agent
+	$(PY)/python -m scripts.paced --synthetic

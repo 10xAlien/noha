@@ -26,7 +26,10 @@ markers = ["slow: requires local public recordings or longer runtimes"]
 [tool.pyright]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
-include = ["services/neuro/noha", "apps/mock"]
+include = [
+  "services/neuro/noha", "apps/mock", "scripts/boundary.py", "scripts/browser_proof.py",
+  "scripts/paced.py", "ml/train/phase.py", "ml/eval/phase.py", "ml/eval/paced.py",
+]
 extraPaths = ["services/neuro", "."]
 venvPath = "."
 venv = ".venv"

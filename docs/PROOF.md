@@ -32,9 +32,17 @@ Run `make proof-tour` for [offline controls](CONTROLS.md) and all three paths be
 
 All three scenarios enrolled 15 of 16 people in the recorded run. Case numbers enumerate complete pairs within a run. They cannot be used to correlate participants across runs. For quick checks with **synthetic vectors** only, use `make proof-control` for the time boundary and agent, then `PYTHONPATH=services/neuro:. NUMBA_NUM_THREADS=1 .venv/bin/python -m scripts.boundary --synthetic --passkey` for the virtual passkey.
 
+## A fresh reading inside the window
+
+Run `make proof-paced` to test ordering as well as authorization. The [driver](../scripts/paced.py) caches checksum-verified public files. It first sends only a commitment, public key and heartbeat signature. The [Wasm host](../contracts/noha-account/examples/boundary.rs) verifies the heartbeat and flushes a confirmation. Only then does the driver restore the credential, decode the next probe and attempt the payment signature.
+
+The second reading uses the first 20 seconds of each eye condition from minute 5, cropped before resampling. Its 40 seconds fit inside the 90-second allowance in the simulation. A local processing timeout reserves those 40 seconds. The host checks the **same authorization on three separate snapshots** at ages 40, 90 and 91. The first two must succeed and leave 490 units. The last must fail and leave 500. Each success is retried to verify nonce rejection. A denied reading closes the pipe without a payment and the host verifies that the balances never changed.
+
+In the [recorded sequential run](LOCAL_TRANSACTIONS.md#sequential-replay-and-regression-controls), 15 of 16 enrolled, 11 heartbeats verified and seven transfers completed. Four verified heartbeats received no payment. A [separate all-pairs evaluation](../ml/PACED.md) verified both steps for six owners, with one other-person signature on the short check and no other-person pair completing both steps. These are independent issuances with small samples. The recordings contain two separate eye-condition blocks. Switching conditions, acquisition duration and ledger time are simulated.
+
 ## Where the evidence ends
 
-- Signal collection and ledger execution use separate clocks. The replay driver prepares both proofs before running Wasm. A 120-second recording cannot be collected from scratch inside the 90-second presence window. This is an authorization experiment, with **no real-time cadence or liveness claim**.
+- Signal collection and ledger execution use separate clocks. The full-length experiments prepare both proofs before running Wasm. Only the sequential experiment gates the second reading on host confirmation. A 120-second recording cannot be collected from scratch inside the 90-second presence window. This is an authorization experiment, with **no real-time cadence or liveness claim**.
 - The host uses private network IDs and mocks issuer funding only. It checks actual balances, counters and valid authorizations. The [public testnet ledger](TRANSACTIONS.md) covers separate V1 experiments. Neither V2 nor the experimental cross-day profiles have been deployed.
 - [Each execution](../scripts/boundary.py) writes Markdown to `.cache/proof/` and records no keys, signatures or neural data. The [recorded local log](LOCAL_TRANSACTIONS.md) includes the initial runs and the stronger duplicate test. A failed host check aborts the command and marks the incomplete case unverified.
 - A protected [local vault experiment](LOCAL_VAULT.md) reopens encrypted files on separate recordings. Its memory device store, experimental Keychain adapter and research helper have no public signing interface.

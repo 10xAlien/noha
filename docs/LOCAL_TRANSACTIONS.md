@@ -1,8 +1,8 @@
 # Recorded local account calls
 
-These are local Wasm runs on simulated ledgers. The [testnet transaction ledger](TRANSACTIONS.md) lists public transactions separately. Calls below had no transaction hashes, fees or network effect. The branch label identifies the simulated ledger, authorization or role. Case numbers enumerate completed pairs without identifying anyone. Each run issued separate credentials. No signing materials, challenges or neural measurements are recorded.
+These are local Wasm runs on simulated ledgers. The [testnet transaction ledger](TRANSACTIONS.md) lists public transactions separately. Calls below had no transaction hashes, fees or network effect. The branch label identifies the simulated ledger, authorization or role. Case numbers enumerate local ledger cases within a run. Each run issued separate credentials. No signing materials, challenges or neural measurements are recorded.
 
-Every new invocation of `make proof`, `make proof-agent`, `make proof-passkey`, `make proof-phase` or `make proof-control` writes a separate Markdown file under the ignored `.cache/proof/` directory. Denials during EEG acquisition or signature recovery never reach the host. They stay in the enrollment and proof denominators.
+Every new invocation of `make proof`, `make proof-agent`, `make proof-passkey`, `make proof-phase`, `make proof-paced` or `make proof-control` writes a separate Markdown file under the ignored `.cache/proof/` directory. In the sequential experiment the host confirms a heartbeat before the driver attempts the payment. A local denial leaves that account unpaid. In the other experiments only complete pairs reach the host. All denials stay in the corresponding denominators.
 
 ## First local runs
 
@@ -637,3 +637,155 @@ Scheduled 16, enrolled 15, heartbeat signatures 12, restored signatures 12, comp
 | 11 | WebAuthn | Missing neural proof, 150 | Rejected | 500 | 0 |
 | 11 | Joint | Neural + virtual passkey, 150 | Accepted | 350 | 150 |
 | 11 | Joint | Duplicate transfer | Rejected | 350 | 150 |
+
+## Sequential replay and regression controls
+
+The [sequential driver](PROOF.md#a-fresh-reading-inside-the-window) received heartbeat confirmation before attempting a short unlock. The additional synthetic fixtures below check host behavior after this change.
+
+### Sequential replay · OpenNeuro ds004148 · spectral shape and phase
+
+Local Wasm host. The payment reading begins after the host confirms the heartbeat. Both capture duration and ledger timestamps are simulated. Each branch uses the same post-heartbeat state. Units are fixtures. No network transaction or fee.
+
+Scheduled 16, enrolled 15. Only successful heartbeat proofs enter the host. Case numbers are shuffled.
+
+| Case | Branch | Call | Result | Wallet | Recipient |
+| ---: | --- | --- | --- | ---: | ---: |
+| 1 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 1 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 1 | Local | No payment submitted | Denied | 500 | 0 |
+| 2 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 2 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 2 | Local | No payment submitted | Denied | 500 | 0 |
+| 3 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 3 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 3 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 3 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 3 | 40 s | Report expiry | False | 490 | 10 |
+| 3 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 3 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 3 | 90 s | Report expiry | False | 490 | 10 |
+| 3 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 3 | 91 s | Report expiry | True | 500 | 0 |
+| 4 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 4 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 4 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 4 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 4 | 40 s | Report expiry | False | 490 | 10 |
+| 4 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 4 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 4 | 90 s | Report expiry | False | 490 | 10 |
+| 4 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 4 | 91 s | Report expiry | True | 500 | 0 |
+| 5 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 5 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 5 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 5 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 5 | 40 s | Report expiry | False | 490 | 10 |
+| 5 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 5 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 5 | 90 s | Report expiry | False | 490 | 10 |
+| 5 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 5 | 91 s | Report expiry | True | 500 | 0 |
+| 6 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 6 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 6 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 6 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 6 | 40 s | Report expiry | False | 490 | 10 |
+| 6 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 6 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 6 | 90 s | Report expiry | False | 490 | 10 |
+| 6 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 6 | 91 s | Report expiry | True | 500 | 0 |
+| 7 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 7 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 7 | Local | No payment submitted | Denied | 500 | 0 |
+| 8 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 8 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 8 | Local | No payment submitted | Denied | 500 | 0 |
+| 9 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 9 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 9 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 9 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 9 | 40 s | Report expiry | False | 490 | 10 |
+| 9 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 9 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 9 | 90 s | Report expiry | False | 490 | 10 |
+| 9 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 9 | 91 s | Report expiry | True | 500 | 0 |
+| 10 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 10 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 10 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 10 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 10 | 40 s | Report expiry | False | 490 | 10 |
+| 10 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 10 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 10 | 90 s | Report expiry | False | 490 | 10 |
+| 10 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 10 | 91 s | Report expiry | True | 500 | 0 |
+| 11 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 11 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 11 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 11 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 11 | 40 s | Report expiry | False | 490 | 10 |
+| 11 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 11 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 11 | 90 s | Report expiry | False | 490 | 10 |
+| 11 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 11 | 91 s | Report expiry | True | 500 | 0 |
+
+Enrolled 15/16. Heartbeats 11. Restored transfers 7. No transfer after 4 confirmed heartbeats.
+
+### Local presence boundary · Synthetic control
+
+Local Soroban Wasm host, private network ID, simulated clock and issuer. Each case forks one post-heartbeat ledger. Only the timestamp changes. Units are local fixtures. No Stellar ledger submissions or fees.
+
+Scheduled 1, enrolled 1, heartbeat signatures 1, restored signatures 1, complete pairs 1. Only complete pairs enter the host. Each case uses a fresh ledger.
+
+| Case | Branch | Call | Result | Wallet | Recipient |
+| ---: | --- | --- | --- | ---: | ---: |
+| 1 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 1 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 1 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 1 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 1 | 90 s | Report expiry | False | 490 | 10 |
+| 1 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 1 | 91 s | Report expiry | True | 500 | 0 |
+
+### Agent escalation · Synthetic control
+
+Local Soroban Wasm host, private network ID, simulated clock and issuer. An agent spends under a merchant budget and requests escalation. Units are local fixtures. No Stellar ledger submissions or fees.
+
+Scheduled 1, enrolled 1, heartbeat signatures 1, restored signatures 1, complete pairs 1. Only complete pairs enter the host. Each case uses a fresh ledger.
+
+| Case | Branch | Call | Result | Wallet | Recipient |
+| ---: | --- | --- | --- | ---: | ---: |
+| 1 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 1 | Agent | Approved merchant, 5 | Accepted | 495 | 5 |
+| 1 | Agent | Unlisted merchant, 1 | Rejected | 495 | 5 |
+| 1 | Agent | Over budget, 15 | Rejected | 495 | 5 |
+| 1 | Joint | Missing heartbeat, 15 | Rejected | 495 | 5 |
+| 1 | Neural | Heartbeat | Accepted | 495 | 5 |
+| 1 | Agent | Missing neural proof, 15 | Rejected | 495 | 5 |
+| 1 | Joint | Escalation, 15 | Accepted | 480 | 20 |
+| 1 | Joint | Repeat transfer nonce | Rejected | 480 | 20 |
+
+### Sequential replay · Synthetic control
+
+Local Wasm host. The payment reading begins after the host confirms the heartbeat. Both capture duration and ledger timestamps are simulated. Each branch uses the same post-heartbeat state. Units are fixtures. No network transaction or fee.
+
+Scheduled 1, enrolled 1. Only successful heartbeat proofs enter the host. Case numbers are shuffled.
+
+| Case | Branch | Call | Result | Wallet | Recipient |
+| ---: | --- | --- | --- | ---: | ---: |
+| 1 | Setup | Mock issuer funds 500 | Funded | 500 | 0 |
+| 1 | Shared | Authorized heartbeat | Accepted | 500 | 0 |
+| 1 | 40 s | Transfer 10 | Accepted | 490 | 10 |
+| 1 | 40 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 1 | 40 s | Report expiry | False | 490 | 10 |
+| 1 | 90 s | Transfer 10 | Accepted | 490 | 10 |
+| 1 | 90 s | Repeat transfer nonce | Rejected | 490 | 10 |
+| 1 | 90 s | Report expiry | False | 490 | 10 |
+| 1 | 91 s | Identical transfer 10 | Rejected | 500 | 0 |
+| 1 | 91 s | Report expiry | True | 500 | 0 |
+
+Enrolled 1/1. Heartbeats 1. Restored transfers 1. No transfer after 0 confirmed heartbeats.

@@ -2,6 +2,7 @@
 
 import argparse
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from secrets import randbelow, token_bytes
@@ -48,7 +49,7 @@ PASSKEY = [
 ]
 
 
-def _sign(
+def sign_probe(
     local: sealed.Local,
     probe: Matrix | None,
     rule: int,
@@ -74,7 +75,7 @@ class Results:
     completed: int
 
 
-def _control() -> tuple[list[sealed.Local | None], list[tuple[Matrix, Matrix]]]:
+def synthetic_control() -> tuple[list[sealed.Local | None], list[tuple[Matrix, Matrix]]]:
     """Exercise the same vault, restore and XDR path in CI without participant data."""
     rng = np.random.default_rng(630)
     sessions = normalize(rng.normal(size=291) + rng.normal(scale=0.02, size=(4, 291)))
@@ -88,11 +89,11 @@ def frames(
     *, synthetic: bool, guarded: bool, passkey: bool = False, use_phase: bool = False
 ) -> tuple[Results, list[bytes]]:
     roster: list[sealed.Local | None]
-    probes: list[tuple[Matrix | None, Matrix | None]]
+    probes: Sequence[tuple[Matrix | None, Matrix | None]]
     if synthetic:
         if use_phase:
             raise ValueError("The phase encoder requires public recordings")
-        roster, probes = _control()
+        roster, probes = synthetic_control()
     else:
         model = spectral.train() if use_phase else joint.train()
         (roster,) = sealed.issue(model, phase.CUTOFF if use_phase else sealed.DEMO_CUTOFF, 1)
@@ -100,16 +101,16 @@ def frames(
             (crossday.capture(model, i, 3, 4), crossday.capture(model, i, 3, 5))
             for i in HELD_OUT
         ]
-    ready = []
+    ready: list[bytes] = []
     enrolled = beats = restored = 0
     for local, (first, second) in zip(roster, probes, strict=True):
         if local is None:
             continue
         enrolled += 1
-        pulse = _sign(local, first, 0, guarded)
+        pulse = sign_probe(local, first, 0, guarded)
         nonce = randbelow(2**63 - 103) + 103 if passkey else None
         rule = 2 if passkey else (4 if guarded else 1)
-        payment = _sign(local.restore(), second, rule, guarded, nonce)
+        payment = sign_probe(local.restore(), second, rule, guarded, nonce)
         beats += int(pulse is not None)
         restored += int(payment is not None)
         if pulse is not None and payment is not None:
