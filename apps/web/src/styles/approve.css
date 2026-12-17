@@ -1,0 +1,377 @@
+.approval {
+  --dialog-width: 968px;
+  color: var(--color-text-primary);
+}
+.approval::backdrop {
+  background: var(--color-bg-canvas);
+}
+.approval > .glass-panel,
+.tour-approval {
+  padding: var(--space-2);
+  background: var(--gradient-panel-sheen), var(--color-bg-canvas);
+}
+.approval-layout {
+  display: grid;
+  grid-template-columns: 384px minmax(0, 1fr);
+  min-height: 624px;
+  font: var(--text-body-s);
+}
+.approval-stage {
+  border-radius: var(--space-5);
+  background: var(--color-bg-canvas);
+  border: var(--glass-line);
+  padding: var(--space-6);
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-6);
+}
+.approval-stage .spread {
+  color: var(--color-text-tertiary);
+  font: var(--text-label-s);
+}
+.approval-stage .print-wrap {
+  width: 90%;
+  margin: auto;
+  border: var(--stroke-hairline) dashed var(--color-glass-border-strong);
+  border-radius: var(--radius-full);
+}
+.approval-stage .print-wrap strong {
+  font: var(--text-number-xl);
+}
+.approval-stage .print-wrap small {
+  font: var(--text-mono-s);
+}
+.approval-stage .mono-note {
+  margin-top: var(--space-1);
+}
+.approval-body {
+  padding: calc(var(--space-8) - var(--space-1)) var(--space-5)
+    calc(var(--space-8) - var(--space-1)) calc(var(--space-8) - var(--space-1));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.approve-steps {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  font: var(--text-label-s);
+  color: var(--color-text-tertiary);
+  margin: var(--space-3) 0;
+}
+.approve-steps > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  min-width: 44px;
+  position: relative;
+  padding-top: var(--space-1);
+}
+.approve-steps > div:not(:nth-child(5)):after {
+  content: "";
+  width: 62px;
+  border-top: 1px dashed var(--color-glass-border-strong);
+  position: absolute;
+  left: calc(50% + var(--space-5));
+  top: var(--space-2);
+}
+.approve-steps > div.complete:after {
+  border-color: currentColor;
+  border-top-style: solid;
+  clip-path: polygon(
+    0 45%,
+    22% 45%,
+    30% 10%,
+    48% 80%,
+    65% 45%,
+    100% 45%,
+    100% 65%,
+    65% 65%,
+    48% 100%,
+    30% 30%,
+    22% 65%,
+    0 65%
+  );
+  height: var(--space-2);
+  top: var(--space-1);
+  background: currentColor;
+  animation: link-in var(--duration-slow) var(--ease-out-soft);
+}
+@keyframes link-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.approve-steps i {
+  border-radius: var(--radius-full);
+  width: var(--space-2);
+  height: var(--space-2);
+  border: var(--stroke-trace) solid currentColor;
+}
+.approve-steps [aria-current],
+.approve-steps .complete {
+  color: var(--color-text-primary);
+}
+.approve-steps [aria-current] i {
+  outline: var(--stroke-trace) solid currentColor;
+  outline-offset: var(--space-1);
+  background: currentColor;
+}
+.approve-steps button {
+  padding-inline: var(--space-3);
+}
+.approval-body header p {
+  font: var(--text-body-m);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-2);
+}
+.approval-body header {
+  margin-bottom: var(--space-3);
+}
+.ticket,
+.factor,
+.decision-details,
+.trace-box {
+  padding: var(--space-6);
+  border-radius: var(--space-5);
+  background: var(--gradient-panel-sheen), var(--color-glass-sheen);
+  border: var(--glass-line);
+}
+.ticket {
+  mask:
+    radial-gradient(circle at left 58%, transparent 10px, currentColor 11px) left / 51% 100%
+    no-repeat,
+    radial-gradient(circle at right 58%, transparent 10px, currentColor 11px) right / 51% 100%
+    no-repeat;
+  min-height: 252px;
+}
+.ticket-amount {
+  font: var(--text-number-xl);
+  letter-spacing: var(--text-number-xl-tracking);
+}
+.ticket-amount span {
+  font: var(--text-heading-h3);
+  color: var(--color-text-secondary);
+}
+.ticket-route {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-5) 0;
+  margin-bottom: var(--space-3);
+  border-bottom: 1px dashed var(--color-glass-border-strong);
+}
+.ticket-route small {
+  display: block;
+  font: var(--text-mono-s);
+  color: var(--color-text-tertiary);
+}
+.ticket-route > div {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.ticket-route > div:after,
+.ticket-route > div:before {
+  content: "";
+  flex: 1;
+  border-bottom: 1px dashed var(--color-glass-border-strong);
+}
+.ticket-route > span:nth-last-of-type(2) {
+  text-align: right;
+}
+.ticket .row-detail {
+  padding: 6px 0;
+  border: none;
+}
+.ticket .meter {
+  margin-bottom: 0;
+}
+.approval-body .orb {
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+}
+.factor {
+  min-height: var(--space-16);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+.factor > span:last-child {
+  margin-left: auto;
+  font: var(--text-label-s);
+}
+.trace-box {
+  display: grid;
+  gap: var(--space-6);
+}
+.trace-box svg {
+  width: 100%;
+}
+.approval-body footer {
+  margin-top: auto;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: end;
+}
+.approval-body footer .tag {
+  margin-right: auto;
+}
+@media (max-width: 999px) {
+  .approval::backdrop {
+    background: var(--atmosphere-neutral);
+  }
+  .approval {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0 auto;
+    max-height: 96dvh;
+    width: min(100%, 560px);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  .approval > .glass-panel {
+    padding: 10px var(--space-4) var(--space-6);
+    min-height: min(704px, 96dvh);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background-color: var(--color-bg-raised);
+  }
+  .approval > .glass-panel:after {
+    content: "";
+    position: absolute;
+    width: 36px;
+    height: var(--space-1);
+    top: 10px;
+    left: calc(50% - 18px);
+    border-radius: var(--radius-full);
+    background: var(--color-glass-highlight);
+  }
+  .approval-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+  }
+  .approval-body {
+    padding: 0;
+    display: contents;
+  }
+  .approval-stage {
+    display: none;
+  }
+  :is(.step-Presence, .step-Blink, .step-Sign, .step-Submit, .step-Sent) .approval-stage {
+    display: flex;
+    order: -1;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  .approval-stage .spread,
+  .approval-stage > div:last-child {
+    display: none;
+  }
+  .approval-stage .print-wrap {
+    width: min(220px, 25vh);
+  }
+  .step-Sent .approval-stage .print-wrap {
+    width: 128px;
+  }
+  .approve-steps {
+    order: -2;
+    margin: var(--space-5) 0 var(--space-2);
+  }
+  .approve-steps > div:not(:nth-child(5)):after {
+    width: clamp(var(--space-3), 7vw, var(--space-8));
+    left: calc(50% + var(--space-4));
+  }
+  .approve-steps button {
+    padding-inline: var(--space-1);
+  }
+  .approval-body header h1 {
+    font: var(--text-heading-h2);
+    letter-spacing: var(--text-heading-h2-tracking);
+  }
+  .approval-body header {
+    margin-bottom: var(--space-1);
+  }
+  .ticket {
+    padding: var(--space-5) var(--space-4);
+  }
+  .ticket-route {
+    gap: var(--space-1);
+  }
+  .ticket-route small {
+    font: var(--text-mono-s);
+  }
+  .approval-body footer {
+    padding-top: var(--space-1);
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .approval-body footer .ui-button {
+    width: 100%;
+  }
+  .approval-body footer .primary {
+    order: -1;
+  }
+  .approval-body footer .tag {
+    margin: auto;
+  }
+  .trace-box,
+  .decision-details {
+    padding: var(--space-4);
+    gap: var(--space-2);
+  }
+  .decision-details .row-detail {
+    padding: var(--space-2) 0;
+  }
+  .step-Blink .trace-box .trace {
+    height: var(--space-6);
+  }
+}
+
+.sign-figure {
+  width: min(320px, 100%);
+  aspect-ratio: 1;
+  background: url(/ui/signing.svg) center / contain no-repeat;
+  align-self: center;
+  margin: auto;
+}
+.submit-strip {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: space-between;
+}
+.submit-strip span {
+  border-radius: var(--radius-sm);
+  background: var(--color-glass-sheen);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 20%;
+  padding: var(--space-3) 0;
+  font: var(--text-mono-s);
+}
+.submit-strip span:last-child {
+  outline: var(--stroke-hairline) solid var(--color-glass-highlight);
+}
+@media (max-width: 999px) {
+  .sign-figure {
+    width: min(200px, 22vh);
+  }
+  .step-Submit .approval-stage {
+    display: none;
+  }
+  .step-Blink.approval-layout {
+    gap: var(--space-2);
+  }
+  .approval:has(.step-Blink)::backdrop {
+    background: var(--atmosphere-challenge);
+  }
+}
