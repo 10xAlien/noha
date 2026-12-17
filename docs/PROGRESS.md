@@ -4,6 +4,8 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 
 ## Wearable and wallet integration
 
+- [x] [Muse v4.2](../ml/MUSE_V4_2.md) enrolled all twelve HEROIC wearers with Visit 2. Eight passed a later date, four passed every available date. [UNIVERSE](../ml/WEARABLE_DATES.md) supplies 22 additional Muse S wearers across dates. Local Authentication and Transparency select the profile saved in each credential. [Browser receipts](MUSE_V4_2_TRANSACTIONS.md) cover local authorization.
+
 - [x] [Muse v4.1](../ml/MUSE_V4_1.md) improved from two to four of 12 wearers completing every available return. Three of eight completed both dates. [Independent tests](../ml/MUSE_INDEPENDENT.md) cover two cross-day cap cohorts and one same-day headband cohort.
 - [x] [Authentication](MUSE_V4_1_TRANSACTIONS.md) is available on the landing page, in the console and on mobile. Local Chrome runs include an incorrect wearer, two dates, distinct signing readings, receipt verification and backup recovery.
 

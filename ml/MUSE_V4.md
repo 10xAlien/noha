@@ -4,7 +4,7 @@ The [v4 evaluator](eval/muse_v4.py) tests whether a Muse 2 credential can use **
 
 ## Run
 
-The original v4 study is archived. New single-date credentials use [v4.1](MUSE_V4_1.md) through `make muse-local`.
+The original v4 study is archived. New single-date credentials use [v4.2](MUSE_V4_2.md) through `make muse-local`.
 
 ```sh
 make eval-muse-v4

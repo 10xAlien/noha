@@ -15,7 +15,7 @@ The [original v4](metrics/muse-v4-independent.json) and [v4.1](metrics/muse-v4.1
 
 With v4.1, **195** other-person attempts reached key recovery in the month-apart cohort, **552** in Dortmund and **104** in Ahn. None signed. These are observed results on a limited group of participants.
 
-Each Ahn reading contains at most 28 epochs and can fall below the 24 clean epochs needed for a challenge. One person could not enroll. No wearer completed both steps with v4.1 in all five credential sets. To establish independent cross-day Muse recognition, a second wearable cohort needs recordings collected on different dates.
+Each Ahn reading contains at most 28 epochs and can fall below the 24 clean epochs needed for a challenge. One person could not enroll. No wearer completed both steps with v4.1 in all five credential sets. The [UNIVERSE comparison](MUSE_V4_2.md#independent-recordings) uses Muse S headbands across calendar dates.
 
 ## Study design
 

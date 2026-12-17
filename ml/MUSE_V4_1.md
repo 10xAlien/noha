@@ -2,7 +2,9 @@
 
 All 12 HEROIC wearers enrolled on Visit 2. **Four of 12 passed both checks on every available return date**, up from two with [v4](MUSE_V4.md). Eight people had two return dates. **Three of those eight** passed all four readings. One other wearer passed on their only return date. The same people passed in all five credential sets.
 
-## Try it locally
+## Archived browser flow
+
+New credentials use [v4.2](MUSE_V4_2.md). Restore an existing v4.1 backup to use its original profile. The steps below describe the original trial.
 
 With the [HEROIC archive](../data/HEROIC.md) cached and dependencies installed, run `make muse-local`. This opens [Authentication](http://localhost:3000/?view=authentication) with Stellar disabled. On another instance, add its number to port 3000.
 
@@ -56,7 +58,7 @@ The highest other-person cosine on the return dates was 0.721345 in the omitted-
 
 We compared candidates on familiar recordings. The joint margin followed high other-person similarities in an earlier development candidate. We changed the acquisition retry rule after reviewing short returns. These choices make HEROIC a development result. Zero observed false acceptances does not establish a zero population error rate.
 
-In [independent cohorts](MUSE_INDEPENDENT.md) the same method, refit once on each site's enrollment data, verified both readings for 3 of 16 on month-apart cap recordings, 10 of 24 on long-term cap recordings and 0 of 15 on same-day Ahn Muse 2 recordings. No other person signed in 1,976 attempts per run. Only HEROIC supplies multi-day headband recordings here. Generalization to other headband users across dates remains unverified.
+In [independent cohorts](MUSE_INDEPENDENT.md) the same method, refit once on each site's enrollment data, verified both readings for 3 of 16 on month-apart cap recordings, 10 of 24 on long-term cap recordings and 0 of 15 on same-day Ahn Muse 2 recordings. No other person signed in 1,976 attempts per run. A [later comparison](MUSE_V4_2.md#independent-recordings) evaluated v4.1 and v4.2 on the same multi-day UNIVERSE Muse S recordings.
 
 ## Reproduce from cached recordings
 
@@ -68,7 +70,6 @@ make eval-muse-independent
 export PYTHONPATH=services/neuro:. OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 .venv/bin/python -m ml.eval.muse_v4_stress development --verify
 .venv/bin/python -m ml.eval.muse_v4_stress confirmation --verify
-NOHA_MUSE_V4=1 NOHA_TEST_WEARER=2 make test-muse
 ```
 
-Any wrong-person signature fails the corresponding evaluator. The first two commands write aggregate reports in `ml/metrics/*.local.json`. The audit prints JSON. The browser uses an empty disposable vault and records local activity in `.cache/replay-transactions/`.
+Any wrong-person signature fails the corresponding evaluator. The first two commands write aggregate reports in `ml/metrics/*.local.json`. The audit prints JSON. The archived [v4.1 browser receipts](../docs/MUSE_V4_1_TRANSACTIONS.md) record its local authorizations.

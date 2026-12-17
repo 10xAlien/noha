@@ -122,3 +122,9 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Use [v4.1](../ml/MUSE_V4_1.md) for new single-date Muse credentials. The authenticated cutoff selects the original acquisition and model for existing vaults. Prepare public Visit 2 calibration in memory during setup without issuing a credential. Keep paired v3.1 and historical v4 benchmarks separate. Include short readings in the denominator and fail the evaluation on a verified other-person signature.
 - Report same-day Muse tests separately from cross-day cap studies. A different cohort has its own first-day calibration. The [independent evaluation](../ml/MUSE_INDEPENDENT.md) keeps the decision rule fixed across sites.
 - Render all four Mindprint contours independently. Their idle motion is decorative. Only an engine result can change the approval state. Pause rendering offscreen, in hidden tabs and when the user requests reduced motion.
+
+## 2026-12-17 · Single-date Muse v4.2
+
+- Use [v4.2](../ml/MUSE_V4_2.md) for new one-date Muse credentials. The signed profile selects the original encoder on restore. Keep the 24-epoch minimum, two disjoint readings, device binding and verified ML-DSA challenges.
+- Measure at least one successful return, every available return and two distinct successful return dates separately. Treat HEROIC as development data. Count every wearer on [UNIVERSE](../ml/WEARABLE_DATES.md), including first-day signal failures. Keep chronological and alternating readings separate.
+- Fetch only checksum-pinned public recording ranges on explicit request. Keep raw captures, fits and personal vaults outside the repository. The local browser flow runs on loopback with testnet disabled.
