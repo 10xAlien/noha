@@ -104,6 +104,13 @@ class Credential:
         except (InvalidTag, ValueError):
             raise UnlockError from None
 
+    def day_profile(self, device_key: bytes) -> drift.DayProfile:
+        """Read the authenticated enrollment profile without reconstructing a signer."""
+        try:
+            return drift.day_profile(self._record(device_key)[:-_WRAPPED])
+        except ValueError:
+            raise UnlockError from None
+
     @contextmanager
     def _unlock(
         self, sample: ArrayLike, device_key: bytes

@@ -20,11 +20,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from data import visits
 from ml.eval.sealed import DEMO_CUTOFF
 from ml.eval.visits import HELD_OUT
+from ml.train.phase import PhaseEncoder
 
 from .crossday import reading
 from .encoder import SAMPLE_RATE, WINDOW, Matrix
 from .joint import JointEncoder, View
 from .longitudinal import DIMENSIONS, SPATIAL, Projection
+from .mixed import CUTOFF as MIXED_CUTOFF
+from .mixed import MixedEncoder
 from .vault.drift import DayProfile
 from .vault.gate import Credential, UnlockError
 from .vault.signing import CONTEXT, Signature
@@ -35,6 +38,8 @@ if TYPE_CHECKING:
 
 MODEL = Path(__file__).resolve().parents[3] / "ml" / "models" / "joint-v1.json"
 MODEL_HASH = "3c1f76177d658b8486d60daf29281bd0d84230f08d23588ff60b8d8395b67325"
+MIXED_MODEL = MODEL.with_name("mixed-v1.json")
+MIXED_HASH = "53dbd1b89a81c665ea310f3d8e52e9c4ce1253ee6dd0398b49867f1c01b72ec3"
 _DAY_SHAPE = (2, 2, 4, 60 * SAMPLE_RATE)
 _DAY_BYTES = 2 * 2 * 4 * 60 * SAMPLE_RATE * 4
 
@@ -43,41 +48,72 @@ class RecordingsError(Exception):
     """Safe guidance for the console. Never expose a path, sample or match statistic."""
 
 
-@cache
-def load_joint(path: Path = MODEL) -> JointEncoder:
-    """Cache only the shared linear projections fitted to the development group."""
+def _weights(path: Path, expected: str) -> dict[str, object]:
     try:
         data = path.read_bytes()
-        if sha256(data).hexdigest() != MODEL_HASH:
+        if sha256(data).hexdigest() != expected:
             raise ValueError
-        values = json.loads(data)["coefficients"]
-
-        def branch(name: str, width: int) -> Projection:
-            def coefficient(field: str, shape: tuple[int, ...]) -> Matrix:
-                value = np.asarray(values[f"{name}.{field}"], dtype=np.float64)
-                if value.shape != shape or not np.isfinite(value).all():
-                    raise ValueError
-                value.setflags(write=False)
-                return value
-
-            return Projection(
-                coefficient("median", (width,)),
-                coefficient("scale", (width,)),
-                coefficient("center", (width,)),
-                coefficient("whitening", (width, width)),
-            )
-
-        def view(name: str) -> View:
-            return View(
-                branch(name + ".spatial", SPATIAL),
-                branch(name + ".temporal", DIMENSIONS - SPATIAL),
-            )
-
-        return JointEncoder(view("paired"), view("opened"), view("closed"))
+        return json.loads(data)["coefficients"]
     except (OSError, ValueError, KeyError, TypeError):
-        raise RecordingsError(
-            "Restore the pinned joint model and restart the engine."
-        ) from None
+        raise RecordingsError("Restore the pinned EEG models and restart the engine.") from None
+
+
+def _branch(values: dict[str, object], name: str, width: int) -> Projection:
+    def coefficient(field: str, shape: tuple[int, ...]) -> Matrix:
+        value = np.asarray(values[f"{name}.{field}"], dtype=np.float64)
+        if value.shape != shape or not np.isfinite(value).all():
+            raise RecordingsError("Invalid EEG model coefficients.")
+        value.setflags(write=False)
+        return value
+
+    return Projection(
+        coefficient("median", (width,)),
+        coefficient("scale", (width,)),
+        coefficient("center", (width,)),
+        coefficient("whitening", (width, width)),
+    )
+
+
+@cache
+def load_joint(path: Path = MODEL) -> JointEncoder:
+    """Cache only shared projections fitted on development recordings."""
+    values = _weights(path, MODEL_HASH)
+
+    def view(name: str) -> View:
+        return View(
+            _branch(values, name + ".spatial", SPATIAL),
+            _branch(values, name + ".temporal", DIMENSIONS - SPATIAL),
+        )
+
+    return JointEncoder(view("paired"), view("opened"), view("closed"))
+
+
+@cache
+def load_mixed(path: Path = MIXED_MODEL) -> MixedEncoder:
+    weights = _weights(path, MIXED_HASH)
+
+    def pair(name: str, first: str, width: int) -> tuple[Projection, Projection]:
+        return (
+            _branch(weights, f"{name}.{first}", width),
+            _branch(weights, f"{name}.closed", width),
+        )
+
+    return MixedEncoder(
+        PhaseEncoder(load_joint(), pair("shape", "open", 240), pair("phase", "open", 144)),
+        pair("coherence", "paired", 72),
+        pair("lag", "paired", 72),
+    )
+
+
+def _model(credential: Credential, device: bytes) -> JointEncoder | MixedEncoder:
+    # Day records authenticate their exact binary64 cutoff under the device seal.
+    # Resolve one encoder before signing. A mismatch never triggers another attempt.
+    cutoff = credential.day_profile(device).cutoff
+    if cutoff == MIXED_CUTOFF:
+        return load_mixed()
+    if cutoff == DEMO_CUTOFF:
+        return load_joint()
+    raise UnlockError
 
 
 class _Visit(BaseModel):
@@ -181,9 +217,9 @@ def _public(person: int, sessions: tuple[int, ...], minute: int) -> Matrix:
         ) from None
 
 
-def _encode(pair: Matrix) -> Matrix:
+def _encode(model: JointEncoder | MixedEncoder, pair: Matrix) -> Matrix:
     try:
-        return reading(load_joint(), pair)
+        return reading(model, pair)
     except (ValueError, np.linalg.LinAlgError):
         raise RecordingsError(
             "Too little usable signal. Choose a different recording or reading."
@@ -262,9 +298,9 @@ class Recordings:
     def enroll(self, person: int, device: bytes) -> Credential:
         self.summaries = []
         pairs = self._first(person)
-        sessions = np.stack([_encode(pair) for pair in pairs])
+        sessions = np.stack([_encode(load_mixed(), pair) for pair in pairs])
         try:
-            credential = Credential.enroll(sessions, device, profile=DayProfile(DEMO_CUTOFF))
+            credential = Credential.enroll(sessions, device, profile=DayProfile(MIXED_CUTOFF))
         except ValueError:
             raise RecordingsError(
                 "The two enrollment readings did not yield enough stable features."
@@ -278,7 +314,8 @@ class Recordings:
         """The caller owns intent construction. The probe always comes from the return visit."""
         self.summaries = []
         pair = self._later(person, minute)
-        signed = credential.sign(_encode(pair), device, digest)
+        model = _model(credential, device)
+        signed = credential.sign(_encode(model, pair), device, digest)
         if signed.commitment != credential.commitment:
             raise UnlockError
         try:
@@ -295,9 +332,10 @@ class Recordings:
     ) -> Credential:
         self.summaries = []
         probe = self._later(person, minute)
-        sessions = np.stack([_encode(pair) for pair in self._first(person)])
+        model = _model(credential, device)
+        sessions = np.stack([_encode(model, pair) for pair in self._first(person)])
         try:
-            updated = credential.reissue(_encode(probe), device, sessions, new_device)
+            updated = credential.reissue(_encode(model, probe), device, sessions, new_device)
         except ValueError:
             raise RecordingsError("Could not reissue the gate with these readings.") from None
         if updated.commitment != credential.commitment:

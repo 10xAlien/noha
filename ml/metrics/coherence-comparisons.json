@@ -1,0 +1,469 @@
+{
+  "joint-strict": {
+    "calibration": {
+      "cutoff": 1.1462798818342792,
+      "draws": 5,
+      "return_minutes": [
+        1,
+        2
+      ],
+      "target": 0.005,
+      "comparisons": 1265,
+      "accepted": 6
+    },
+    "runs": [
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 8,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 1,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 10,
+        "verified_every_reading": 6
+      },
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 1,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 9,
+        "verified_every_reading": 6
+      },
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 9,
+        "verified_every_reading": 6
+      }
+    ]
+  },
+  "coherence-standard": {
+    "calibration": {
+      "cutoff": 1.0153436388335664,
+      "draws": 5,
+      "comparisons": 660,
+      "accepted": 6
+    },
+    "runs": [
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 8,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 9,
+        "verified_every_reading": 6
+      },
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 9,
+        "verified_every_reading": 7
+      },
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 9,
+        "verified_every_reading": 7
+      }
+    ]
+  },
+  "fusion": {
+    "calibration": {
+      "cutoff": 0.937168425567266,
+      "draws": 5,
+      "comparisons": 660,
+      "accepted": 6
+    },
+    "runs": [
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 9,
+        "verified_every_reading": 7
+      },
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 8,
+        "verified_every_reading": 6
+      },
+      {
+        "enrolled": 15,
+        "enrollment_failures": 1,
+        "by_minute": {
+          "1": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 1,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 14
+          },
+          "2": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "3": {
+            "genuine_verified": 11,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "4": {
+            "genuine_verified": 10,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          },
+          "5": {
+            "genuine_verified": 9,
+            "genuine_attempts": 15,
+            "genuine_unusable": 0,
+            "different_verified": 0,
+            "different_attempts": 225,
+            "different_unusable": 0
+          }
+        },
+        "verified_both_final_readings": 9,
+        "verified_every_reading": 7
+      }
+    ]
+  }
+}
