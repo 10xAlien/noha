@@ -98,3 +98,9 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Fit the shared [headband encoder](../ml/MUSE.md) on visits 2 and 3. Issue the helper from visit 2 alone. Keep the two-day enrollment comparison in the evaluation tools. Both profiles recognized six people at least once.
 - Use participant 5 as a reproducible example of a fourth visit, backup restore and fifth visit. All 12 remain selectable. The encoder receives native voltages. The selector supplies no identity to the signing gate.
 - Require the spectral support checks for every headband probe. The [independent controls](../data/AHN.md) demonstrated that normalization could amplify weak out-of-cohort responses. Keep the original results available for comparison. Report how many recordings reached key recovery and include early refusals in all denominators.
+
+## 2026-12-17 · Cross-day Muse signatures
+
+- Issue new public Muse replay credentials with [v3](../ml/models/muse-v3.json). Downweight unstable spectral coefficients and check agreement across development days and spectral scales. The helper uses the sealed 1.70 cutoff. Keep existing 1.55 credentials on their original guarded encoder and fixed acquisition through restart, restore and device reissue. Reject unknown profiles before loading EEG.
+- Select both disjoint readings before verification. If either fixed set has fewer than 12 clean epochs, reacquire the pair at half-second offsets with the original signal checks. Never retry a refused credential under a second model.
+- Compare repeated recordings explicitly. Visit 2 alone supplies each credential. The shared fit uses visits 2 and 3 of these same 12 wearers. Visits 4 and 5 informed model selection in this revision. Report observed signatures on these dates alongside wearer omission and cross-study rejection, including the counts reaching key recovery.

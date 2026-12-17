@@ -6,17 +6,19 @@ The [independent tests](../ml/INDEPENDENT.md) use a stricter cutoff set on a sep
 
 ## Muse 2 replay
 
-The [guarded wearable model](../ml/MUSE.md) enrolled all 12 people with visit 2 after fitting the shared model on visits 2 and 3. We tested two non-overlapping sets of EEG intervals from each later visit. The [wallet API](MUSE_TRANSACTIONS.md) verified **8 local payments on 20 return dates**. Six people succeeded at least once. Two of the eight with a fifth visit succeeded twice. We confirmed both dates through the browser with participant 5.
+All 12 wearers enrolled with visit 2. Seven to nine days later, **8 of 12 unlocked and signed on at least one date**, up from 6. Six succeeded on every available return date, up from three. Four of the eight people with two return dates succeeded on both, up from two. The [wallet](MUSE_TRANSACTIONS.md) verified 12 local payments, refused eight unlocks and preserved the signer after restore. Chrome verified two payments for participant 5.
 
-| Study | Owners verified | Other people verified | Both steps |
+| Model and test | Owner signatures | Other signatures | Visits with both steps |
 | --- | ---: | ---: | ---: |
-| [One enrollment day](../ml/metrics/muse.json) | 16–17/40 | 0/440 | 8/20 visits |
-| [Two enrollment days](../ml/metrics/muse-paired.json) | 19/40 | 0/440 | 9/20 visits |
-| [Withhold each wearer from model fitting and enrollment](../ml/metrics/muse-unseen.json) | — | 0/440 | — |
+| [V3, one enrollment day](../ml/metrics/muse-v3.json) | 24/40 | 0/440 | 12/20 |
+| [V3, omit each wearer from fit and enrollment](../ml/metrics/muse-v3-unseen.json) | — | 0/440 | — |
+| [V3, external Muse 2 recordings](../ml/metrics/muse-v3-controls.json) | — | 0/1,224 | — |
+| [V2, one enrollment day](../ml/metrics/muse.json) | 16–17/40 | 0/440 | 8/20 |
+| [V2, two enrollment days](../ml/metrics/muse-paired.json) | 19/40 | 0/440 | 9/20 |
 
-These counts repeated over five new credential sets on the same dates. Of the 440 comparisons per run, 231 reached key recovery in the enrolled group and 33 in the omission study. Each refusal counts in the denominator.
+Each row reports one run. V3 gave the same results across five fresh credential sets. Every refusal counts. Of the 440 wrong-person comparisons per run, 275 reached key recovery in the enrolled group and 11 in the omission study. The [model](../ml/MUSE.md) learned from visits 2 and 3 of these 12 people. We reused visits 4 and 5 to compare candidates. This measures performance on known wearers and recordings.
 
-The first headband encoder accepted [30–32 wrong-person gate secrets](../ml/metrics/muse-v1-controls.json) per 1,224 comparisons on an [independent Muse dataset](../data/AHN.md). The added signal check rejected all 102 recordings before key recovery. Nine people informed the revision. [All 66 recordings from the other 18](../ml/metrics/muse-controls.json) were rejected. This checks unfamiliar signals under a different protocol. Cross-day owner verification uses HEROIC alone.
+The first headband encoder recovered [30–32 wrong-person test secrets](../ml/metrics/muse-v1-controls.json) per 1,224 comparisons on an [independent Muse dataset](../data/AHN.md). V2 and v3 rejected all 102 complete recordings before key recovery. Nine people informed development. The other 18 supplied 66 comparison recordings. This checks rejection across acquisition protocols. Only HEROIC measures returning owners. Zero observed false acceptances leaves the population error rate unknown.
 
 ## Did the same owners pass every time?
 

@@ -2,7 +2,53 @@
 
 This offline study tests a specific question. Can the same 12 people who supplied public development recordings unlock and sign on later dates? It uses [HEROIC](https://doi.org/10.5281/zenodo.11493897), recorded with a Muse 2 in the [home study by Sugden et al.](https://doi.org/10.1186/s12859-024-05865-9). The [acquisition notes](../data/MUSE.md) document exclusions, units and the 256 Hz signal checks. The original [laboratory model transfer](INDEPENDENT.md#heroic-muse-2) used shorter resting recordings and accepted other people. It remains a separate experiment.
 
-## Locked protocol
+## Current browser profile
+
+All 12 people enrolled with two nonoverlapping readings from **visit 2 alone**. In [five fresh credential sets](metrics/muse-v3.json), the same **8 of 12** unlocked and signed on at least one later date, seven to nine days after enrollment. Six succeeded on every date available to them. Four of the eight with two return dates succeeded on both. The [wallet journal](../docs/MUSE_TRANSACTIONS.md) records 12 verified payments and eight refused unlocks, including results after backup restoration. Participant 5 completed both dates in Chrome.
+
+| Measure per credential set | [V2](metrics/muse.json) | [V3](metrics/muse-v3.json) |
+| --- | ---: | ---: |
+| Enrolled on one date | 12/12 | 12/12 |
+| People completing both steps at least once | 6/12 | 8/12 |
+| Successful on every available date | 3/12 | 6/12 |
+| Successful on both dates where two exist | 2/8 | 4/8 |
+| Visit 4, unlock A and sign B | 4/12 | 7/12 |
+| Visit 5 after restore, unlock A and sign B | 4/8 | 5/8 |
+| All successful return dates | 8/20 | 12/20 |
+| Individual owner signatures | 16–17/40 | 24/40 |
+| Owner readings refused before key recovery | 19/40 | 15/40 |
+| Other enrolled wearers signing | 0/440 | 0/440 |
+
+### What changed
+
+The [v3 manifest](models/muse-v3.json) binds the [encoder](../services/neuro/noha/muse_consensus.py), [acquisition rule](../data/MUSE.md#selecting-complete-readings-for-muse-v3), helper and reference inputs. The model keeps the original seven spectral views. A and B of the return visit each go through every check separately.
+
+1. **More usable signal.** Keep the original fixed readings when both have at least 12 clean four-second windows. When either is short, select a new pair before encoding, moving half a second after a failed signal check. The new grid recovered enough signal for one more visit. Both grids use the same four-channel quality checks.
+2. **Repeatability.** Split each of the 24 development recordings into two nearly equal halves. Downweight coefficients that differ between halves. For each standardized coordinate with mean squared difference D, multiply the previous weight by `1 / sqrt(1 + D/2)`.
+3. **Signal consistency.** Measure the unexplained RMS of the standardized signal outside the development span. Divide by `sqrt(0.4 + 32/n)` for n clean epochs, accounting for the higher sampling variance of short records. Require at most 1.05 and retain the 0.40 minimum cosine between responses on the two development days.
+4. **Spectral agreement.** Split the first two retained cosine coefficients of each view from the other ten. Fit separate ridge projections of these broad and fine spectral patterns onto paired development signals. Require the broad response to have at least 0.40 support on each day. The full projection’s alignment with the input, plus half the cosine between the broad and fine responses, minus 0.8 times the normalized error, must reach 0.10.
+5. **Key recovery.** Using normalized paired directions U and full signal x, form `r = x Uᵀ (U Uᵀ + 0.1 I)^−1.4`. Return the unit vector along `(r × abs(r)) U + 0.07 x`, with elementwise multiplication. This reduces the influence of small coefficients without choosing an identity. The helper enforces a sealed threshold of 1.70 before BCH recovery, authenticated decryption and ML-DSA signing.
+
+The public reference directions stay in memory. The encoder receives EEG only. The vault supplies its authenticated cutoff to select exactly one model. Existing v2 credentials retain their original 1.55 cutoff, encoder and acquisition method after restore or reissue.
+
+### Evidence and scope
+
+| V3 wrong-person study | Verified per run | Reached key recovery | Refused earlier |
+| --- | ---: | ---: | ---: |
+| [Other enrolled wearers](metrics/muse-v3.json) | 0/440 | 275 | 165 |
+| [Refit without each returning wearer](metrics/muse-v3-unseen.json) | 0/440 | 11 | 429 |
+| [External development group, 9 people](metrics/muse-v3-controls.json) | 0/432 | 0 | 432 |
+| [External comparison group, 18 people](metrics/muse-v3-controls.json) | 0/792 | 0 | 792 |
+
+Every eligible comparison uses the correct device key for the challenged vault. In the omission test, each fold removes the returning person from both the model and the vaults. The external test verifies a positive challenge for every newly issued credential. All 102 external recordings stopped before key recovery, including three with insufficient clean EEG. The other study used a different acquisition protocol, so rejection can reflect both the wearer and the recording conditions.
+
+**This is a repeated benchmark of known wearers.** Like v2, the shared fit uses visits 2 and 3 from all 12 people. The credential itself uses visit 2. We compared candidates on previously measured return visits, including the effect of short recordings. The reported visits contributed to model selection. Five random issuances measure stability on the same EEG. They provide no additional independent people. Zero observed wrong-person signatures does not establish a zero population error rate. Returning-owner performance on a new population remains unmeasured.
+
+### Minimum-length check
+
+The [short-reading study](metrics/muse-v3-short.json) takes the first and last 12 clean epochs of each reading longer than 12. Each excerpt contains 48 seconds of EEG. Excerpts from the same reading can overlap. The test rates each separately and never treats them as independent unlock and approval samples. Full enrollment stays unchanged. Of 70 owner excerpts, 24 reached recovery and 19 verified. Wrong-person signatures were 0/770 among enrolled wearers and 0/2,376 on 198 external excerpts. Three external excerpts reached recovery. The browser retains the full clean readings.
+
+## Original protocol and earlier models
 
 The [manifest](models/muse-v1.json) pins the archive, signal loader, [encoder](../services/neuro/noha/muse.py), helper, thresholds and dates. The [evaluation](eval/muse.py) checks this manifest before loading EEG.
 
@@ -16,7 +62,7 @@ The [manifest](models/muse-v1.json) pins the archive, signal loader, [encoder](.
 
 Each set spans the full recording, including task changes. A contains alternating windows beginning with the first, B contains the other windows. All four channels must pass in at least 12 windows per set. A and B share no samples. They come from one visit and can share environmental, contact and physiologic effects. These are replay readings, with no live-presence or response-time measurement.
 
-## What the headband model learns
+### Original spectral model
 
 1. Detrend each four-second window separately. Estimate a complex cross-spectrum in 38 one-Hz bins from 2 to below 40 Hz using seven Slepian tapers. Keep the native Fpz reference.
 2. Summarize seven views of the four electrodes. Use real log-covariance, its 15–39 Hz slice, partial and ordinary coherence, imaginary log-covariance, the shape of its real diagonal and the power of pairwise electrode differences. Trim 15% of each tail per coordinate across windows and keep 12 cosine-transform components per view. Drop the first two components for the diagonal shape.
@@ -27,9 +73,9 @@ Each set spans the full recording, including task changes. A contains alternatin
 
 Only the encrypted biometric helper is persisted in the vault alongside the protected signing material. The shared model uses the same participants as the evaluation, including visit 3. Enrollment uses one recording after that model is fitted. Testing on later dates measures this closed cohort. It cannot establish accuracy for unseen people, new headsets or live captures.
 
-## Reproduce
+### Reproducing the signature tests
 
-Run `make setup` then `make eval-muse`. The first run retrieves the [verified public archive](../data/HEROIC.md#run). The report goes to `ml/metrics/muse.local.json`. It contains aggregate counts only. Each run issues 12 independent secrets, helpers and signers before reading the evaluation EEG.
+Run `make setup` then `make eval-muse`. The first run retrieves the [verified public archive](../data/HEROIC.md#run). The v3 report goes to `ml/metrics/muse-v3.local.json`. Add `--previous` to the Python module commands for v2. It contains aggregate counts only. Each run issues 12 independent secrets, helpers and signers before reading the evaluation EEG.
 
 For each return, test A and B separately against every vault with its correct device factor, including B after an A failure. Each accepted probe must sign a fresh random challenge and verify under the enrollment commitment. These challenges carry no payment instructions. Count early refusals, separate the number reaching the cryptographic gate, and retain the intersection of successful return dates across all five issuances. Repeating random helpers tests stability on the same recordings.
 
@@ -39,7 +85,7 @@ The original [single-day study](metrics/muse-v1.json) verified both readings on 
 
 We tested all [102 independent Muse 2 recordings](../data/AHN.md) from 27 people against each of the 12 enrollments. In this experiment a match means recovery of an exact disposable random gate secret. The [first model](metrics/muse-v1-controls.json) allowed 85 recordings to reach the helper. It recovered 31, 30, 30, 30 and 32 wrong-person secrets in 1,224 scheduled comparisons per run. These tests used no account or signing key.
 
-The browser now requires the [signal guard](../services/neuro/noha/muse_guard.py) before the original agreement and signing checks. Its [second manifest](models/muse-v2.json) binds both versions. We developed this addition after seeing the first study and the aggregate external failure. All tasks for one external person stay together. Sorting participant numbers by the hash rule in the manifest selected nine people for development. We reserved individual results for the remaining 18 during this revision. The same HEROIC dates were used again for comparison.
+V2 added the [signal guard](../services/neuro/noha/muse_guard.py) before the original agreement and signing checks. Its [second manifest](models/muse-v2.json) binds both versions. We developed this addition after seeing the first study and the aggregate external failure. All tasks for one external person stay together. Sorting participant numbers by the hash rule in the manifest selected nine people for development. We reserved individual results for the remaining 18 during this revision. The same HEROIC dates were used again for comparison.
 
 - **Reconstruction error.** Before clipping the 576 standardized coordinates, project them onto the span of all 24 development recordings. Require the root mean square of the unexplained component to be at most 1.05. The highest first-visit development value was 1.049.
 - **Response magnitude.** Require a norm of at least 0.40 after the shared projection and before adding the residual or normalizing. In development, withholding one person at a time exposed strong directional matches even with a projection norm below 0.40. The correction rejects weak directions and leaves the helper threshold unchanged.
@@ -56,7 +102,7 @@ The browser now requires the [signal guard](../services/neuro/noha/muse_guard.py
 
 Each row gives the counts per run. The same outcomes held across five fresh credential sets. In the omission study the probe wearer contributes no rows to the model or credentials for that fold. We used the population during algorithm development. The external study tested rejection only. All external signals stopped before key recovery, and those recordings used a different acquisition protocol. The experiment cannot distinguish an unfamiliar wearer from a shift in task or signal distribution. Zero observed matches does not establish a zero population error rate.
 
-The single-day browser profile completed both steps on **4/12 fourth visits** and **4/8 fifth visits**, seven to nine calendar days after enrollment. **Six of 12** people completed both on at least one date. Three completed both on every date available to them, including two of the eight with two return dates. These were the same successful visits across all five runs.
+The v2 browser profile completed both steps on **4/12 fourth visits** and **4/8 fifth visits**, seven to nine calendar days after enrollment. **Six of 12** people completed both on at least one date. Three completed both on every date available to them, including two of the eight with two return dates. These were the same successful visits across all five runs.
 
 In the [exploratory two-day variant](metrics/muse-paired.json), the helper takes one whole visit each from visits 2 and 3. It verified 19/40 readings and both steps on 9/20 visits for six people. There were zero other-person signatures per 440 comparisons. The [earlier unguarded variant](metrics/muse-v1-paired.json) completed 11 visits. Enrollment on one day remains the browser path.
 
@@ -64,11 +110,13 @@ In the [exploratory two-day variant](metrics/muse-paired.json), the helper takes
 
 | Command | Purpose |
 | --- | --- |
-| `NOHA_MUSE=1 make demo` | Open the local public Muse replay with the guard enabled |
+| `NOHA_MUSE=1 make demo` | Open the local public Muse replay with v3 enabled |
 | `make test-muse` | Verify setup, refusal, two payments and a restored signer in Chromium |
 | `make eval-muse-wallet` | [Exercise all available dates through the wallet](../docs/MUSE_TRANSACTIONS.md) |
 | `make eval-muse` | Verify both individual readings for all wearers, including after an unlock refusal |
-| `make eval-muse-paired` | Repeat with two enrollment dates |
+| `PYTHONPATH=services/neuro:. .venv/bin/python -m ml.eval.muse_short` | Test minimum-length excerpts after downloading both archives |
+| `PYTHONPATH=services/neuro:. .venv/bin/python -m ml.eval.muse --previous` | Reproduce v2. The same flag applies to `muse_controls` and `muse_unseen` |
+| `make eval-muse-paired` | Repeat the v2 study with two enrollment dates |
 | `make eval-muse-unseen` | Refit 12 times, omitting the probe wearer on each fold |
 | `.venv/bin/python -m data.ahn --download` then `make eval-muse-controls` | Repeat the independent negative controls |
 | `PYTHONPATH=services/neuro:. .venv/bin/python -m ml.eval.muse --original` | Reproduce the first profile without the signal guard. Add `--paired` for the earlier two-day study |
