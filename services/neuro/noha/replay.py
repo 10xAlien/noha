@@ -1,4 +1,4 @@
-"""Loop public EEG summaries and optionally report one isolated offline trial."""
+"""Serve local EEG replay summaries, vault operations and recorded evidence."""
 
 import asyncio
 import json
@@ -6,13 +6,13 @@ import os
 import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager, suppress
-from itertools import cycle
 from pathlib import Path
 from subprocess import DEVNULL, SubprocessError
 from time import time_ns
 
 import numpy as np
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from numpy.typing import NDArray
@@ -96,6 +96,21 @@ def summarize(samples: NDArray[np.float64]) -> Summary:
     return quality, p.Channels[p.Bands].model_validate(bands)
 
 
+def alpha_history(summaries: list[Summary], end: int) -> p.AlphaHistory:
+    # Channel values are derived solely from the existing aggregate band powers.
+    def ratio(row: p.Bands) -> float:
+        total = row.delta + row.theta + row.alpha + row.beta + row.gamma
+        return row.alpha / total if total > 0 else 0.0
+
+    window = summaries[max(0, end - 29) : end + 1]
+    return p.AlphaHistory(
+        AF7=[ratio(s.AF7) for _, s in window],
+        AF8=[ratio(s.AF8) for _, s in window],
+        TP9=[ratio(s.TP9) for _, s in window],
+        TP10=[ratio(s.TP10) for _, s in window],
+    )
+
+
 def _summaries() -> list[Summary]:
     samples = load_replay()
     if samples.shape[1] < WINDOW:
@@ -169,14 +184,20 @@ async def _trial() -> p.Trial:
 
 def create_app() -> FastAPI:
     """Prepare aggregate events before serving to keep the raw recording out of handlers."""
-    summaries = _summaries()
-    enabled = os.getenv("NOHA_TRIAL") == "1"
-    labels = [
-        *LABELS,
-        "Separate offline signature trial • simulated blink response • no chain activity"
-        if enabled
-        else "Signal variation only • no authentication or chain activity",
-    ]
+    interactive = os.getenv("NOHA_TRIAL") == "1"
+    personal = interactive and "NOHA_RECORDINGS" in os.environ
+    summaries = [] if personal else _summaries()
+    enabled = interactive and not personal
+    labels = (
+        ["Configured local recordings • AF7/AF8/TP9/TP10 • offline signing only"]
+        if personal
+        else [
+            *LABELS,
+            "OpenNeuro ds004148 after enrollment • separate simulated blink trial • no chain activity"
+            if interactive
+            else "Signal variation only • no authentication or chain activity",
+        ]
+    )
     trial: asyncio.Task[p.Trial] | None = None
     running = p.Trial(status="running", simulatedResponse=True, localOnly=True, finishedAt=None)
 
@@ -195,13 +216,46 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title="Noha · REPLAYED", version="0", lifespan=lifespan)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
-    app.add_middleware(CORSMiddleware, allow_origins=ORIGINS)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=ORIGINS,
+        allow_methods=["GET", "POST"],
+        allow_headers=["X-Noha-Vault", "Content-Type"],
+    )
+    vault = None
+    if interactive:
+        from noha.vault_api import attach
+
+        vault = attach(app, ROOT / ".cache" / "replay-transactions")
 
     @app.middleware("http")
     async def local(request: Request, call_next: RequestResponseEndpoint) -> Response:
         if request.headers.get("origin") not in [None, *ORIGINS]:
             return JSONResponse({"mode": "replay", "detail": "Origin denied"}, status_code=403)
-        return await call_next(request)
+        private = request.url.path.startswith("/vault")
+        if (
+            private
+            and request.method != "OPTIONS"
+            and not request.url.path.startswith("/vault/receipts/")
+        ) and (
+            request.headers.get("origin") not in ORIGINS
+            or request.headers.get("x-noha-vault") != "1"
+        ):
+            return JSONResponse(
+                {"mode": "replay", "detail": "Use the local Neural Console."},
+                status_code=403,
+            )
+        response = await call_next(request)
+        if private:
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
+        return JSONResponse(
+            {"mode": "replay", "detail": "Check the recording and request fields."},
+            status_code=422,
+        )
 
     @app.exception_handler(HTTPException)
     async def failed(_: Request, exc: HTTPException) -> JSONResponse:
@@ -247,11 +301,26 @@ def create_app() -> FastAPI:
             await _send(ws, "system.mode", p.System(mode="replay", labels=channel_labels))
             for control in controls:
                 await _send(ws, "attack.step", control)
-            for tick, (quality, bands) in enumerate(cycle(summaries)):
-                await _send(ws, "eeg.quality", quality)
-                await _send(ws, "eeg.bands", bands)
+            revision = vault.revision if vault else ""
+            chart = ws.query_params.get("history") == "1"
+            tick = 0
+            while True:
+                if vault and revision != vault.revision:
+                    revision = vault.revision
+                    tick = 0
+                    await _send(ws, "vault.state", p.VaultNotice(revision=revision))
+                current = vault.summaries if vault and vault.summaries else summaries
+                if current:
+                    start = min(len(current) - 1, 29) if chart else 0
+                    position = start + tick % (len(current) - start)
+                    quality, bands = current[position]
+                    await _send(ws, "eeg.quality", quality)
+                    await _send(ws, "eeg.bands", bands)
+                    if chart:
+                        await _send(ws, "eeg.alpha", alpha_history(current, position))
                 if trial is not None and tick % 3 == 0:
                     await _send(ws, "auth.trial", trial.result() if trial.done() else running)
+                tick += 1
                 await asyncio.sleep(HOP / SAMPLE_RATE)
         except WebSocketDisconnect:
             return

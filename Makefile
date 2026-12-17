@@ -56,7 +56,7 @@ replay:
 	$(PY)/python -m uvicorn noha.replay:create_app --factory --host 127.0.0.1 --port 8787
 
 demo: deps
-	$(MAKE) auth-data
+	@if [ -z "$$NOHA_RECORDINGS" ]; then $(MAKE) auth-data; fi
 	NOHA_TRIAL=1 $(PY)/python scripts/demo.py replay
 
 .PHONY: train eval eval-visits
@@ -196,3 +196,8 @@ proof-control: proof-build
 	$(PY)/python -m scripts.boundary --synthetic
 	$(PY)/python -m scripts.boundary --synthetic --agent
 	$(PY)/python -m scripts.paced --synthetic
+
+
+.PHONY: verify-receipt
+verify-receipt:
+	$(PY)/python -m noha.receipt "$$FILE" $(if $(filter undefined,$(origin COMMITMENT)),,--commitment "$$COMMITMENT")

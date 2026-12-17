@@ -24,6 +24,8 @@ from data.eegmmidb import CACHE
 @pytest.fixture(autouse=True)
 def signal_only(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NOHA_TRIAL", raising=False)
+    monkeypatch.delenv("NOHA_RECORDINGS", raising=False)
+    monkeypatch.delenv("NOHA_VAULT_DIR", raising=False)
 
 
 @pytest.fixture

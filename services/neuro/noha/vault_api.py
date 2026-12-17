@@ -1,0 +1,93 @@
+"""Typed routes for the single-user offline replay service."""
+
+import os
+from pathlib import Path
+
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
+
+from . import protocol as p
+from .passkey import ORIGIN
+from .recordings import Recordings
+from .replay_vault import ReplayVault
+from .vault.session_store import SessionStore
+
+
+def attach(app: FastAPI, journal: Path) -> ReplayVault:
+    path = os.environ.get("NOHA_VAULT_DIR")
+    store = SessionStore(Path(path)) if path is not None else None
+    vault = ReplayVault(Recordings(), journal, store)
+    router = APIRouter(prefix="/vault")
+
+    @router.get("")
+    def state() -> p.VaultSnapshot:
+        return vault.snapshot()
+
+    def require_localhost(request: Request) -> None:
+        if request.headers.get("origin") != ORIGIN:
+            raise HTTPException(403, "Open Noha at localhost:3000 to use a passkey.")
+
+    @router.post("/registration")
+    def registration(body: p.VaultChange, request: Request) -> Response:
+        require_localhost(request)
+        return Response(vault.options(body), media_type="application/json")
+
+    @router.post("/register")
+    def register(body: p.Registration, request: Request) -> p.VaultSnapshot:
+        require_localhost(request)
+        return vault.change("register", body)
+
+    @router.post("/challenge")
+    def challenge(body: p.LocalTransfer) -> Response:
+        return Response(vault.options(body), media_type="application/json")
+
+    @router.post("/enroll")
+    def enroll(body: p.DayOne) -> p.VaultSnapshot:
+        return vault.change("enroll", body)
+
+    @router.post("/unlock")
+    def unlock(body: p.ReturnReading) -> p.VaultSnapshot:
+        return vault.change("unlock", body)
+
+    @router.post("/lock")
+    def lock(body: p.VaultChange) -> p.VaultSnapshot:
+        return vault.change("lock", body)
+
+    @router.post("/restore")
+    def restore(body: p.VaultChange) -> p.VaultSnapshot:
+        return vault.change("restore", body)
+
+    @router.post("/reissue")
+    def reissue(body: p.ReadingMinute) -> p.VaultSnapshot:
+        return vault.change("reissue", body)
+
+    @router.post("/sign")
+    def sign(body: p.LocalTransfer) -> p.VaultSnapshot:
+        return vault.change("sign", body)
+
+    @router.post("/deny")
+    def deny(body: p.DenyOrder) -> p.VaultSnapshot:
+        return vault.change("deny", body)
+
+    @router.post("/merchant")
+    def merchant(body: p.LocalMerchant) -> p.VaultSnapshot:
+        return vault.change("merchant", body)
+
+    @router.get("/receipts/{key}")
+    def download(key: str, request: Request) -> JSONResponse:
+        if (
+            request.headers.get("sec-fetch-site") == "cross-site"
+            and request.headers.get("sec-fetch-mode") != "navigate"
+        ):
+            raise HTTPException(403, "Use the local wallet to download a receipt.")
+        receipt = vault.receipt(key)
+        return JSONResponse(
+            receipt.model_dump(),
+            headers={
+                "Content-Disposition": f'attachment; filename="noha-{receipt.instruction.kind}-{receipt.digest[:12]}.json"',
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
+    app.include_router(router)
+    return vault

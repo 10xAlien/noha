@@ -55,9 +55,11 @@ def main() -> None:
                 if time.monotonic() > until:
                     raise SystemExit(f"Timed out waiting for {url}")
                 time.sleep(0.3)
-        print(f"Noha · {mode.upper()} · {WEB} · Ctrl-C to stop", flush=True)
+        # WebAuthn uses a domain for its relying party. Both services still bind to IPv4 loopback.
+        location = "http://localhost:3000" if mode == "replay" else WEB
+        print(f"Noha · {mode.upper()} · {location} · Ctrl-C to stop", flush=True)
         if os.environ.get("NOHA_OPEN", "1") == "1" and not os.environ.get("CI"):
-            webbrowser.open(WEB)
+            webbrowser.open(location)
         while not stopping:
             if any(proc.poll() is not None for proc in processes):
                 raise SystemExit("A demo service exited unexpectedly")
