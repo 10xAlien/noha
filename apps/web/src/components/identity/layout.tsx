@@ -113,7 +113,7 @@ export function Visual({
   return (
     <div className="id-visual" data-paused={!!paused} data-complete={!!complete}>
       <Mindprint
-        still={paused || complete}
+        quiet={paused || complete}
         progress={paused ? undefined : progress === undefined ? undefined : progress * 100}
       >
         {progress !== undefined && !paused && (

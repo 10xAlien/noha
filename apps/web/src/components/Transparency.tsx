@@ -6,6 +6,8 @@ import { getReplayMetrics } from "@/lib/evidence";
 import v2 from "../../../../ml/metrics/muse.json";
 import v31 from "../../../../ml/metrics/muse-v3.1.json";
 import v3 from "../../../../ml/metrics/muse-v3.json";
+import v41 from "../../../../ml/metrics/muse-v4.1.json";
+import independent from "../../../../ml/metrics/muse-v4.1-independent.json";
 import v4 from "../../../../ml/metrics/muse-v4.json";
 import { readingName } from "./CrossDay";
 import { ScoreCurves } from "./ScoreCurves";
@@ -202,7 +204,7 @@ const costs = [
   ["ML-DSA-44", 1574740],
   ["Ed25519", 752576],
 ] as const;
-const museStudies = { v2, v3, "v3.1": v31, v4 };
+const museStudies = { v2, v3, "v3.1": v31, v4, "v4.1": v41 };
 type MuseTrials = typeof v4.controls.external_confirmation.full;
 
 function runRange(values: number[]) {
@@ -239,7 +241,7 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
     <GlassPanel className="measures">
       <Heading eyebrow={`HEROIC · Muse 2 · ${profile}`} title="Public EEG replay" />
       <p>
-        {profile === "v4"
+        {profile === "v4" || profile === "v4.1"
           ? "Training and enrollment used only Visit 2 from these 12 wearers."
           : "The model learned from visits 2 and 3 of these 12 wearers."}{" "}
         Separate sets of four-second EEG intervals supply the unlock and payment checks.
@@ -296,6 +298,26 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
             </span>
           </div>
         )}
+        {profile === "v4.1" && (
+          <>
+            <div className="fact">
+              <span>Two return dates</span>
+              <span>{v41.same_returns_every_run.people_both_days} of 8 wearers</span>
+              <span className="sub">Unlocked and signed on both dates in all five runs.</span>
+            </div>
+            <div className="fact">
+              <span>Other cohorts</span>
+              <span>Both checks · all five runs</span>
+              <span className="sub">
+                Lab caps · {independent.sites.ds004148.both_every_run} of{" "}
+                {independent.sites.ds004148.people} one month later,{" "}
+                {independent.sites.ds005385.both_every_run} of {independent.sites.ds005385.people}{" "}
+                after 5–6 years. Ahn Muse 2 · {independent.sites.ahn_same_day.both_every_run} of{" "}
+                {independent.sites.ahn_same_day.people} on the same day.
+              </span>
+            </div>
+          </>
+        )}
         {profile === "v3" && (
           <p className="sub">
             A separate v3 stress test verified five wrong-person signatures on shorter external
@@ -325,6 +347,11 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
       <a className="mono-note" href={`/evidence/muse-${profile}.json`} download>
         Download {profile} measurements
       </a>
+      {profile === "v4.1" && (
+        <a className="mono-note" href="/evidence/muse-v4.1-independent.json" download>
+          Download independent results
+        </a>
+      )}
     </GlassPanel>
   );
 }

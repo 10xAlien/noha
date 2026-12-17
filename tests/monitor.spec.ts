@@ -44,6 +44,8 @@ test("mock approval records one payment and refuses a mid-flow lock", async ({ p
   await button(page, "Review").click();
   await button(page, "Approve with your mind").click();
   await expect(page.getByRole("heading", { name: "Signing with your mind key" })).toBeVisible();
+  await expect(page.locator(".step-Sign .mindprint polygon")).toHaveCount(4);
+  await expect(page.locator(".step-Sign .sign-figure")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Sent to Ada" })).toBeVisible();
   await button(page, "Done").click();

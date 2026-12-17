@@ -320,6 +320,16 @@ body:has(dialog[open]) {
   overflow: visible;
   color: var(--color-text-secondary);
 }
+.mindprint:has(circle) polygon {
+  transform-origin: center;
+  transform: scale(0.94);
+}
+.mindprint polygon {
+  transition: opacity var(--duration-slow) var(--ease-out-soft), transform var(--duration-slow) var(--ease-out-soft);
+}
+@keyframes mindprint-orbit {
+  to { transform: rotate(1turn); }
+}
 .heartbeat {
   display: flex;
   align-items: center;

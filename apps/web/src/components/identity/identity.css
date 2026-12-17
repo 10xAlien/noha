@@ -63,7 +63,7 @@
 .id-notice[role=alert] i{color:inherit}
 .id-visual{width:min(100%,calc(5 * var(--space-20)));text-align:center;}
 .id-visual[data-complete=true] polygon:nth-child(3){opacity:1;stroke:var(--color-text-primary);stroke-width:var(--stroke-trace)}
-.id-visual[data-paused=false][data-complete=false]:not(:has(circle)) .print-wrap:before{content:"";position:absolute;inset:3%;border:var(--stroke-hairline) dashed var(--color-glass-border-strong);border-radius:var(--radius-full)}
+.id-visual[data-paused=false][data-complete=false]:not(:has(circle)) .print-wrap:before{content:"";position:absolute;inset:3%;border:var(--stroke-hairline) dashed var(--color-glass-border-strong);border-radius:var(--radius-full);animation:mindprint-orbit calc(120 * var(--duration-hero)) linear infinite}
 .id-visual strong{font:var(--text-number-xl);letter-spacing:var(--text-number-xl-tracking)}
 .id-visual strong small{display:block;font:var(--text-body-m);letter-spacing:normal;color:var(--color-text-secondary)}
 .id-visual .noha-icon.lg{width:var(--space-10)}

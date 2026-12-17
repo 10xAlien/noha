@@ -27,6 +27,7 @@ for (const name of [
   "src/components/ui.tsx",
   "src/styles/ui.css",
   "src/lib/app.ts",
+  "src/lib/contours.ts",
   "src/lib/engine.ts",
   "src/lib/loopback.ts",
 ])

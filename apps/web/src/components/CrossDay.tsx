@@ -28,6 +28,10 @@ export function firstReading(vault: VaultSnapshot) {
   return !vault.muse && vault.minutes.includes(4) ? 4 : vault.minutes[0];
 }
 
+export function unusedReadings(vault: VaultSnapshot) {
+  return vault.minutes.filter((n) => n !== vault.unlockMinute && !vault.usedMinutes.includes(n));
+}
+
 export function signingReading(vault: VaultSnapshot, available: number[]) {
   // Prefer the other half of the same Muse visit when the vault has both visits.
   const unlocked = vault.unlockMinute;
@@ -535,9 +539,7 @@ function PaymentReview({
   const [review] = useState(vault);
   const { revision, account, owner, unlockMinute } = review;
   const [person, choose] = useState(owner ?? review.defaultPerson);
-  const readings = review.minutes.filter(
-    (n) => n !== unlockMinute && !review.usedMinutes.includes(n),
-  );
+  const readings = unusedReadings(review);
   const [minute, read] = useState(() => signingReading(review, readings));
   const [proof, verified] = useState<LocalProof>();
   const now = useClock();
@@ -615,16 +617,16 @@ function PaymentReview({
             {approveLabel}
             <span className="mono-note">{current + 1} / 3</span>
           </div>
-          {busy ? (
-            <span className="sign-figure" aria-hidden />
-          ) : (
-            <Mindprint still>
+          <Mindprint quiet={!busy}>
+            {busy ? (
+              <span className="sign-figure" aria-hidden />
+            ) : (
               <Icon
                 name={proof ? "check-circle" : blocked ? "lock-keyhole-minimalistic" : "soundwave"}
                 size="lg"
               />
-            </Mindprint>
-          )}
+            )}
+          </Mindprint>
           <div>
             <p>
               {review.local

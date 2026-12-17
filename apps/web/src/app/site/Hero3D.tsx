@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { animateContours } from "@/lib/contours";
 
 // Project the four depth planes and the floor into a common 760-unit view box.
 const channels = ["AF7", "AF8", "TP9", "TP10"];
@@ -34,58 +35,46 @@ export function Hero3D({ interactive = false }: { interactive?: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const svg = ref.current;
-    if (!svg || !interactive) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce), (hover: none)");
-    const planes = svg.querySelectorAll("g[data-depth]");
-    let visible = false,
-      frame = 0,
-      x = 0,
+    if (!svg) return;
+    const planes = Array.from(svg.querySelectorAll("g[data-depth]"), (plane) => ({
+      plane,
+      depth: Number(plane.getAttribute("data-depth")),
+    }));
+    let x = 0,
       y = 0,
       tx = 0,
-      ty = 0,
-      dx = 0,
-      dy = 0;
-    function render(time: number) {
-      dx += (120 * (tx - x) - 20 * dx) / 60;
-      dy += (120 * (ty - y) - 20 * dy) / 60;
-      x += dx / 60;
-      y += dy / 60;
-      const blink = Math.max(0, 1 - Math.abs((time % 8000) - 4000) / 240);
-      planes.forEach((plane) => {
-        const depth = Number(plane.getAttribute("data-depth"));
-        const scale = 1 + Math.sin((time * Math.PI) / 2500 + depth / 90) * 0.012 - 0.03 * blink;
-        const offset = depth > 0 ? blink * 9 : 0;
-        plane.setAttribute(
-          "transform",
-          `translate(${380 + depth * x * 0.25} ${380 + depth * y * 0.14 + offset}) scale(${scale} ${scale * (1 + y * 0.08)}) skewY(${x * 4}) translate(-380 -380)`,
-        );
-      });
-      frame = requestAnimationFrame(render);
-    }
-    function update() {
-      cancelAnimationFrame(frame);
-      if (!reduced.matches && visible && !document.hidden) frame = requestAnimationFrame(render);
-      else if (reduced.matches) for (const plane of planes) plane.removeAttribute("transform");
-    }
+      ty = 0;
     function tilt(e: PointerEvent) {
       if (e.pointerType === "touch") return;
       tx = (e.clientX / innerWidth) * 2 - 1;
       ty = (e.clientY / innerHeight) * 2 - 1;
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      update();
-    });
-    observer.observe(svg);
-    window.addEventListener("pointermove", tilt);
-    document.addEventListener("visibilitychange", update);
-    reduced.addEventListener("change", update);
+    const stop = animateContours(
+      svg,
+      (time, dt) => {
+        const blend = 1 - Math.exp(-dt * 7);
+        x += (tx - x) * blend;
+        y += (ty - y) * blend;
+        planes.forEach(({ plane, depth }, i) => {
+          const phase = time * (0.64 + i * 0.18) + depth / 54;
+          const rise = i ? 6 * Math.sin(phase) : 0;
+          const sx = i ? 1 + 0.018 * Math.sin(phase * 1.32) : 1;
+          const sy = 1 + y * 0.08 + (i ? 0.024 * Math.cos(phase) : 0);
+          const skew = x * 4 + (i ? 1.35 * Math.cos(phase * 0.85) : 0);
+          plane.setAttribute(
+            "transform",
+            `translate(${380 + depth * x * 0.25} ${380 + depth * y * 0.14 + rise}) scale(${sx} ${sy}) skewY(${skew}) translate(-380 -380)`,
+          );
+        });
+      },
+      () => {
+        for (const { plane } of planes) plane.removeAttribute("transform");
+      },
+    );
+    if (interactive) window.addEventListener("pointermove", tilt);
     return () => {
-      observer.disconnect();
       window.removeEventListener("pointermove", tilt);
-      document.removeEventListener("visibilitychange", update);
-      reduced.removeEventListener("change", update);
-      cancelAnimationFrame(frame);
+      stop();
     };
   }, [interactive]);
   return (

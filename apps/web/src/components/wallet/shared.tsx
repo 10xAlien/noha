@@ -54,14 +54,14 @@ export function EmptyState({
 }
 
 export function MissingAccount() {
-  const { mode, vault, refresh, unlock } = useApp();
+  const { mode, vault, refresh, go } = useApp();
   if (mode === "replay" && vault) {
     return (
       <GlassPanel>
         <EmptyState
           title="Create your local vault"
           action={
-            <Button variant="primary" icon="fingerprint" onClick={unlock}>
+            <Button variant="primary" icon="fingerprint" onClick={() => go("authentication")}>
               Enroll with EEG
             </Button>
           }

@@ -28,6 +28,7 @@ export const nav = {
     "Fund a smart account and approve up to 1 test XLM with return EEG.",
   ],
   history: ["Activity", "history", "Every payment in this session."],
+  authentication: ["Authentication", "fingerprint", "Enroll, unlock and sign with EEG."],
   onboarding: ["Get started", "user-check-rounded", ""],
   restore: ["Restore", "restart", ""],
 } as const;

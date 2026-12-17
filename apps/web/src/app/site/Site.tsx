@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MarketingNav } from "./controls";
 import { LinkButton, Logo, type SitePage, Start, TestnetBadge } from "./kit";
-import { consoleLink } from "./links";
+import { consoleLink, hosted } from "./links";
 import { Story } from "./Story";
 import "./site.css";
 import "./charts.css";
@@ -80,7 +80,9 @@ export function Site({
   children,
   page,
   title = "Your mind is the key.",
-  lede = "Start with public recordings in the Neural Console. Try a local signature or review a transfer of up to 1 XLM on Stellar testnet.",
+  lede = hosted
+    ? "Explore the simulated payment and review the recorded testnet receipts."
+    : "Open Authentication to enroll or unlock your vault with public EEG. Review a local payment and sign it with a separate recording.",
 }: {
   children: ReactNode;
   page?: SitePage;

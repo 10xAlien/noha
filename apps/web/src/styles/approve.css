@@ -34,6 +34,12 @@
 .approval-stage .print-wrap {
   width: 90%;
   margin: auto;
+}
+.approval-stage .print-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  animation: mindprint-orbit calc(120 * var(--duration-hero)) linear infinite;
   border: var(--stroke-hairline) dashed var(--color-glass-border-strong);
   border-radius: var(--radius-full);
 }
@@ -336,12 +342,19 @@
   }
 }
 
+.approval-stage .print-wrap > div:has(.sign-figure) {
+  width: 50%;
+}
 .sign-figure {
-  width: min(320px, 100%);
+  width: 100%;
   aspect-ratio: 1;
   background: url(/ui/signing.svg) center / contain no-repeat;
-  align-self: center;
-  margin: auto;
+  /* Keep the signature lattice inside the four moving channels. */
+  clip-path: circle(44%);
+  animation: reveal-signature var(--duration-hero) var(--ease-out-soft);
+}
+@keyframes reveal-signature {
+  from { clip-path: circle(0%); }
 }
 .submit-strip {
   display: flex;
@@ -362,9 +375,6 @@
   outline: var(--stroke-hairline) solid var(--color-glass-highlight);
 }
 @media (max-width: 999px) {
-  .sign-figure {
-    width: min(200px, 22vh);
-  }
   .step-Submit .approval-stage {
     display: none;
   }

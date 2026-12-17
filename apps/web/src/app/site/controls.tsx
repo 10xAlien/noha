@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { HeartbeatPulse } from "./charts";
 import { Icon, Logo, nav, type SitePage, Start, TestnetBadge } from "./kit";
+import { consoleLink, hosted } from "./links";
 
 // Disable JS-only actions until their event handlers are attached.
 export function useInteractive() {
@@ -20,14 +21,24 @@ export function MarketingNav({ page }: { page?: SitePage }) {
     window.addEventListener("scroll", check);
     return () => window.removeEventListener("scroll", check);
   }, []);
-  const links = Object.entries(nav)
-    .filter(([href]) => href !== "faq")
-    .map(([href, label]) => (
-      <a key={href} href={`/site/${href}`} aria-current={page === href ? "page" : undefined}>
-        {label}
-        <Icon name="alt-arrow-right" />
-      </a>
-    ));
+  const links = (
+    <>
+      {Object.entries(nav)
+        .filter(([href]) => href !== "faq")
+        .map(([href, label]) => (
+          <a key={href} href={`/site/${href}`} aria-current={page === href ? "page" : undefined}>
+            {label}
+            <Icon name="alt-arrow-right" />
+          </a>
+        ))}
+      {!hosted && (
+        <a href={consoleLink("authentication")}>
+          Authentication
+          <Icon name="alt-arrow-right" />
+        </a>
+      )}
+    </>
+  );
   return (
     <div className="site-nav-wrap">
       <nav aria-label="Main" className={scrolled ? "site-nav scrolled" : "site-nav"}>

@@ -14,9 +14,11 @@ export function Onboarding() {
   const { mode } = useApp();
   if (mode === "replay") return <ReplayOnboarding />;
   return (
-    <Available>
-      <Setup />
-    </Available>
+    <main aria-label="Authentication">
+      <Available>
+        <Setup />
+      </Available>
+    </main>
   );
 }
 
@@ -55,7 +57,7 @@ function Setup() {
       <Flow
         {...common}
         display
-        eyebrow="Welcome"
+        eyebrow="Authentication · Mock setup"
         title="Your mind is the key."
         body="Noha checks your brain signal on this device to unlock a Stellar account. Practice each step with a synthetic signal and a simulated account. No headset is needed."
         stage={{

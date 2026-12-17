@@ -222,7 +222,7 @@ function BandBars() {
   );
 }
 function VaultProgress() {
-  const { vault, account, present, unlock, go } = useApp();
+  const { vault, account, present, go } = useApp();
   if (!vault) return <ConfidenceRing />;
   // Using the final available reading closes the window as the signature completes.
   const settled = vault.lastProof?.kind === "transfer" || vault.lastProof?.kind === "agent";
@@ -255,7 +255,7 @@ function VaultProgress() {
       <Button
         icon={present || settled ? "wallet" : "soundwave"}
         variant="primary"
-        onClick={() => (settled ? go("history") : present ? go("send") : unlock())}
+        onClick={() => go(settled ? "history" : present ? "send" : "authentication")}
       >
         {settled
           ? "View activity"
@@ -340,7 +340,7 @@ function Liveness() {
               ? "Stellar testnet available"
               : "Local signatures"}
         </Chip>
-        <Button onClick={vault.account ? unlock : () => go("onboarding")}>
+        <Button onClick={vault.account ? unlock : () => go("authentication")}>
           {vault.account ? "Manage vault" : "Open setup"}
         </Button>
       </GlassPanel>
@@ -369,7 +369,9 @@ function Liveness() {
         <Chip tone={present ? "present" : "neutral"} icon="lock-keyhole-minimalistic">
           {vault.local ? "Local files" : `Participant ${vault.owner}`}
         </Chip>
-        <Button onClick={unlock}>{vault.account ? "Manage vault" : "Open setup"}</Button>
+        <Button onClick={vault.account ? unlock : () => go("authentication")}>
+          {vault.account ? "Manage vault" : "Open setup"}
+        </Button>
       </GlassPanel>
     );
   }

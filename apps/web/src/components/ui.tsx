@@ -2,6 +2,7 @@
 import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { channels, useApp } from "@/lib/app";
+import { animateContours, contour, sampleContour } from "@/lib/contours";
 
 type Tone = "present" | "challenge" | "locked" | "info" | "neutral";
 export function Icon({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
@@ -226,47 +227,69 @@ export function HeartbeatPulse() {
     </div>
   );
 }
+const traces = [channels[2], channels[3], channels[0], channels[1]].map((key, i) => ({
+  key,
+  initial: contour(i, 0),
+}));
+
 export function Mindprint({
   children,
-  still = false,
+  quiet = false,
   progress,
 }: {
   children?: ReactNode;
-  still?: boolean;
+  quiet?: boolean;
   progress?: number;
 }) {
   const { latest } = useApp();
-  const frame = latest["eeg.frame"],
-    bands = latest["eeg.bands"];
+  const frame = latest["eeg.frame"];
+  const bands = latest["eeg.bands"];
+  const svg = useRef<SVGSVGElement>(null);
+  const target = useRef<number[][]>([]);
+  useEffect(() => {
+    target.current = traces.map(({ key }) =>
+      sampleContour(quiet ? [] : (frame?.channels[key] ?? Object.values(bands?.[key] ?? {}))),
+    );
+  }, [frame, bands, quiet]);
+
+  useEffect(() => {
+    const element = svg.current;
+    if (!element) return;
+    const lines = element.querySelectorAll("polygon");
+    const signal = traces.map(() => sampleContour([]));
+    return animateContours(
+      element,
+      (time, dt) => {
+        const blend = 1 - Math.exp(-dt * 9);
+        lines.forEach((line, i) => {
+          const samples = signal[i];
+          for (let j = 0; j < samples.length; j++) {
+            samples[j] += (target.current[i][j] - samples[j]) * blend;
+          }
+          line.setAttribute("points", contour(i, time, samples));
+        });
+      },
+      () =>
+        lines.forEach((line, i) => {
+          signal[i].fill(0);
+          line.setAttribute("points", traces[i].initial);
+        }),
+    );
+  }, []);
+
   return (
     <div className="print-wrap">
       <svg
+        ref={svg}
         aria-hidden
         className="mindprint"
         viewBox="0 0 320 320"
         fill="none"
         stroke="currentColor"
       >
-        {[channels[2], channels[3], channels[0], channels[1]].map((key, i) => {
-          const signal = frame?.channels[key] ?? Object.values(bands?.[key] ?? {});
-          const points = Array.from({ length: 180 }, (_, n) => {
-            const a = (n * Math.PI) / 90;
-            const index = (n * signal.length) / 180;
-            const left = Math.floor(index);
-            const blend = (1 - Math.cos((index - left) * Math.PI)) / 2;
-            const sample =
-              (signal[left] ?? 0) * (1 - blend) +
-              (signal[(left + 1) % Math.max(1, signal.length)] ?? 0) * blend;
-            const radius = Math.max(-8, Math.min(8, sample * 0.34));
-            const r = 82 + i * 22 + (still ? 0 : Math.sin(a * 5 + i) * 3 + radius);
-            return [(160 + Math.cos(a) * r).toFixed(2), (160 + Math.sin(a) * r).toFixed(2)].join(
-              ",",
-            );
-          });
-          return (
-            <polygon key={key} points={points.join(" ")} opacity={still ? 0.18 : 0.78 - i * 0.15} />
-          );
-        })}
+        {traces.map(({ key, initial }, i) => (
+          <polygon key={key} points={initial} opacity={quiet ? 0.34 - i * 0.05 : 0.78 - i * 0.15} />
+        ))}
         {progress !== undefined && (
           <circle
             cx="160"

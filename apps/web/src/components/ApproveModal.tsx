@@ -212,37 +212,32 @@ export function ApproveModal({
         <span>{agent ? "Agent request · needs your mind" : "Approve with your mind"}</span>
         <span className="mono-note">{index < 5 ? `${index + 1} / 5` : step}</span>
       </div>
-      {step === "Sign" ? (
-        <span className="sign-figure" aria-hidden />
-      ) : (
-        <Mindprint progress={index > 0 && index < 5 ? index * 20 : undefined} still={index >= 4}>
-          {step === "Presence" && (
-            <>
-              <strong>{confidence === undefined ? "—" : `${Math.round(100 * confidence)}%`}</strong>
-              <small>Match confidence</small>
-            </>
-          )}
-          {step === "Blink" && (
-            <>
-              <strong>{prompt?.pattern.join(" · ")}</strong>
-              <small>Simulated</small>
-            </>
-          )}
-          {step === "Submit" && (
-            <div className="submit-strip">
-              {["Intent", "Presence", "Blink", "Sign", "Submit"].map((name) => (
-                <span key={name}>
-                  <Icon name={name === "Submit" ? "stopwatch" : "check-circle"} size="sm" />
-                  {name}
-                </span>
-              ))}
-            </div>
-          )}
-          {index >= 3 && (
-            <Icon name={["branching-paths-up", "pulse", "check", "close"][index - 3]} size="lg" />
-          )}
-        </Mindprint>
-      )}
+      <Mindprint progress={index > 0 && index < 5 ? index * 20 : undefined} quiet={index >= 4}>
+        {step === "Presence" && (
+          <>
+            <strong>{confidence === undefined ? "—" : `${Math.round(100 * confidence)}%`}</strong>
+            <small>Match confidence</small>
+          </>
+        )}
+        {step === "Blink" && (
+          <>
+            <strong>{prompt?.pattern.join(" · ")}</strong>
+            <small>Simulated</small>
+          </>
+        )}
+        {step === "Submit" && (
+          <div className="submit-strip">
+            {["Intent", "Presence", "Blink", "Sign", "Submit"].map((name) => (
+              <span key={name}>
+                <Icon name={name === "Submit" ? "stopwatch" : "check-circle"} size="sm" />
+                {name}
+              </span>
+            ))}
+          </div>
+        )}
+        {step === "Sign" && <span className="sign-figure" aria-hidden />}
+        {index >= 4 && <Icon name={["pulse", "check", "close"][index - 4]} size="lg" />}
+      </Mindprint>
       <div>
         <p>{stages[index]}</p>
         <p className="mono-note">

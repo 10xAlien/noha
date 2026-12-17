@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui";
 import { useApp } from "@/lib/app";
-import { vaultApi } from "@/lib/vault";
+import { type VaultSnapshot, vaultApi } from "@/lib/vault";
 import { Notice } from "./layout";
 
 type Operation = "export" | "import" | "erase";
@@ -11,7 +11,7 @@ const titles = {
   erase: "Delete local vault",
 };
 
-export function Portable() {
+export function Portable({ onImport }: { onImport?: (vault: VaultSnapshot) => void }) {
   const { vault, present, setVault, toast, refresh } = useApp();
   const [view, choose] = useState<Operation>();
   const [kit, setKit] = useState<{ archive: string; code: string }>();
@@ -47,8 +47,14 @@ export function Portable() {
       } else if (op === "import") {
         if (!file || file.size > 8 * 1024 * 1024)
           throw Error("Select a Noha recovery file up to 8 MB.");
-        setVault(await vaultApi.importKit(revision, await file.text(), input.trim().toLowerCase()));
+        const next = await vaultApi.importKit(
+          revision,
+          await file.text(),
+          input.trim().toLowerCase(),
+        );
+        setVault(next);
         close();
+        onImport?.(next);
         toast("Backup restored · unlock with EEG");
       } else if (account && input === "DELETE") {
         setVault(await vaultApi.erase(revision, account.credentialId));
@@ -81,7 +87,9 @@ export function Portable() {
           {!present && <p>Unlock to export or delete this vault.</p>}
         </div>
       ) : (
-        <Button onClick={() => choose("import")}>{titles.import}</Button>
+        <Button onClick={() => choose("import")}>
+          {onImport ? "Restore account" : titles.import}
+        </Button>
       )}
       {view && (
         <Dialog label={titles[view]} className="id-dialog" onClose={close} locked={busy}>

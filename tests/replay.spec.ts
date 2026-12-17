@@ -44,7 +44,10 @@ test("the replay tour distinguishes the vault from optional network signing", as
     if (step === 5) await expect(tour).toContainText(testnet ? "Create and fund" : "local wallet");
     if (step === 6)
       await expect(tour).toContainText(testnet ? "Approve with your mind" : "transfer stays local");
-    if (step === 8) await expect(tour).toContainText("Two 90-second windows");
+    if (step === 8)
+      await expect(tour).toContainText(
+        testnet ? "Two 90-second windows" : "The local signing window",
+      );
     if (step === 9) await expect(tour).toContainText("encrypted local backup");
     await page.keyboard.press("ArrowRight");
   }
@@ -225,7 +228,8 @@ test("enroll, reject another participant, restore, sign and verify both factors"
   await expect(btn("Enroll with EEG")).toBeEnabled({ timeout: 30000 });
   await expect(page.locator(".spectrum polyline")).toHaveCount(4);
   await shot("start");
-  await btn("Enroll with EEG").click();
+  // The presence pill keeps the compact vault controls available alongside guided authentication.
+  await page.getByRole("button", { name: /Set up vault/ }).click();
   await expect(page.getByLabel("Enrollment recording")).toHaveValue("46");
   await shot("day1");
   await click("Enroll vault");
@@ -240,7 +244,7 @@ test("enroll, reject another participant, restore, sign and verify both factors"
   await shot("refused");
   expect((await state()).unlockedUntil).toBeNull();
   await page.reload();
-  await btn("Unlock with EEG").click();
+  await page.getByRole("button", { name: /Vault locked/ }).click();
   await expect(page.getByLabel("Reading", { exact: true })).toHaveValue("4");
   await click("Unlock vault");
   await expect(dialog.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
@@ -335,7 +339,8 @@ test("enroll, reject another participant, restore, sign and verify both factors"
   expect(reissued.unlockedUntil).toBeNull();
   // Use a new disposable account for the 86 XLM order. The previous one has 55 XLM left.
   await page.keyboard.press("Escape");
-  await page.goto(`${web}/?view=onboarding`);
+  await page.goto(web);
+  await page.getByRole("button", { name: /Vault locked/ }).click();
   await dialog.getByText("Manage vault", { exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Replace vault" })).toBeDisabled();
   await expect(dialog).toContainText("Unlock with EEG to replace this vault.");

@@ -32,6 +32,7 @@ const screens: Partial<Record<View, () => React.ReactNode>> = {
   testnet: Stellar,
   attacks: AttackLab,
   transparency: Transparency,
+  authentication: Onboarding,
   onboarding: Onboarding,
   restore: Restore,
   security: Security,
@@ -40,7 +41,15 @@ const screens: Partial<Record<View, () => React.ReactNode>> = {
   send: Send,
   agents: Agents,
 };
-const main: View[] = ["console", "wallet", "attacks", "security", "agents", "transparency"];
+const main: View[] = [
+  "console",
+  "authentication",
+  "wallet",
+  "security",
+  "attacks",
+  "agents",
+  "transparency",
+];
 const replaySubtitles: Partial<Record<View, string>> = {
   console: "Enroll on day one. Unlock and sign on a later visit.",
   wallet: "Your local balance, signed activity and spending limit.",
@@ -55,7 +64,7 @@ const museSubtitles: Partial<Record<View, string>> = {
   send: "Sign a local XLM instruction with a separate Muse 2 recording.",
   attacks: "Run local checks or inspect archived evidence.",
 };
-const tabs = ["Console", "Wallet", "Attacks", "Security"];
+const tabs = ["Console", "Auth", "Wallet", "Security"];
 function locationView(): View {
   const view = new URLSearchParams(location.search).get("view");
   return view && Object.hasOwn(nav, view) ? (view as View) : "console";
@@ -190,7 +199,9 @@ export default function Home() {
   const routedVault = mode === "replay" && screen === "restore";
   const Screen = routedVault ? NeuralConsole : screens[screen];
   const active = screen === "history" || screen === "send" ? "wallet" : screen;
-  const full = !routedVault && (screen === "onboarding" || screen === "restore");
+  const full =
+    !routedVault &&
+    (screen === "authentication" || screen === "onboarding" || screen === "restore");
   const startTour = () => {
     go("console");
     setTour(1);
@@ -206,6 +217,7 @@ export default function Home() {
     <button
       type="button"
       key={key}
+      aria-label={key === "authentication" ? nav[key][0] : undefined}
       aria-current={key === active ? "page" : undefined}
       onClick={() => go(key)}
     >
@@ -221,7 +233,7 @@ export default function Home() {
   );
   const body = !mode ? (
     <GlassPanel className="empty-engine">
-      <Mindprint still>
+      <Mindprint quiet>
         <Icon name="close" />
       </Mindprint>
       <h3>{connection === "connecting" ? "Connecting…" : "Neural engine offline"}</h3>
@@ -288,7 +300,7 @@ export default function Home() {
               {body}
             </main>
             <nav className="tabbar" aria-label="Mobile">
-              {links.slice(0, 4)}
+              {links.slice(0, tabs.length)}
               <button type="button" onClick={() => setOverlay("more")}>
                 <Icon name="hamburger-menu" />
                 More
@@ -299,7 +311,7 @@ export default function Home() {
         {overlay === "more" && (
           <Dialog label="More" onClose={() => setOverlay(null)}>
             <nav className="extra-nav">
-              {links.slice(4)}
+              {links.slice(tabs.length)}
               {judge}
             </nav>
             <Button onClick={() => setOverlay(null)}>Close</Button>

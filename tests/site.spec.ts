@@ -7,6 +7,43 @@ const site = `${webUrl}/site`;
 
 test.use({ reducedMotion: "reduce" });
 
+test("Authentication leads to the active local engine from the site and the phone tabs", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const navigation = page.getByRole("navigation", { name: "Main" });
+  await page.goto(site);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 1024, 981]) {
+    await page.setViewportSize({ width, height: 900 });
+    const link = navigation.getByRole("link", { name: "Authentication" });
+    await expect(link).toBeVisible();
+    expect(
+      await navigation.evaluate((bar) =>
+        Array.from(bar.children).every(
+          (el) => el.getBoundingClientRect().bottom <= bar.getBoundingClientRect().bottom + 1,
+        ),
+      ),
+      `All navigation items fit on one row at ${width}px`,
+    ).toBe(true);
+    if (process.env.NOHA_SCREENSHOTS === "1")
+      await page.screenshot({ path: `.cache/ui/auth-landing-${width}.png` });
+  }
+  await navigation.getByRole("link", { name: "Authentication" }).click();
+  await expect(page).toHaveURL(`${webUrl}/?view=authentication`);
+  const auth = page.getByRole("main", { name: "Authentication" });
+  await expect(auth).toContainText("MOCK");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(webUrl);
+  await expect(page.getByText("MOCK", { exact: true })).toBeVisible();
+  const tab = page
+    .getByRole("navigation", { name: "Mobile" })
+    .getByRole("button", { name: "Authentication" });
+  await expect(tab).toBeInViewport();
+  await tab.click();
+  await expect(auth).toContainText("MOCK");
+});
+
 async function expectPlayback(video: Locator) {
   await expect
     .poll(() =>
@@ -237,7 +274,7 @@ test("research separates the current replay measurements from earlier trials", a
   const payments = page
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: "Unlock and sign", exact: true }) });
-  await expect(payments.locator("dd")).toHaveText(["12/12", "10/40", "0/440", "4/20"]);
+  await expect(payments.locator("dd")).toHaveText(["12/12", "14/40", "0/440", "7/20"]);
   await expect(page.getByRole("row").filter({ hasText: "Earlier joint model" })).toContainText(
     "1–3/1,125",
   );
@@ -289,4 +326,28 @@ test("browser-only demo locks on drowsiness, exposes receipts and never calls th
   await expect(page.locator('a[href^="https://stellar.expert/"]')).toHaveCount(8);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   expect(connections).toEqual([]);
+});
+
+test.describe("touch motion", () => {
+  test.use({ hasTouch: true });
+  test("the four landing planes move on touch screens and stop for reduced motion", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(site);
+    const hero = page.locator(".site-object").first();
+    await hero.scrollIntoViewIfNeeded();
+    const planes = hero.locator("g[data-depth]:has(text)");
+    const transforms = () =>
+      planes.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("transform")));
+    await expect(planes).toHaveCount(4);
+    await expect.poll(async () => new Set((await transforms()).filter(Boolean)).size).toBe(4);
+    const previous = await transforms();
+    await expect
+      .poll(async () => (await transforms()).every((value, i) => value !== previous[i]))
+      .toBe(true);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(transforms).toEqual([null, null, null, null]);
+  });
 });

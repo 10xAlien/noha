@@ -33,8 +33,8 @@ function Hero() {
             is the key.
           </h1>
           <p>
-            Enroll with one day’s brain signal. Unlock a month later and use another reading to sign
-            a payment on Stellar testnet.{" "}
+            Enroll with one day’s brain signal. Unlock on a later visit and use a separate reading
+            to sign a payment locally.{" "}
             {hosted
               ? "Explore the simulation in your browser or run public EEG locally."
               : "Try public EEG recordings without a headset."}

@@ -79,7 +79,7 @@
     flex-wrap: wrap;
   }
   .id-replay .id-body .day-fields > * {
-    flex-basis: calc(2 * var(--space-20));
+    flex-basis: calc(2 * var(--space-20) + var(--space-6));
   }
   .id-replay .id-lines,
   .id-replay .id-sensors {

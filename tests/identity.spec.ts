@@ -86,3 +86,47 @@ test("reissue changes the mock credential and locks spending", async ({ page, re
   await expect(page.getByText(/^mock-credential-\d+$/)).toBeVisible();
   await expect(button(page, "Unlock to reissue")).toBeVisible();
 });
+
+test("each mindprint line flows separately and respects reduced motion at runtime", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(`${web}?view=authentication`);
+  const drawing = page.locator(".id-visual .mindprint");
+  await expect(drawing).toBeInViewport();
+  const geometry = () =>
+    drawing.evaluate((svg) =>
+      Array.from(svg.querySelectorAll("polygon"), (line) =>
+        Array.from(line.points, ({ x, y }) => Math.hypot(x - 160, y - 160)),
+      ),
+    );
+  const initial = await geometry();
+  expect(initial).toHaveLength(4);
+  await expect
+    .poll(async () => {
+      const current = await geometry();
+      return current.map((points, i) => {
+        const changes = points.map((r, j) => r - (initial[i]?.[j] ?? Number.NaN));
+        // A rigid zoom leaves almost the same displacement at every bearing.
+        return Math.max(...changes) - Math.min(...changes) > 0.4;
+      });
+    })
+    .toEqual([true, true, true, true]);
+  const lines = await geometry();
+  for (const [i, line] of lines.entries()) {
+    expect(line).toHaveLength(180);
+    expect(Math.max(...line)).toBeLessThan(160);
+    if (i > 0) expect(line.every((r, j) => r > (lines[i - 1]?.[j] ?? Number.NaN))).toBe(true);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await drawing.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  const paused = await geometry();
+  await drawing.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  expect(await geometry()).toEqual(paused);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(geometry).not.toEqual(paused);
+});

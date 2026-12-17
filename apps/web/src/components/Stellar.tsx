@@ -309,7 +309,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
         </div>
         <div className="stellar-visual" data-working={waiting} data-done={done}>
           <Mindprint
-            still={!waiting}
+            quiet={!waiting}
             progress={state.steps.filter((step) => step.status === "SUCCESS").length * 20}
           >
             <Icon

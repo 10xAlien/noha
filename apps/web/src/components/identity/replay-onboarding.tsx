@@ -7,6 +7,7 @@ import {
   readingName,
   Signer,
   signingReading,
+  unusedReadings,
 } from "@/components/CrossDay";
 import { AddPasskey } from "@/components/LocalPasskey";
 import { Button, Chip, HeartbeatPulse, Icon } from "@/components/ui";
@@ -16,6 +17,7 @@ import { receiptUrl, vaultApi } from "@/lib/vault";
 import { useAction } from "./hooks";
 import { date } from "./kit";
 import { Detail, Flow, Notice, Point, ProgressLine, Visual } from "./layout";
+import { Portable } from "./Portable";
 import { HeadMap, RecordingSensors } from "./sensors";
 import "./replay-onboarding.css";
 
@@ -24,9 +26,9 @@ const steps = ["Source", "Signal", "Enroll", "Backup", "Unlock", "Account"];
 export function ReplayOnboarding() {
   const { vault, go } = useApp();
   return vault ? (
-    <div className="id-replay">
+    <main className="id-replay" aria-label="Authentication">
       <Setup vault={vault} />
-    </div>
+    </main>
   ) : (
     <CrossDayPanel close={() => go("console")} />
   );
@@ -56,12 +58,14 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
   const { go, startTour, setVault, refresh, present } = useApp();
   const { local, muse, defaultPerson, account, revision, persistent, lastProof, passkey } = vault;
   const { run, busy, error, setError } = useAction();
-  const [step, setStep] = useState(0);
-  const [person, choose] = useState(defaultPerson);
+  // Resume from the engine's active credential. A refresh cannot reopen an expired window.
+  const [returning, setReturning] = useState(!!account);
+  const [step, setStep] = useState(account ? (present ? 7 : 5) : 0);
+  const [person, choose] = useState(vault.owner ?? defaultPerson);
   const [minute, read] = useState(() => firstReading(vault));
-  const [probe, selectProbe] = useState(defaultPerson);
+  const [probe, selectProbe] = useState(vault.owner ?? defaultPerson);
   const [check, report] = useState<EnrollmentQuality>();
-  const [signer, pin] = useState<string>();
+  const [signer, pin] = useState(account?.credentialId);
   const [adding, showPasskey] = useState(false);
   const source = local ? "Local EEG" : `Participant ${person}`;
   const other = muse && probe !== person;
@@ -77,6 +81,24 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
   function move(next: number) {
     setError("");
     setStep(next);
+  }
+
+  function resume(next: VaultSnapshot) {
+    if (!next.account || next.owner === null) return;
+    pin(next.account.credentialId);
+    choose(next.owner);
+    selectProbe(next.owner);
+    read(firstReading(next));
+    setReturning(true);
+    move(5);
+  }
+
+  function lock() {
+    run(async () => {
+      const next = await request(vaultApi.lock(revision));
+      setVault(next);
+      resume(next);
+    });
   }
 
   async function request<T>(operation: Promise<T>) {
@@ -133,7 +155,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         throw Error("The vault changed. Review the signer in the console.");
       }
       setVault(next);
-      move(action === "unlock" ? 6 : 4);
+      move(action === "restore" ? 4 : returning ? 7 : 6);
     });
   }
 
@@ -148,13 +170,12 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
     </Button>
   );
   const consoleButton = (
-    <Button variant="primary" onClick={close}>
+    <Button variant="primary" disabled={busy} onClick={close}>
       Open the console
     </Button>
   );
 
-  // A direct visit with a previous enrollment always opens the existing vault.
-  // Never let setup replace a signer created in another tab.
+  // Never let an in-progress review overwrite a signer changed in another tab.
   if ((account && signer !== account.credentialId && !busy) || (step >= 4 && !account))
     return <CrossDayPanel close={close} />;
 
@@ -163,7 +184,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       <Flow
         {...shared}
         display
-        eyebrow="Welcome"
+        eyebrow="Authentication"
         title="Your mind is the key."
         body={
           muse
@@ -185,10 +206,10 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         }}
         footer={
           <>
-            {tour}
             <Button variant="ghost" onClick={close}>
               Go to console
             </Button>
+            <Portable onImport={resume} />
             <Button variant="primary" icon="alt-arrow-right" onClick={() => move(1)}>
               Get started
             </Button>
@@ -233,11 +254,13 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         {...shared}
         title="Choose a signal source"
         body={
-          muse
-            ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
-            : local
-              ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
-              : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
+          vault.museProfile === "v4.1"
+            ? "Try participant 2, 5 or 11 to unlock and sign on two later visits. Muse 2 v4.1 uses only Visit 2 for calibration and enrollment."
+            : muse
+              ? "Choose a HEROIC participant. Noha checks the Muse 2 recordings from Visit 2 before creating a vault."
+              : local
+                ? "Noha reads the two visits configured on this computer. Only the first visit is used for enrollment."
+                : "Choose a public recording for day one. Try the selected example first, then explore another participant with a new vault."
         }
         stage={{
           label: "Recording layout",
@@ -464,6 +487,7 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       <Flow
         {...shared}
         step={5}
+        eyebrow={returning ? "Authentication · Welcome back" : undefined}
         title={expired ? "Unlock the vault again" : "Unlock with a later recording"}
         body={
           expired
@@ -481,8 +505,8 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
         }}
         footer={
           <>
-            <Button variant="ghost" disabled={busy} onClick={() => move(4)}>
-              Back
+            <Button variant="ghost" disabled={busy} onClick={returning ? close : () => move(4)}>
+              {returning ? "Go to console" : "Back"}
             </Button>
             <Button
               variant="primary"
@@ -524,11 +548,13 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
                 ? "Each return reading pairs distinct eyes-open and eyes-closed recordings."
                 : "Each reading pairs 60 s eyes open with 60 s eyes closed. First download ≈ 15 MB. If a reading fails, try another minute."}
         </Notice>
-        <div>
-          <Button variant="ghost" disabled={busy} onClick={close}>
-            Finish later
-          </Button>
-        </div>
+        {!returning && (
+          <div>
+            <Button variant="ghost" disabled={busy} onClick={close}>
+              Finish later
+            </Button>
+          </div>
+        )}
       </Flow>
     );
   }
@@ -593,12 +619,12 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
     <Flow
       {...shared}
       display
-      eyebrow="All set"
+      eyebrow="Authentication · Vault unlocked"
       title="You’re in."
       body={
         muse
-          ? `${readingName(vault, vault.unlockMinute)} unlocked the Visit 2 signer. Sign a local payment with ${readingName(vault, signingReading(vault, vault.minutes))}.`
-          : "Your return recording unlocked the signer you enrolled on day one. Open the console to sign with a different reading."
+          ? `${readingName(vault, vault.unlockMinute)} unlocked your vault. Sign with ${readingName(vault, signingReading(vault, unusedReadings(vault)))}.`
+          : "Your return recording unlocked the signer you enrolled on day one. Sign a local payment with a different reading."
       }
       stage={{
         label: "Verified",
@@ -609,15 +635,29 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
       }}
       footer={
         <>
-          {tour}
+          {returning ? (
+            <Button variant="ghost" icon="lock-keyhole-minimalistic" disabled={busy} onClick={lock}>
+              Lock vault
+            </Button>
+          ) : (
+            tour
+          )}
           {consoleButton}
         </>
       }
     >
       {warning}
       <div className="id-options">
+        <button type="button" disabled={busy} onClick={() => go("send")}>
+          <Point
+            icon="plain-3"
+            title="Sign a local payment"
+            detail="Review an instruction in simulated XLM"
+          />
+          <Icon name="alt-arrow-right" />
+        </button>
         {vault.testnet && (
-          <button type="button" onClick={() => go("testnet")}>
+          <button type="button" disabled={busy} onClick={() => go("testnet")}>
             <Point
               icon="global"
               title="Open Stellar testnet"
@@ -626,14 +666,6 @@ function Setup({ vault }: { vault: VaultSnapshot }) {
             <Icon name="alt-arrow-right" />
           </button>
         )}
-        <button type="button" onClick={() => go("send")}>
-          <Point
-            icon="plain-3"
-            title="Sign a local payment"
-            detail="Review an instruction in simulated XLM"
-          />
-          <Icon name="alt-arrow-right" />
-        </button>
         {lastProof?.kind === "unlock" && lastProof.commitment === signer && (
           <a className="id-receipt" href={receiptUrl(lastProof.id)} download>
             <Point

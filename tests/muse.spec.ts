@@ -47,43 +47,66 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     local: false,
     owner: null,
     persistent: false,
-    museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4" : "v3.1",
+    museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4.1" : "v3.1",
     testnet: false,
     passkey: false,
   });
   expect((await request.get(`${vault}/testnet`, { headers })).status()).toBe(404);
-  const owner = fresh.defaultPerson;
+  const owner = Number(process.env.NOHA_TEST_WEARER ?? fresh.defaultPerson);
   const other = (owner % 12) + 1;
   await page.setViewportSize({ width: 1440, height: 900 });
   const capture = async (step: string) => {
     if (process.env.NOHA_SCREENSHOTS === "1")
-      await page.screenshot({ path: `.cache/ui/muse-${step}.png`, fullPage: true });
+      await page.screenshot({ path: `.cache/ui/muse-${step}.png`, fullPage: step !== "landing" });
   };
   await page.goto(`${localUrl}/?view=transparency`);
-  const singleDay = fresh.museProfile === "v4";
+  const singleDay = fresh.museProfile === "v4.1";
   const results = page.locator(".measures");
   await expect(results).toContainText(`HEROIC · Muse 2 · ${fresh.museProfile}`);
   await expect(results).toContainText(singleDay ? "only Visit 2" : "visits 2 and 3");
-  await expect(results).toContainText(`${singleDay ? 2 : 8} of 12 wearers`);
-  await expect(results).toContainText(`both checks passed on ${singleDay ? 4 : 11} of 20 visits`, {
+  const filename = `muse-${fresh.museProfile}.json`;
+  const archived = JSON.parse(readFileSync(`ml/metrics/${filename}`, "utf8"));
+  const { people_at_least_once, both_on_return_days } = archived.same_returns_every_run;
+  await expect(results).toContainText(`${people_at_least_once} of 12 wearers`);
+  await expect(results).toContainText(`both checks passed on ${both_on_return_days} of 20 visits`, {
     ignoreCase: true,
   });
   await expect(results).toContainText("0 of 440 other-person attempts verified");
+  const clips = Object.values<Record<string, { other_attempts: number }>>(archived.controls)
+    .flatMap((group) => Object.entries(group))
+    .reduce((n, [width, row]) => n + (width === "full" ? 0 : row.other_attempts), 0);
+  expect(clips).toBeGreaterThan(0);
   await expect(results).toContainText(
-    `0 of ${singleDay ? "7,116" : "16,466"} other-person attempts`,
+    `0 of ${clips.toLocaleString("en-US")} other-person attempts`,
   );
-  const evidence = `/evidence/muse-${fresh.museProfile}.json`;
+  const evidence = `/evidence/${filename}`;
   await expect(results.getByRole("link", { name: /measurements/ })).toHaveAttribute(
     "href",
     evidence,
   );
   const report = await request.get(`${localUrl}${evidence}`);
   expect(report.ok()).toBe(true);
-  expect(await report.json()).toEqual(
-    JSON.parse(readFileSync(`ml/metrics/muse-${fresh.museProfile}.json`, "utf8")),
-  );
+  expect(await report.json()).toEqual(archived);
+  if (singleDay) {
+    await expect(results).toContainText("3 of 8 wearers");
+    const independent = "/evidence/muse-v4.1-independent.json";
+    await expect(
+      results.getByRole("link", { name: "Download independent results" }),
+    ).toHaveAttribute("href", independent);
+    expect(await (await request.get(localUrl + independent)).json()).toEqual(
+      JSON.parse(readFileSync("ml/metrics/muse-v4.1-independent.json", "utf8")),
+    );
+  }
   await capture(`transparency-${fresh.museProfile}`);
-  await page.goto(localUrl);
+  const auth = page.getByRole("main", { name: "Authentication" });
+  await page.goto(`${localUrl}/site`);
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Authentication" })).toBeVisible();
+  await capture("landing");
+  await menu.getByRole("link", { name: "Get started" }).click();
+  await expect(auth).toBeVisible();
+  await screen("Your mind is the key.");
+  await button("Go to console").click();
   await expect(button("Open setup")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("REPLAYED", { exact: true })).toBeVisible();
   await expect(page.locator(".liveness")).toContainText(`HEROIC · Muse 2 ${fresh.museProfile}`);
@@ -91,11 +114,17 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await expect(page.locator(".trial")).toHaveCount(0);
   await expect(page.locator(".signal polyline")).toHaveCount(4);
   await capture("console");
-  await button("Open setup").click();
+  await button("Enroll with EEG").click();
+  await expect(page).toHaveURL(`${localUrl}/?view=authentication`);
+  await expect(auth).toBeVisible();
+  await capture("authentication");
   await screen("Your mind is the key.");
   await button("Get started").click();
   await screen("Choose a signal source");
-  await expect(field("Enrollment recording")).toHaveValue(String(owner));
+  await expect(field("Enrollment recording")).toHaveValue(String(fresh.defaultPerson));
+  if (singleDay) await expect(auth).toContainText("Muse 2 v4.1");
+  if (owner !== fresh.defaultPerson)
+    await field("Enrollment recording").selectOption(String(owner));
   await expect(field("Enrollment recording").locator("option")).toHaveCount(12);
   await expect(page.getByText("Visit 2 · Recordings A and B", { exact: false })).toBeVisible();
   await button("Check signal").click();
@@ -112,6 +141,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   expect(enrolled.account?.credentialId).toBe(signer);
   await button("Continue").click();
   await screen("Unlock with a later recording");
+  await capture("authentication-unlock");
   const reading = field("Reading");
   await expect(reading.locator("option")).toHaveText(
     ["Visit 4 · A", "Visit 4 · B", "Visit 5 · A", "Visit 5 · B"].slice(0, enrolled.minutes.length),
@@ -170,11 +200,14 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   }
   await button("Continue").click();
   await screen("You’re in.");
+  await capture("authenticated");
   await verify(/Download the unlock receipt/, unlock);
   await button("Open the console").click();
   await expect(button("Sign a payment")).toBeVisible();
   await expect(page.getByRole("button", { name: /Stellar testnet/i })).toHaveCount(0);
-  await button("Sign a payment").click();
+  await button("Authentication").click();
+  await screen("You’re in.");
+  await page.getByRole("button", { name: /Sign a local payment/ }).click();
   await page.getByLabel("You send").fill("25");
   await button("Review").click();
   const approval = page.getByRole("dialog", { name: "Approve with your mind" });
@@ -182,6 +215,14 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await expect(field("Signing recording")).toHaveValue(String(owner));
   await expect(reading).toHaveValue("2");
   await expect(reading.locator('option[value="1"]')).toHaveCount(0);
+  const rings = approval.locator(".mindprint polygon");
+  await expect(rings).toHaveCount(4);
+  const positions = () =>
+    rings.evaluateAll((lines) => lines.map((line) => line.getAttribute("points")));
+  const beforeMotion = await positions();
+  await expect
+    .poll(async () => (await positions()).every((p, i) => p !== beforeMotion[i]))
+    .toBe(true);
   await capture("approve");
   await button("Approve with your mind").click();
   await screen("Signature verified");
@@ -216,15 +257,22 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await action("Restore backup").click();
   await expect(action("Unlock vault")).toBeEnabled();
   expect((await state()).account?.credentialId).toBe(signer);
+  await action("Close vault").click();
+  await button("Authentication").click();
+  await screen("Unlock with a later recording");
+  await page.reload();
+  await expect(auth).toBeVisible();
+  await screen("Unlock with a later recording");
+  await expect(field("Return recording")).toHaveValue(String(owner));
+  await expect(button("Enroll vault")).toHaveCount(0);
   await reading.selectOption("3");
-  await action("Unlock vault").click();
-  await expect(dialog.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
-    timeout: 30_000,
-  });
+  await capture("mobile-authentication");
+  await button("Unlock vault").click();
+  await screen("You’re in.");
   await capture("mobile-restored");
   const later = await state();
   expect(later.lastProof).toMatchObject({ commitment: signer, kind: "unlock", minute: 3 });
-  await action("Send").click();
+  await page.getByRole("button", { name: /Sign a local payment/ }).click();
   await page.getByLabel("You send").fill("2");
   await button("Review").click();
   await expect(reading).toHaveValue("4");
@@ -289,7 +337,14 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   await expect(button("Delete vault")).toBeDisabled();
   await page.getByLabel("Confirmation").fill("DELETE");
   await button("Delete vault").click();
-  await button("Import encrypted backup").click();
+  await expect(button("Import encrypted backup")).toBeVisible();
+  await page.goto(`${localUrl}/site`);
+  await button("Open menu").click();
+  await page
+    .getByRole("dialog", { name: "Menu" })
+    .getByRole("link", { name: "Authentication" })
+    .click();
+  await button("Restore account").click();
   expect((await state()).account).toBeNull();
   await page.getByLabel("Backup file").setInputFiles({
     name: "test.noha",
@@ -298,17 +353,17 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
   });
   await page.getByLabel("Recovery code").fill(code);
   await button("Restore from file").click();
-  await expect(button("Unlock with EEG").first()).toBeVisible();
+  await screen("Unlock with a later recording");
   const imported = await state();
   expect(imported.account?.credentialId).toBe(signer);
   expect(imported.unlockedUntil).toBeNull();
   expect(imported.account?.balances.XLM).toBe("473.00");
   expect(imported.account?.rules).toContain("agent-revoked");
-  await button("Unlock with EEG").first().click();
-  await action("Unlock vault").click();
-  await expect(dialog.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
-    timeout: 30000,
-  });
+  await button("Unlock vault").click();
+  await screen("You’re in.");
   expect((await state()).lastProof?.commitment).toBe(signer);
+  await button("Lock vault").click();
+  await screen("Unlock with a later recording");
+  expect((await state()).unlockedUntil).toBeNull();
   expect(errors).toEqual([]);
 });

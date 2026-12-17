@@ -645,21 +645,21 @@ export function Research() {
             <code>make eval-muse-v3-1</code>
           </article>
           <article className="site-panel site-stack">
-            <small>v4 · One date for calibration</small>
+            <small>v4.1 · One date for calibration</small>
             <h3>Unlock and sign</h3>
             <p>
-              Training and enrollment both used Visit 2 alone. Two people passed on both later
-              dates. Participant 5 used Visit 4 to authorize a 0.10 XLM testnet payment.
+              Calibration and enrollment used Visit 2 alone. Four wearers verified on every
+              available return. Three of the eight with two return dates passed both.
             </p>
             <Rows
               items={[
                 ["Enrolled", "12/12"],
-                ["Owner passed", "10/40"],
+                ["Owner passed", "14/40"],
                 ["Others passed", "0/440"],
-                ["Visits with both", "4/20"],
+                ["Visits with both", "7/20"],
               ]}
             />
-            <code>make eval-muse-v4</code>
+            <code>make eval-muse-v4-1</code>
           </article>
           <article className="site-panel site-stack">
             <small>Independent Muse 2 recordings · Ahn and Lee</small>
