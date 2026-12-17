@@ -3,7 +3,12 @@ import type { VaultSnapshot } from "@noha/protocol";
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app";
 import { getReplayMetrics } from "@/lib/evidence";
+import v2 from "../../../../ml/metrics/muse.json";
+import v31 from "../../../../ml/metrics/muse-v3.1.json";
+import v3 from "../../../../ml/metrics/muse-v3.json";
+import v4 from "../../../../ml/metrics/muse-v4.json";
 import { readingName } from "./CrossDay";
+import { ScoreCurves } from "./ScoreCurves";
 import { Button, GlassPanel, Heading, Icon } from "./ui";
 import "@/styles/lab.css";
 
@@ -197,14 +202,47 @@ const costs = [
   ["ML-DSA-44", 1574740],
   ["Ed25519", 752576],
 ] as const;
+const museStudies = { v2, v3, "v3.1": v31, v4 };
+type MuseTrials = typeof v4.controls.external_confirmation.full;
+
+function runRange(values: number[]) {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return low === high ? String(low) : `${low}–${high}`;
+}
+
 function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
   const { go } = useApp();
+  const profile = vault.museProfile;
+  if (!profile || !Object.hasOwn(museStudies, profile))
+    return (
+      <GlassPanel className="measures">
+        <Heading eyebrow="HEROIC · Muse 2" title="Public EEG replay" />
+        <p>Measurements for this profile are unavailable.</p>
+      </GlassPanel>
+    );
+  const report = museStudies[profile as keyof typeof museStudies];
+  const controls = "controls" in report ? report.controls : null;
+  const external = controls?.external_confirmation.full;
+  const clips = Object.values<Record<string, MuseTrials>>(controls ?? {}).flatMap((group) =>
+    Object.entries(group).flatMap(([width, counts]) => (width === "full" ? [] : [counts])),
+  );
+  const runs = report.runs.map((run) =>
+    Object.values(run.visits).flatMap((visit) => Object.values(visit.readings)),
+  );
+  function count(key: keyof (typeof runs)[number][number]) {
+    const perRun = runs.map((readings) => readings.reduce((sum, row) => sum + row[key], 0));
+    return runRange(perRun);
+  }
+  const { both_on_return_days: both, people_at_least_once: people } = report.same_returns_every_run;
   return (
     <GlassPanel className="measures">
-      <Heading eyebrow="HEROIC · Muse 2" title="Public EEG replay" />
+      <Heading eyebrow={`HEROIC · Muse 2 · ${profile}`} title="Public EEG replay" />
       <p>
-        The model learned from visits 2 and 3 of these 12 wearers. The vault checks separate sets of
-        four-second EEG intervals for unlock and signing.
+        {profile === "v4"
+          ? "Training and enrollment used only Visit 2 from these 12 wearers."
+          : "The model learned from visits 2 and 3 of these 12 wearers."}{" "}
+        Separate sets of four-second EEG intervals supply the unlock and payment checks.
       </p>
       <div>
         <div className="fact">
@@ -216,9 +254,54 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
         </div>
         <div className="fact">
           <span>Visits 4 and 5</span>
-          <span>Both checks passed on 12 of 20 visits</span>
-          <span className="sub">8 of 12 people · 0 of 440 other-person attempts per run</span>
+          <span>
+            Both checks passed on {both} of {report.return_days} visits
+          </span>
+          <span className="sub">
+            {people} of {report.enrolled} wearers passed both checks on at least one date in all{" "}
+            {report.protocol.runs} runs.
+          </span>
         </div>
+        <div className="fact">
+          <span>Per run</span>
+          <span>
+            {count("owner_verified")} of {count("owner_attempts")} owner attempts verified
+          </span>
+          <span className="sub">
+            {count("other_verified")} of {count("other_attempts")} other-person attempts verified
+          </span>
+        </div>
+        {external && (
+          <div className="fact">
+            <span>Ahn · Muse 2</span>
+            <span>{external.readings} reserved recordings</span>
+            <span className="sub">
+              {external.reached} reached key recovery · {runRange(external.other_verified)} of{" "}
+              {external.other_attempts} other-person attempts verified per run
+            </span>
+          </div>
+        )}
+        {clips.length > 0 && (
+          <div className="fact">
+            <span>Shorter clips</span>
+            <span>HEROIC and Ahn</span>
+            <span className="sub">
+              {runRange(
+                report.runs.map((_, i) =>
+                  clips.reduce((sum, row) => sum + row.other_verified[i], 0),
+                ),
+              )}{" "}
+              of {clips.reduce((sum, row) => sum + row.other_attempts, 0).toLocaleString("en-US")}{" "}
+              other-person attempts verified per run on shorter and shifted clips.
+            </span>
+          </div>
+        )}
+        {profile === "v3" && (
+          <p className="sub">
+            A separate v3 stress test verified five wrong-person signatures on shorter external
+            clips. Public replay uses full recordings.
+          </p>
+        )}
         {vault.account && (
           <div className="fact">
             <span>Return</span>
@@ -239,6 +322,9 @@ function MuseRecordings({ vault }: { vault: VaultSnapshot }) {
       <Button onClick={() => go(vault.account ? "security" : "onboarding")}>
         {vault.account ? "Review in Security" : "Open setup"}
       </Button>
+      <a className="mono-note" href={`/evidence/muse-${profile}.json`} download>
+        Download {profile} measurements
+      </a>
     </GlassPanel>
   );
 }
@@ -251,8 +337,10 @@ export function Transparency() {
         ["Channels", "Four", "AF7 / AF8 / TP9 / TP10"],
         ["Signature", "Local", "ML-DSA-44"],
         ["Unlock", "90 seconds", "A separate recording signs each payment"],
-        ["Wallet", "Simulated XLM", "Local instructions only"],
-        ["Attack Lab", "Archive", "Separate experiments"],
+        vault.testnet
+          ? ["Wallet", "Stellar testnet", "Separate from the local simulated balance"]
+          : ["Wallet", "Simulated XLM", "Local instructions only"],
+        ["Attack Lab", "Local checks", "Fresh runs and archived controls"],
       ]
     : [
         [
@@ -275,8 +363,8 @@ export function Transparency() {
         ["Heartbeat", "Testnet", "90-second contract window"],
         [
           "Attack Lab",
-          mode === "mock" ? "Local" : "Archive",
-          mode === "mock" ? "Fixed test fixtures" : "Includes testnet receipts",
+          "Local checks",
+          mode === "mock" ? "Fixed test fixtures" : "Fresh runs and archived testnet receipts",
         ],
         ["Quantum break", "Simulated", "Fee-payer compromise assumed"],
         ["Passkeys", vault?.passkey ? "Registered" : "Optional", "Local WebAuthn above 100 XLM"],
@@ -310,6 +398,7 @@ export function Transparency() {
           </div>
         </GlassPanel>
       </div>
+      {mode === "replay" && <ScoreCurves />}
       <div className="evidence-pair">
         <GlassPanel>
           <Heading eyebrow="Provenance" title="What’s real" />

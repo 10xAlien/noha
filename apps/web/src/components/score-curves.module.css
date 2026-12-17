@@ -1,0 +1,148 @@
+.panel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel :is(p, figcaption) {
+  font: var(--text-body-s);
+  color: var(--color-text-secondary);
+}
+.panel h4 {
+  font: var(--text-label-m);
+}
+.row, .legend, .links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.row { justify-content: space-between; }
+.choice {
+  display: inline-flex;
+  padding: var(--space-1);
+  border: var(--glass-line);
+  background: var(--color-glass-sheen);
+  border-radius: var(--radius-sm);
+}
+.choice button {
+  color: var(--color-text-secondary);
+  min-height: var(--space-8);
+  min-width: var(--space-12);
+  padding-inline: var(--space-3);
+  font: var(--text-label-m);
+  border-radius: var(--radius-xs);
+}
+.choice button[aria-pressed="true"] {
+  color: var(--color-text-primary);
+  background: var(--color-glass-border-strong);
+}
+.metric { color: var(--color-status-present-text); }
+.reference { color: var(--color-status-challenge-text); }
+.legend, .links { gap: var(--space-5); font: var(--text-label-s); }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.legend span::before {
+  content: "";
+  width: var(--space-2);
+  height: var(--space-2);
+  background: currentColor;
+}
+.legend .metric::before { border-radius: 50%; }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+.figure, .fixed, .rolling { margin: 0; display: grid; gap: var(--space-3); min-width: 0; }
+.figure svg { width: 100%; overflow: visible; }
+.figure text { fill: var(--color-text-secondary); font: var(--text-mono-m); }
+.figure line { stroke: var(--color-chart-track); }
+.figure :is(rect, circle) { fill: currentColor; stroke: var(--color-bg-canvas); }
+.figure > h4 { text-align: center; }
+.comparison {
+  display: grid;
+  grid-template-columns: var(--space-12) minmax(0, 1fr);
+  padding-inline: var(--space-2);
+  column-gap: var(--space-2);
+  align-items: center;
+  font: var(--text-mono-s);
+  border-radius: var(--radius-xs);
+}
+.comparison[data-selected=true] { background: var(--color-glass-hover); }
+.comparison strong { grid-row: span 2; }
+.comparison > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--space-12);
+  align-items: center;
+  gap: var(--space-2);
+  text-align: right;
+}
+.comparison [aria-hidden] {
+  background: var(--color-chart-track);
+  height: var(--space-1);
+}
+.comparison i, .trace i { display:block; background: currentColor; width: 100%; height: 100%; }
+.errors {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.errors section { display:grid; gap:var(--space-2); }
+.errors strong, .trace strong {
+  display: block;
+  color: var(--color-text-primary);
+  font: var(--text-mono-m);
+}
+.rolling {
+  border-top: var(--glass-line);
+  padding-top: var(--space-4);
+}
+.trace {
+  display: grid;
+  align-items: center;
+  gap: var(--space-4);
+  grid-template-columns: 8rem minmax(0, 1fr) 12rem;
+}
+.trace ol {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--space-1);
+  list-style: none;
+}
+.trace li {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  height: var(--space-10);
+  background: var(--color-chart-track);
+}
+.trace .row {
+  color: var(--color-text-secondary);
+  font: var(--text-mono-s);
+  padding-top: var(--space-1);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.links a { color: var(--color-text-link); }
+@media (max-width: 1140px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .figure svg { max-width: 34rem; justify-self: center; }
+}
+@media (max-width: 767px) {
+  .panel { padding: var(--space-4); }
+  .choice button { min-height: var(--space-10); padding-inline: var(--space-2); }
+  .trace { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .trace > div:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .errors strong, .trace strong { font: var(--text-mono-s); }
+}
+@media(max-width: 380px) {
+  .errors, .trace > div:last-child { grid-template-columns: minmax(0, 1fr); }
+}

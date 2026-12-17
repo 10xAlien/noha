@@ -47,6 +47,7 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     local: false,
     owner: null,
     persistent: false,
+    museProfile: process.env.NOHA_MUSE_V4 === "1" ? "v4" : "v3.1",
     testnet: false,
     passkey: false,
   });
@@ -58,6 +59,30 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
     if (process.env.NOHA_SCREENSHOTS === "1")
       await page.screenshot({ path: `.cache/ui/muse-${step}.png`, fullPage: true });
   };
+  await page.goto(`${localUrl}/?view=transparency`);
+  const singleDay = fresh.museProfile === "v4";
+  const results = page.locator(".measures");
+  await expect(results).toContainText(`HEROIC · Muse 2 · ${fresh.museProfile}`);
+  await expect(results).toContainText(singleDay ? "only Visit 2" : "visits 2 and 3");
+  await expect(results).toContainText(`${singleDay ? 2 : 8} of 12 wearers`);
+  await expect(results).toContainText(`both checks passed on ${singleDay ? 4 : 11} of 20 visits`, {
+    ignoreCase: true,
+  });
+  await expect(results).toContainText("0 of 440 other-person attempts verified");
+  await expect(results).toContainText(
+    `0 of ${singleDay ? "7,116" : "16,466"} other-person attempts`,
+  );
+  const evidence = `/evidence/muse-${fresh.museProfile}.json`;
+  await expect(results.getByRole("link", { name: /measurements/ })).toHaveAttribute(
+    "href",
+    evidence,
+  );
+  const report = await request.get(`${localUrl}${evidence}`);
+  expect(report.ok()).toBe(true);
+  expect(await report.json()).toEqual(
+    JSON.parse(readFileSync(`ml/metrics/muse-${fresh.museProfile}.json`, "utf8")),
+  );
+  await capture(`transparency-${fresh.museProfile}`);
   await page.goto(localUrl);
   await expect(button("Open setup")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("REPLAYED", { exact: true })).toBeVisible();
@@ -232,5 +257,57 @@ test("HEROIC Muse 2 rejects another participant and signs locally with separate 
       (op) => `${vault}/${op}`,
     ),
   );
+  await button("Done").click();
+  await page.goto(`${localUrl}/?view=agents`);
+  await button("Deny").click();
+  await button("Simulate request").click();
+  await button("Queue for review").click();
+  await expect(page.getByRole("heading", { name: /asks for 72.50/ })).toBeVisible();
+  await button("Revoke local agent").click();
+  await button("Revoke access").click();
+  await expect(page.getByText("Agent revoked", { exact: true })).toBeVisible();
+  const revoked = await state();
+  expect(revoked.request).toBeNull();
+  expect(revoked.account?.rules).toContain("agent-revoked");
+  await capture("agent-revoked");
+
+  await page.goto(`${localUrl}/?view=security`);
+  await button("Export encrypted backup").click();
+  const [backup] = await Promise.all([
+    page.waitForEvent("download"),
+    button("Download backup").click(),
+  ]);
+  const code = await page.getByRole("dialog").locator("code").innerText();
+  const file = await backup.path();
+  if (!file) throw Error("Missing encrypted backup");
+  const saved = readFileSync(file, "utf8");
+  if (saved.includes(code) || saved.includes(signer)) throw Error("Recovery metadata exposed");
+  await page.getByRole("checkbox").check();
+  await button("Done").click();
+  await button("Delete local vault").click();
+  await expect(button("Delete vault")).toBeDisabled();
+  await page.getByLabel("Confirmation").fill("DELETE");
+  await button("Delete vault").click();
+  await button("Import encrypted backup").click();
+  expect((await state()).account).toBeNull();
+  await page.getByLabel("Backup file").setInputFiles({
+    name: "test.noha",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(saved),
+  });
+  await page.getByLabel("Recovery code").fill(code);
+  await button("Restore from file").click();
+  await expect(button("Unlock with EEG").first()).toBeVisible();
+  const imported = await state();
+  expect(imported.account?.credentialId).toBe(signer);
+  expect(imported.unlockedUntil).toBeNull();
+  expect(imported.account?.balances.XLM).toBe("473.00");
+  expect(imported.account?.rules).toContain("agent-revoked");
+  await button("Unlock with EEG").first().click();
+  await action("Unlock vault").click();
+  await expect(dialog.getByRole("heading", { name: "Vault unlocked" })).toBeVisible({
+    timeout: 30000,
+  });
+  expect((await state()).lastProof?.commitment).toBe(signer);
   expect(errors).toEqual([]);
 });
