@@ -1,129 +1,116 @@
 "use client";
-import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
-import { DefensePath, HeartbeatPulse, SignatureMatrix, Traces } from "./charts";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useInteractive } from "./controls";
+import { captions, captionTrack, chapterAt, chapters, chapterTrack, clock, duration } from "./film";
 import { Hero3D } from "./Hero3D";
 import { Icon, Logo, Start } from "./kit";
 
-const chapters = [
-  {
-    at: 0,
-    name: "Faces can be faked",
-    lines: [
-      "Imagine a wallet that asks for a fresh signal before it spends.",
-      "Noha pairs an EEG reading with a new blink cue.",
-      "The demo uses public recordings and simulated blinks.",
-    ],
-  },
-  {
-    at: 18,
-    name: "Keys can be broken",
-    lines: [
-      "A separate Stellar key pays the network fee.",
-      "The account still needs a signature from its own key.",
-      "Noha uses ML-DSA-44 to sign each request.",
-    ],
-  },
-  {
-    at: 36,
-    name: "Your mind is the key",
-    lines: [
-      "A headband picks up small changes in voltage.",
-      "Four channels capture a pattern across time.",
-      "Noha compares a new reading with the enrolled pattern.",
-      "A matching reading opens one more check, a blink challenge.",
-    ],
-  },
-  {
-    at: 62,
-    name: "Present to pay",
-    lines: [
-      "A signed heartbeat starts a 90-second window.",
-      "A signed transfer must fit within that window and the spending cap.",
-      "In the mock session, removing the headset locks approval.",
-      "Without a fresh heartbeat, the spending window expires.",
-    ],
-  },
-  {
-    at: 88,
-    name: "Try to break it",
-    lines: [
-      "The Attack Lab traces each test to the check it exercises.",
-      "A different participant’s recording failed the local match.",
-      "A damaged signature failed on Stellar testnet.",
-      "The account also refused a transfer 100 seconds after a heartbeat.",
-      "Explore the checks and the recorded results in Noha.",
-    ],
-  },
-];
-const length = 120;
-const clock = (time: number) =>
-  `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`;
-
-const Scene = memo(function Scene({
-  chapterIndex,
-  active,
-}: {
-  chapterIndex: number;
-  active: boolean;
-}) {
-  switch (chapterIndex) {
-    case 0:
-      return <Hero3D />;
-    case 1:
-      return <SignatureMatrix />;
-    case 2:
-      return <Traces />;
-    case 3:
-      return <HeartbeatPulse active={active} />;
-    default:
-      return <DefensePath />;
-  }
-});
-
-export function Story() {
-  const player = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+function Film({ close }: { close: () => void }) {
+  const container = useRef<HTMLFieldSetElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [poster, setPoster] = useState(true);
+  const [error, setError] = useState(false);
   const [time, setTime] = useState(0);
-  const [captions, setCaptions] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [subtitles, setSubtitles] = useState(() => {
+    try {
+      return localStorage.getItem("noha-captions") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const [hover, setHover] = useState<number>();
   const [hidden, setHidden] = useState(false);
-  const lastInput = useRef(0);
-  const elapsed = useRef(0);
-  const ended = time >= length;
-  const chapterIndex = chapters.findLastIndex((c) => c.at <= time);
+  const timer = useRef<number>(undefined);
+  const ended = time >= duration && !error;
+  const chapterIndex = chapterAt(time);
   const chapter = chapters[chapterIndex];
-  const next = chapters[chapterIndex + 1]?.at ?? length;
-  const line = Math.floor((chapter.lines.length * (time - chapter.at)) / (next - chapter.at));
-  const poster = time === 0 && !playing;
+  const paused = !playing && !poster && !ended;
+  const currentCaption = captions.findLast(({ at }) => at <= time)?.name;
+  const showChapters = paused || error;
 
   function reveal() {
+    clearTimeout(timer.current);
     setHidden(false);
-    lastInput.current = performance.now();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      timer.current = window.setTimeout(() => setHidden(true), 2500);
+    }
   }
+  useEffect(() => {
+    const el = container.current;
+    const fullscreen = () => setExpanded(document.fullscreenElement === el);
+    const pauseHidden = () => {
+      if (document.hidden) video.current?.pause();
+    };
+    document.addEventListener("fullscreenchange", fullscreen);
+    document.addEventListener("visibilitychange", pauseHidden);
+    el?.focus();
+    return () => {
+      clearTimeout(timer.current);
+      document.removeEventListener("fullscreenchange", fullscreen);
+      document.removeEventListener("visibilitychange", pauseHidden);
+    };
+  }, []);
+
   function seek(target: number) {
-    elapsed.current = Math.min(length, Math.max(0, target));
-    setTime(elapsed.current);
-    if (elapsed.current === length) setPlaying(false);
+    const media = video.current;
+    if (!media) return;
+    const value = Math.min(duration, Math.max(0, target));
+    setPoster(false);
+    setTime(value);
+    if (value >= duration) media.pause();
+    media.currentTime = value;
     reveal();
+  }
+  function play(at = ended ? 0 : time) {
+    const media = video.current;
+    if (!media) return;
+    if (error) {
+      setError(false);
+      media.load();
+    }
+    seek(at);
+    setPlaying(true);
+    container.current?.focus({ preventScroll: true });
+    void media.play().catch((cause: unknown) => {
+      if (media !== video.current || (cause instanceof DOMException && cause.name === "AbortError"))
+        return;
+      setError(true);
+      setPlaying(false);
+    });
   }
   function toggle() {
-    if (ended) seek(0);
-    setPlaying(!playing);
+    if (playing) video.current?.pause();
+    else play();
     reveal();
   }
-  function full() {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void player.current?.requestFullscreen?.().catch(() => {});
+
+  async function full() {
+    const el = container.current;
+    if (!el) return;
+    if (document.fullscreenElement === el) await document.exitFullscreen();
+    else if (expanded) setExpanded(false);
+    else {
+      // A dialog itself cannot enter fullscreen. Expand the film inside it instead.
+      try {
+        await el.requestFullscreen();
+      } catch {
+        setExpanded(true);
+      }
+    }
   }
   function caption() {
-    setCaptions(!captions);
+    setSubtitles(!subtitles);
     try {
-      localStorage.setItem("noha-captions", String(!captions));
+      localStorage.setItem("noha-captions", String(!subtitles));
     } catch {
-      /* Keep captions in memory when storage is disabled. */
+      /* Keep the preference in the open player when storage is disabled. */
     }
   }
   function key(e: KeyboardEvent) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
     reveal();
     switch (e.key.toLowerCase()) {
       case " ":
@@ -149,10 +136,13 @@ export function Story() {
         seek(0);
         break;
       case "end":
-        seek(length);
+        seek(duration);
+        break;
+      case "m":
+        setMuted(!muted);
         break;
       case "f":
-        full();
+        void full();
         break;
       case "c":
         caption();
@@ -162,35 +152,194 @@ export function Story() {
     }
     e.preventDefault();
   }
-  useEffect(() => {
-    if (!playing) return;
-    // A chapter or play button disappears on activation. Keep keyboard shortcuts in the dialog.
-    const dialog = player.current;
-    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
-    let previous = performance.now();
-    const timer = setInterval(() => {
-      const now = performance.now();
-      elapsed.current = Math.min(length, elapsed.current + (now - previous) / 1000);
-      previous = now;
-      setTime(elapsed.current);
-      if (elapsed.current >= length) setPlaying(false);
-      if (now - lastInput.current > 2500 && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-        setHidden(true);
-    }, 125);
-    return () => clearInterval(timer);
-  }, [playing]);
-  function show() {
-    try {
-      setCaptions(localStorage.getItem("noha-captions") !== "false");
-    } catch {
-      /* Keep the accessible default. */
-    }
-    setOpen(true);
-    player.current?.showModal();
-  }
+
+  return (
+    <fieldset
+      ref={container}
+      className="site-player"
+      data-expanded={expanded}
+      tabIndex={-1}
+      aria-label="Film controls"
+      onKeyDown={key}
+      onPointerMove={reveal}
+      onPointerDown={reveal}
+    >
+      <div className="site-between">
+        <span>
+          The story{" "}
+          <small>
+            {poster || ended
+              ? `2 min · ${subtitles ? "Captions on" : "Captions off"}`
+              : `Chapter ${chapterIndex + 1} of ${chapters.length} · ${chapter.name}`}
+          </small>
+        </span>
+        <button type="button" aria-label="Close video" className="site-orb" onClick={close}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <div className="site-stage" data-playing={playing} data-ended={ended}>
+        <video
+          ref={video}
+          muted={muted}
+          width="1024"
+          height="576"
+          playsInline
+          preload="metadata"
+          aria-label="Why your mind is the key"
+          src="/story/noha.webm"
+          onError={() => {
+            setError(true);
+            setPlaying(false);
+            setPoster(false);
+          }}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onTimeUpdate={(event) => setTime(Math.min(event.currentTarget.currentTime, duration))}
+          onEnded={() => {
+            setPlaying(false);
+            setTime(duration);
+            container.current?.focus({ preventScroll: true });
+          }}
+        >
+          <track kind="captions" srcLang="en" label="English" src={captionTrack} />
+          <track kind="chapters" srcLang="en" label="Chapters" src={chapterTrack} />
+        </video>
+        {(poster || ended) && (
+          <div className="site-scene" aria-hidden="true">
+            <Hero3D />
+          </div>
+        )}
+        {poster && (
+          <div className="site-story-title">
+            <small>01 – 05 · Two minutes</small>
+            <h3>Why your mind is the key</h3>
+          </div>
+        )}
+        {error ? (
+          <div className="site-retry">
+            <p role="alert">The video didn’t load.</p>
+            <button type="button" className="ui-button" onClick={() => play()}>
+              Retry
+            </button>
+          </div>
+        ) : ended ? (
+          <div className="site-stack">
+            <Logo />
+            <h2>Your mind is the key.</h2>
+            <div className="site-actions">
+              <button className="site-button ui-button" type="button" onClick={toggle}>
+                <Icon name="restart" /> Watch again
+              </button>
+              <Start />
+            </div>
+            <small>Stellar testnet</small>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={playing ? "site-pause-target" : "site-play"}
+            onClick={toggle}
+            aria-label={playing ? "Pause film" : poster ? "Play" : "Resume"}
+          >
+            {!playing && <Icon name="play" />}
+          </button>
+        )}
+        {playing && subtitles && !error && <p className="site-subtitles">{currentCaption}</p>}
+        {showChapters && (
+          <div className="site-chapters">
+            <small>Chapters</small>
+            {chapters.map((c, i) => (
+              <button
+                type="button"
+                key={c.at}
+                aria-current={i === chapterIndex ? "step" : undefined}
+                onClick={() => play(c.at)}
+              >
+                <small>0{i + 1}</small>
+                {c.name} <small>{clock(c.at)}</small>
+              </button>
+            ))}
+          </div>
+        )}
+        {!poster && !error && (
+          <div className="site-timeline" data-hidden={playing && hidden}>
+            <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+              <Icon name={playing ? "pause" : "play"} />
+            </button>
+            <small>{clock(time)} / 2:00</small>
+            <div className="site-track">
+              {chapters.slice(1).map(({ at }) => (
+                <i aria-hidden="true" style={{ left: `${(100 * at) / duration}%` }} key={at} />
+              ))}
+              <input
+                aria-label="Seek"
+                type="range"
+                min={0}
+                max={duration}
+                value={Math.floor(time)}
+                aria-valuetext={`${clock(time)} of 2:00, ${chapter.name}`}
+                onChange={(e) => seek(Number(e.target.value))}
+                onPointerMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setHover(
+                    Math.max(
+                      0,
+                      Math.min(duration, (duration * (e.clientX - rect.left)) / rect.width),
+                    ),
+                  );
+                }}
+                onPointerLeave={() => setHover(undefined)}
+              />
+              {hover !== undefined && (
+                <span
+                  className="site-tooltip"
+                  aria-hidden="true"
+                  style={{ left: `${(100 * hover) / duration}%` }}
+                >
+                  {chapterAt(hover) + 1} · {chapters[chapterAt(hover)].name}{" "}
+                  <small>{clock(hover)}</small>
+                </span>
+              )}
+            </div>
+            <button type="button" aria-label="Captions" aria-pressed={subtitles} onClick={caption}>
+              <Icon name="subtitles" />
+            </button>
+            <button
+              type="button"
+              aria-label={muted ? "Unmute" : "Mute"}
+              onClick={() => setMuted(!muted)}
+            >
+              <Icon name={muted ? "volume-cross" : "volume-loud"} />
+            </button>
+            <button
+              type="button"
+              aria-label={expanded ? "Exit full screen" : "Full screen"}
+              onClick={() => void full()}
+            >
+              <Icon name="full-screen" />
+            </button>
+          </div>
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Story() {
+  const ready = useInteractive();
+  const player = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="site-video" onClick={show}>
+      <button
+        type="button"
+        className="site-video"
+        disabled={!ready}
+        onClick={() => {
+          setOpen(true);
+          player.current?.showModal();
+        }}
+      >
         <span className="site-orb">
           <Icon name="play" />
         </span>
@@ -200,132 +349,9 @@ export function Story() {
         aria-label="The story"
         className="site-story"
         ref={player}
-        onKeyDown={key}
-        onPointerMove={reveal}
-        onClose={() => {
-          seek(0);
-          setPlaying(false);
-          setOpen(false);
-        }}
+        onClose={() => setOpen(false)}
       >
-        {open && (
-          <>
-            <div className="site-between">
-              <span>
-                The story{" "}
-                <small>
-                  {poster || ended
-                    ? "2 min · silent film"
-                    : `Chapter ${chapterIndex + 1} of 5 · ${chapter.name}`}
-                </small>
-              </span>
-              <button
-                type="button"
-                aria-label="Close video"
-                className="site-orb"
-                onClick={() => player.current?.close()}
-              >
-                <Icon name="close" />
-              </button>
-            </div>
-            <div className="site-stage" data-playing={playing} data-ended={ended}>
-              <div className="site-scene" aria-hidden="true" inert>
-                {poster || ended ? (
-                  <Hero3D />
-                ) : (
-                  <div key={chapter.name} className="site-chapter">
-                    <Scene chapterIndex={chapterIndex} active={time < 79} />
-                  </div>
-                )}
-              </div>
-              {poster && (
-                <div className="site-story-title">
-                  <small>01 – 05 · Two minutes</small>
-                  <h3>Why your mind is the key</h3>
-                </div>
-              )}
-              {ended ? (
-                <div className="site-stack">
-                  <Logo />
-                  <h2>Your mind is the key.</h2>
-                  <div className="site-actions">
-                    <button className="site-button ui-button" type="button" onClick={toggle}>
-                      <Icon name="restart" />
-                      Watch again
-                    </button>
-                    <Start />
-                  </div>
-                  <small>Stellar testnet</small>
-                </div>
-              ) : (
-                !playing && (
-                  <button
-                    type="button"
-                    className="site-play"
-                    onClick={toggle}
-                    aria-label={poster ? "Play" : "Resume"}
-                  >
-                    <Icon name="play" />
-                  </button>
-                )
-              )}
-              {playing && captions && <p className="site-subtitles">{chapter.lines[line]}</p>}
-              {!playing && !poster && !ended && (
-                <div className="site-chapters">
-                  <small>Chapters</small>
-                  {chapters.map((c, i) => (
-                    <button
-                      type="button"
-                      key={c.at}
-                      aria-current={i === chapterIndex ? "step" : undefined}
-                      onClick={() => {
-                        seek(c.at);
-                        setPlaying(true);
-                      }}
-                    >
-                      <small>0{i + 1}</small>
-                      {c.name} <small>{clock(c.at)}</small>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {!poster && (
-                <div className="site-timeline" data-hidden={playing && hidden}>
-                  <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
-                    <Icon name={playing ? "pause" : "play"} />
-                  </button>
-                  <small>{clock(time)} / 2:00</small>
-                  <div className="site-track">
-                    {chapters.slice(1).map(({ at }) => (
-                      <i aria-hidden="true" style={{ left: `${(100 * at) / length}%` }} key={at} />
-                    ))}
-                    <input
-                      aria-label="Seek"
-                      type="range"
-                      min={0}
-                      max={length}
-                      value={Math.floor(time)}
-                      title={`${chapter.name} · ${clock(time)}`}
-                      aria-valuetext={`${clock(time)} of 2:00, ${chapter.name}`}
-                      onChange={(e) => seek(Number(e.target.value))}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Captions"
-                    aria-pressed={captions}
-                    onClick={caption}
-                  >
-                    <Icon name="subtitles" />
-                  </button>
-                  <button type="button" aria-label="Full screen" onClick={full}>
-                    <Icon name="full-screen" />
-                  </button>
-                </div>
-              )}
-            </div>
-          </>
-        )}
+        {open && <Film close={() => player.current?.close()} />}
       </dialog>
     </>
   );

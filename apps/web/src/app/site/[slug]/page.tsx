@@ -13,7 +13,7 @@ const content = {
         <br />a signed payment.
       </>
     ),
-    lede: "Six steps, most of them on your device. Here’s what happens at each one.",
+    lede: "Follow a public recording from day-one enrollment to a verified Stellar testnet payment. Your EEG stays on this device.",
     section: HowItWorks,
     action: "See it for yourself.",
   },
@@ -45,10 +45,10 @@ const content = {
         your machine.
       </>
     ),
-    lede: "The engine, the mock server and the web app run locally. Start with mock data, then try a public recording or a Muse S Athena over LSL.",
+    lede: "Run the web app and EEG engine locally. Try public recordings, synthetic controls or a Muse S Athena over LSL from the terminal.",
     section: Developers,
-    action: "Start with mock data.",
-    help: "Try the approval flow and the presence controls with synthetic EEG.",
+    action: "Start with a recording.",
+    help: "Enroll with public EEG in replay mode. Switch to the mock server to test awake, drowsy and asleep states.",
   },
   about: {
     title: "Noha means mind.",

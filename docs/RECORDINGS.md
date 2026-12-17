@@ -1,19 +1,46 @@
 # Sign from a return recording
 
-Run `make demo` to open the [Neural Console](http://localhost:3000). The **REPLAYED** vault signs locally with ML-DSA-44. The balance and transfer are simulated. A stored recording can be played again. This flow demonstrates key recovery across visits without establishing live presence.
+Run `make demo` from the repository root. The [Neural Console](http://localhost:3000) opens in **REPLAYED** mode. Two first-day EEG readings seal a local ML-DSA-44 signer. One reading from a later visit unlocks it and another authorizes a payment. A stored recording can be replayed, so this exercise measures key recovery across visits.
+
+Use `NOHA_INSTANCE=1 make demo` for [port 3001](http://localhost:3001) and engine port 8788. The default pair is 3000 and 8787.
+
+## Guided setup
+
+On the [home page](http://localhost:3000/site), **Play video** opens a two-minute film with captions and five chapters. Choose **Get started** there or [open setup](http://localhost:3000/?view=onboarding). Keep participant **46** for the public example or use [two of your own visits](#use-two-of-your-own-visits).
+
+1. **Check signal** reads day one only. Each reading needs at least 10 of 15 usable four-second intervals. All four channels must pass in both eye conditions at the same time. The sensor rows show the lower count across the two readings for each channel.
+2. **Enroll vault** seals the signer and creates an encrypted backup. Copy the signer commitment for independent receipt checks. **Test restore** rebinds the backup to a fresh device key and confirms the signer stayed the same.
+3. **Unlock vault** checks a return recording. Choose **Minute 4** for the public example or **Reading 1** for local files. The engine recovers the key, signs a fresh challenge and verifies it against the saved commitment. A successful check opens a 90-second signing window.
+4. Review your account, optionally add a passkey and choose **Continue**. Download the unlock receipt, open the console or choose a payment flow below.
+
+Opening setup with an existing account takes you to the current vault. Expand **Manage vault** for recovery and reissue controls. Enrollment, restoration and unlock run locally.
 
 ## Try the public recordings
 
-1. Choose **Enroll with EEG → Enroll vault** with participant **46**. The engine uses the first minute of eyes-open and eyes-closed rest from each of two first-day sessions. It seals one signing key before it reads any return data.
-2. Choose **Unlock vault** with the same participant and **Minute 4** of session 3, recorded about a month later. The engine uses this reading to recover the key, sign a fresh challenge and verify against the enrolled public-key commitment.
-3. Choose **Send**, review the recipient and amount and select **Approve with your mind**. Use **Minute 5** for a separate recovery and signature. Download the receipt to check the signing key and instruction.
-4. To exercise a refusal, lock the vault and select participant **45** against the enrollment for 46. To exercise backup recovery, restore the vault, then unlock again with a return recording.
+For a shortcut from an empty console, choose **Enroll with EEG → Enroll vault** with participant **46**. The engine uses the first minute of eyes-open and eyes-closed rest from sessions 1 and 2. Choose **Unlock vault** with the same participant and **Minute 4** of session 3, recorded about a month later. To exercise a refusal, lock the vault and try participant **45** against that enrollment.
 
-The demonstration pair was selected after running the public data. In eight additional enrollments of 46 with independently randomized credentials, each of the five return readings verified. Participant 45's readings 4 and 5 failed on the same credentials. Replaying the same pair measures repeatability on those files. The [cohort results](metrics.md) include failed enrollments and other-person signatures.
+We selected this example after running the public data. In [eight fresh enrollments](../ml/COHERENCE.md#measurements) of 46, all five return readings verified. Participant 45’s readings 4 and 5 failed on the same credentials. See [cohort results](metrics.md) for the wider evaluation.
 
 The [loader](../data/visits.py) checks each downloaded byte range against the [pinned manifests](../data/README.md#additional-minutes-for-cross-day-authentication). It requests about 29 MB for the first-day sessions and 15 MB per uncached later reading. OpenNeuro supplies laboratory cap channels AF7, AF8, TP9 and TP10 at 500 Hz. Processing converts microvolts to volts and resamples each minute independently at 160 Hz.
 
+## Sign a local payment
+
+Choose **Sign a local payment** after setup or **Sign a payment** in the console. Select a recipient, enter an amount and choose **Review**. Check the instruction, choose **Minute 5** or local **Reading 2** and select **Approve with your mind**. The engine verifies the signature before updating the simulated XLM balance. Download the receipt and [verify it independently](#verify-a-receipt).
+
+## Sign on Stellar testnet
+
+Public replay with an in-memory vault offers **Open Stellar testnet** after setup and in the console. Use `NOHA_TESTNET=0 make demo` to hide this flow and disable its engine routes. With `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, the flow is off by default. Add `NOHA_TESTNET=1` to the same launch command to enable it. Testnet publishes the signer’s public key and signed transactions. The recordings stay on this device.
+
+1. Unlock the vault and choose **Open Stellar testnet**. Check the signer and funding amount. **Create and fund** generates a disposable fee payer and asks Friendbot to fund it. The payer deploys a smart account bound to your signer and deposits one test XLM.
+2. Wait for **Return 1 XLM?**. If prompted, choose **Refresh unlock** or **Unlock with EEG**, then **Unlock vault → Return to testnet**. Approval needs at least 30 seconds left in the signing window.
+3. Check the fee payer address and amount. The unlock reading signs the heartbeat. Select a different, unused payment reading such as **Minute 5** or local **Reading 2**. **Approve with your mind** submits the heartbeat and then the signed payment returning one test XLM to the payer. The local wallet balance stays unchanged.
+4. Keep the engine running through confirmation. **Network activity** links each transaction to Stellar Expert. **View payment** opens the ledger entry. **Download proof** saves the signed transaction envelopes. If a run stops, inspect the listed hashes before starting a new account.
+
+Use `make verify-console FILE=proof.json` on a downloaded Stellar proof. See [browser verification](INTENT.md#browser-approval) for RPC checks. The SDK logs testnet activity to `deployments/transactions.local.md`. The [testnet journal](TRANSACTIONS.md) lists archived runs. The [local journal](REPLAY_TRANSACTIONS.md) covers simulated payments and signed local challenges.
+
 ## Verify a receipt
+
+For passkey receipts, set the same `NOHA_INSTANCE` at verification as at signing. Browser assertions bind the localhost port.
 
 **Download receipt** saves a JSON file after an unlock, payment or reissue. In Security or Manage vault, copy the full 64-character signer commitment. Verify a download using the signer you recorded at enrollment.
 
@@ -21,7 +48,7 @@ The [loader](../data/visits.py) checks each downloaded byte range against the [p
 make verify-receipt FILE="$HOME/Downloads/receipt.json" COMMITMENT="${SIGNER:?Set SIGNER to the enrolled commitment}"
 ```
 
-Replace the filename with the downloaded name and set `SIGNER` to your saved value. Omitting `COMMITMENT` checks the signature against the included key only. The receipt contains the public signer key, payment details, a random nonce, the unlock digest, expiry and the return reading number. Keep it private. A successful verification confirms the signed instruction. The balance lives in the replay service. [Journal](REPLAY_TRANSACTIONS.md)
+Replace the filename with the downloaded name and set `SIGNER` to your saved value. Omitting `COMMITMENT` checks the signature against the included key only. Keep local receipts private. A payment receipt includes the public signing key, instruction, nonce, unlock digest, expiry and reading number. This command verifies local receipts. Use the ledger links for Stellar testnet proofs.
 
 ## Keep the vault or add a passkey
 
@@ -54,7 +81,7 @@ NOHA_RECORDINGS="$HOME/noha-visits" make demo
 - **CSV** needs the header `AF7,AF8,TP9,TP10` and one row per sample. Specify the actual sample rate and unit, for example `--csv-rate 256 --csv-units uV`. The importer accepts V, mV and uV.
 - Use a whole-number sample rate between 128 and 1024 Hz. The importer rejects nonfinite values, missing channels, recordings shorter than two minutes and samples at or above 1 mV in absolute value.
 - The engine accepts only the configured local source. Choose **Reading 1** to unlock and **Reading 2** to sign. Receipts use slots 4 and 5 for these two readings. These slots correspond to minutes 4 and 5 only in the public dataset.
-- The vault runs in memory by default. On macOS, set `NOHA_VAULT_DIR` to a separate private vault directory to keep the encrypted vault across restarts with a Keychain device factor. Use a different vault for each recording source.
+- For [Mac persistence](#keep-the-vault-or-add-a-passkey), give each recording source its own private vault directory.
 
 ### Privacy and file integrity
 
@@ -64,16 +91,19 @@ The manifest contains the two operator-declared dates, SHA-256 digests, channel 
 
 ## Verify the model
 
-[Wang et al., OpenNeuro ds004148](https://openneuro.org/datasets/ds004148/versions/1.0.1) supplied the public data under [CC0](https://s3.amazonaws.com/openneuro.org/ds004148/dataset_description.json). The [pinned JSON model](../ml/models/joint-v1.json) contains six shared linear projections from the [joint encoder](../ml/JOINT.md). Participants 01–32 supplied development data. Calibration used 33–44. The public selector covers 45–60. The [fixed cutoff](../ml/eval/sealed.py) matches `make auth-crossday` and stays inside each sealed credential.
+[Wang et al., OpenNeuro ds004148](https://openneuro.org/datasets/ds004148/versions/1.0.1) supplied the public data under [CC0](https://s3.amazonaws.com/openneuro.org/ds004148/dataset_description.json). Participants 01–32 supplied development data. Calibration used 33–44. The public selector covers 45–60.
 
-The [reader](../services/neuro/noha/recordings.py) requires at least ten clean four-second intervals out of fifteen, aligned across both conditions. Failure to recover a key leaves the approval unsigned. For an unusable reading, choose another interval or capture a fresh recording. The model's laboratory measurements do not establish performance on a personal headset.
+New enrollments use the [mixed model](../ml/COHERENCE.md). It combines the [six joint projections](../ml/models/joint-v1.json) with [eight additional projections](../ml/models/mixed-v1.json) that capture spectral shape, phase and relationships between channels. The [reader](../services/neuro/noha/recordings.py) verifies both file hashes. The authenticated cutoff in each credential selects a single model. Existing joint credentials keep their original model through restore and reissue. A failed match leaves the approval unsigned.
 
 ```sh
-PYTHONPATH=services/neuro:. .venv/bin/python -m ml.train.export_joint --check
-NUMBA_NUM_THREADS=1 .venv/bin/pytest -q services/neuro/tests/test_recordings.py services/neuro/tests/test_private_replay.py
+export PYTHONPATH=services/neuro:. NUMBA_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
+.venv/bin/python -m ml.train.export_mixed --check
+.venv/bin/pytest -q services/neuro/tests/test_enrollment_preview.py services/neuro/tests/test_recordings.py \
+  services/neuro/tests/test_private_replay.py services/neuro/tests/test_mixed.py
+make eval-mixed
 ```
 
-The rebuild downloads about 937 MB of public training recordings on first use and checks every coefficient within numerical tolerance. Use `--output /path/to/new.json` in place of `--check` to export a separate copy. Normal browser use loads the installed model after verifying its SHA-256 digest. It caches shared projections only. Return embeddings, helpers and EEG samples stay out of the model file.
+The rebuild downloads missing public training files and checks both sets of coefficients within numerical tolerance. The browser flow loads the installed projections directly. `make eval-mixed` writes aggregate recovery and other-person attempt counts to `ml/metrics/mixed.local.json`.
 
 ## Private route test journal
 

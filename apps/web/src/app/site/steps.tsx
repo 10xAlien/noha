@@ -1,4 +1,4 @@
-import { Blink, DefensePath, HeartbeatPulse } from "./charts";
+import { DefensePath, HeartbeatPulse } from "./charts";
 import { StoryRail } from "./controls";
 import { Icon, Notes, Rows } from "./kit";
 
@@ -6,50 +6,59 @@ const steps = [
   {
     label: "Learn your signal",
     title: "Noha learns how your signal looks.",
-    text: "The replay starts with 60 seconds of eyes-open EEG. Three separate blocks of the recording help the engine find stable features for enrollment.",
+    text: "Run make demo and choose Get started. Participant 46 is a selected example. Each of two first-day sessions pairs a minute of eyes-open rest with a minute of eyes-closed rest.",
     illustration: (
       <div className="site-study">
         <div className="site-imprint">
-          <strong>60 s</strong>
+          <strong>4 min</strong>
           <small>Enrollment</small>
         </div>
         <Rows
           items={[
-            ["Eyes open", "60 seconds"],
-            ["First block", "0 – 20 s"],
-            ["Second block", "20 – 40 s"],
-            ["Third block", "40 – 60 s"],
+            ["Electrodes", "AF7 · AF8 · TP9 · TP10"],
+            ["Eyes open", "60 s per session"],
+            ["Eyes closed", "60 s per session"],
+            ["Sessions", "2 on day one"],
           ]}
         />
       </div>
     ),
-    outcome: "The engine builds its reference on this device.",
+    outcome: "The local vault seals a random signing key with the day-one signal and a device key.",
   },
   {
     label: "Unlock the key",
     title: "Your signal unlocks the key.",
-    text: "The engine compares a new 20-second reading against the enrollment. BCH error correction recovers a secret. That secret and the device key can unwrap the signing key after the blink check.",
+    text: "Choose Minute 4 from the same participant’s return visit a month later. Error correction and the device key recover the signer. The engine checks its signature on a fresh challenge.",
     illustration: (
       <>
         <div className="site-imprint">
           <Icon name="check" />
         </div>
-        <DefensePath steps={["Signal", "You", "Blink"]} />
+        <DefensePath steps={["Signal", "Identity", "Key"]} />
       </>
     ),
-    outcome: "The signing key starts as a random seed protected by the local vault.",
+    outcome: "Verifying the original signer opens a local 90-second window.",
   },
   {
-    label: "Prove you’re here",
-    title: "A blink answers a fresh challenge.",
-    text: "A random sequence asks for one or two blinks in each of three slots. The detector checks the response within a six-second deadline. A replay supplies simulated blinks.",
-    illustration: <Blink />,
-    outcome: "A response must match the cue associated with this request.",
+    label: "Create the account",
+    title: "Create a testnet account.",
+    text: "Select Open Stellar testnet in the console. Choose Create and fund to deploy an account with your enrolled signer. The fee payer provides one test XLM.",
+    illustration: (
+      <Rows
+        items={[
+          ["Network", "Stellar testnet"],
+          ["Initial transfer", "1 test XLM"],
+          ["Signing key", "ML-DSA-44"],
+          ["Network fees", "Disposable Ed25519 account"],
+        ]}
+      />
+    ),
+    outcome: "The console lists the account address and the funding receipt.",
   },
   {
     label: "Sign the payment",
     title: "The key signs the payment.",
-    text: "The ML-DSA-44 signature covers the exact request. The Stellar contract checks that signature before accepting a transfer. Here’s a payment from the testnet archive.",
+    text: "Review the amount and recipient. Choose Minute 5 for payment approval. The engine signs a heartbeat, then the transfer. The example below comes from the testnet archive.",
     illustration: (
       <div className="site-request">
         <h2>
@@ -79,14 +88,14 @@ const steps = [
   {
     label: "Stay present",
     title: "Heartbeats keep the account open.",
-    text: "A signed heartbeat starts a 90-second spending window. In the testnet replay, the wallet sent the payment five seconds after its heartbeat. Here’s how the window counts down.",
+    text: "A signed heartbeat starts a 90-second spending window on Stellar. In this archived example the payment arrived five seconds later, with 85 seconds left.",
     illustration: <HeartbeatPulse active />,
     outcome: "A valid signature alone cannot extend the window on a transfer.",
   },
   {
     label: "Recover",
-    title: "Recover on a new device.",
-    text: "An encrypted recovery copy protects the local credential with ML-KEM-768. Restoring the backup requires a separate private key and the trusted account commitment.",
+    title: "Restore the local signer.",
+    text: "In Security, choose Restore backup. The local vault opens its ML-KEM-768 backup and binds the same signer to a fresh device key. The default backup lasts until the engine stops.",
     illustration: (
       <div className="site-study">
         <div className="site-panel site-stack">
@@ -107,7 +116,7 @@ const steps = [
           <Notes>
             {[
               "The encrypted credential backup.",
-              "The offline recovery key.",
+              "The local session’s recovery key.",
               "The account’s public commitment.",
             ]}
           </Notes>

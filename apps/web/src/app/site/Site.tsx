@@ -79,7 +79,7 @@ export function Site({
   children,
   page,
   title = "Your mind is the key.",
-  lede = "Try a public EEG replay in the console, or connect a Muse S Athena to the local command line over LSL.",
+  lede = "Start with public recordings in the Neural Console. Try a local signature or review a one-XLM transfer on Stellar testnet.",
 }: {
   children: ReactNode;
   page?: SitePage;

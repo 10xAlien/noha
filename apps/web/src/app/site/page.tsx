@@ -32,9 +32,8 @@ function Hero() {
             is the key.
           </h1>
           <p>
-            Noha is a Stellar account you unlock with your brain signal. It checks a fresh reading
-            and a blink response, then signs with a post-quantum key. A signed heartbeat keeps
-            spending open for 90 seconds.
+            Enroll with one day’s brain signal. Unlock a month later and use another reading to sign
+            a payment on Stellar testnet. Try public EEG recordings without a headset.
           </p>
           <Actions />
         </div>
@@ -116,7 +115,7 @@ function AttackLab() {
             [
               "user-cross",
               "Impostor",
-              "With four channels, 0 of 675 other-person attempts passed in one study. With the 61-channel cap, 1 passed.",
+              "The mixed spectral model accepted 0 of 1,125 other-person attempts in each run. The earlier joint model accepted one to three.",
               "OpenNeuro ds004148 · 16 people",
             ],
           ]}
@@ -128,12 +127,13 @@ function AttackLab() {
 function Sources() {
   const facts = [
     ["EEG signal", "Replayed", "Public lab recordings in the demo"],
-    ["Match and blink", "Mixed", "Local EEG comparison, simulated blink response"],
+    ["Unlock", "Local", "Return EEG must recover the enrolled signer"],
+    ["Blink trial", "Simulated", "A separate PhysioNet trial supplies blink responses"],
     ["Key and signature", "Local", "BCH recovery and ML-DSA-44 signing"],
-    ["Heartbeat and cap", "Testnet", "Enforced by the Stellar account contract"],
+    ["Testnet payment", "Opt in", "A signed heartbeat and 1 test XLM to the fee payer"],
     ["Attack Lab", "Controls", "Local checks and archived testnet results"],
     ["Quantum break", "Simulated", "The fee payer is assumed compromised"],
-    ["Passkey and guardian", "Local", "Guarded account on a local ledger"],
+    ["Passkey", "Optional", "Adds a second factor above 100 local XLM"],
   ];
   return (
     <section className="site-stack site-sources">
@@ -177,15 +177,15 @@ export default function Home() {
             title="Faces can be faked. Keys can be broken."
           >
             A copied face can look convincing. A stolen signing key can move money. Noha checks the
-            person, the signature and the account rules separately.
+            signal, the signature and the account rules separately.
           </SectionHeader>
           <Features
             items={[
               [
                 "face-scan-circle",
                 "Faces and voices can be cloned",
-                "Photos and recordings can be reused. Noha asks for a new response with each request.",
-                "→ A fresh blink challenge",
+                "Noha checks each payment with a different reading from the one that opened the vault.",
+                "→ A separate reading for approval",
               ],
               [
                 "key-minimalistic",
@@ -221,40 +221,45 @@ export default function Home() {
           <SectionHeader
             center
             number="03"
-            eyebrow="You, and live"
+            eyebrow="Identity and presence"
             title={
               <>
-                It checks it’s you. And that
+                Can you unlock it?
                 <br />
-                you’re here.
+                Are you here?
               </>
             }
           >
-            First the engine checks your EEG against your enrollment. Then it asks for a blink
-            pattern chosen for this request.
+            The wallet checks your return recording against enrollment. A separate trial tests how a
+            blink response can follow an unpredictable cue.
           </SectionHeader>
           <div className="site-grid site-factor">
             <div className="site-panel">
               <div>
-                <small>Step 1</small>
+                <small>Mixed spectral model</small>
                 <h3>Is it you?</h3>
               </div>
               <div className="site-score">
-                <strong>31/45</strong>Owner attempts
+                <strong>10/15</strong>Passed both
               </div>
               <p>
-                Four channels, one month apart. 15 of 16 participants enrolled in the public study.
+                A month later, 10 of 15 enrolled owners passed both final readings in each of three
+                runs on the same recordings.{" "}
+                <a href="/site/research" className="site-link">
+                  Compare all studies
+                </a>
+                .
               </p>
             </div>
             <div className="site-panel">
               <div>
-                <small>Step 2</small>
+                <small>Blink trial</small>
                 <h3>Are you here?</h3>
               </div>
               <Blink />
               <p>
-                The detector checks three blink cues in 4.5 seconds. The replay supplies a simulated
-                response.
+                The trial checks three cues in 4.5 seconds. The simulated response shows how the
+                detector works. Recorded EEG cannot establish live presence.
               </p>
             </div>
           </div>
@@ -272,8 +277,8 @@ export default function Home() {
                 </>
               }
             >
-              Noha signs with ML-DSA-44, the post-quantum standard in FIPS 204. The Stellar smart
-              account checks that signature before it accepts a transfer.
+              Noha signs with ML-DSA-44, a post-quantum signature scheme in FIPS 204. The Stellar
+              smart account checks that signature before it accepts a transfer.
             </SectionHeader>
             <StatBlock
               value="2,420"
@@ -296,14 +301,14 @@ export default function Home() {
             eyebrow="Present to pay"
             title={
               <>
-                Take the headset off.
+                No more heartbeats.
                 <br />
-                It locks.
+                Spending stops.
               </>
             }
           >
-            The mock session locks on headset removal. The account checks for a signed heartbeat
-            within 90 seconds. Toggle either example to compare.
+            The mock session locks on headset removal. On Stellar, the account checks for a
+            heartbeat within 90 seconds. Toggle either example to compare.
           </SectionHeader>
           <div className="site-grid">
             <PresenceToggle initial />
@@ -346,7 +351,7 @@ export default function Home() {
                 {[
                   "The account contract checks every payment.",
                   "Spending needs a fresh heartbeat.",
-                  "The local guarded account also tests a passkey for larger payments.",
+                  "The testnet walkthrough returns 1 test XLM to the fee payer.",
                 ]}
               </Notes>
             </div>
@@ -383,7 +388,9 @@ export default function Home() {
                 ["Unknown merchant", "Refused"],
               ]}
             />
-            <small>Run the local contract checks with make proof-agent.</small>
+            <small>
+              Enroll to see the sample order. Run make proof-agent to check the local contract.
+            </small>
           </div>
         </section>
         <AttackLab />

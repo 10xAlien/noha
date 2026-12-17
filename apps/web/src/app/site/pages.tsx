@@ -93,15 +93,15 @@ export function Security() {
           items={[
             [
               "user-check-rounded",
-              "It’s you",
-              "The engine compares a new reading with your enrolled signal.",
-              "On device · signal match",
+              "Recover the signer",
+              "The return recording and device key must recover the signer from enrollment.",
+              "On device · EEG match",
             ],
             [
               "eye",
-              "You’re here",
-              "A new blink cue must match a response before the six-second deadline.",
-              "On device · blink detector",
+              "Check the instruction",
+              "The engine reconstructs the heartbeat and the one-XLM transfer. A changed instruction stops the request.",
+              "On device · payment review",
             ],
             [
               "atom",
@@ -127,9 +127,12 @@ export function Security() {
             items={[
               [
                 "Someone else wears the headset",
-                "Signal comparison · 0/675 other-person passes in one four-channel study",
+                "Mixed spectral model · 0/1,125 other-person signatures observed per run",
               ],
-              ["A recording of your signal", "A fresh blink cue tied to this request"],
+              [
+                "A recording of your signal",
+                "Replay accepts stored EEG. The separate blink trial tests a fresh cue.",
+              ],
               [
                 "A damaged signature",
                 <>
@@ -147,8 +150,8 @@ export function Security() {
                 "Separate account signature · simulated quantum break",
               ],
               [
-                "Your recovery kit is stolen",
-                "A separate ML-KEM recovery key and a fresh signal check",
+                "A backup is copied",
+                "The encrypted backup needs its ML-KEM key. Both live in the same local session.",
               ],
             ]}
           />
@@ -164,10 +167,11 @@ export function Security() {
         <div className="site-panel">
           <Notes>
             {[
-              "Four laboratory channels verified 31 of 45 owner attempts a month later.",
+              "The mixed spectral model verified 51 to 52 of 75 owner attempts a month later.",
+              "The earlier joint model verified 1 to 3 of 1,125 attempts by other people.",
               "The 61-channel cap accepted 1 of 675 attempts by other people.",
               "The live inlet validates stream metadata. It cannot authenticate a headset.",
-              "The replay trial uses a real signal match and simulated blinks.",
+              "The wallet matches recorded EEG. A separate blink trial simulates responses.",
               "The software is unaudited and runs on Stellar testnet.",
             ]}
           </Notes>
@@ -187,7 +191,7 @@ const groups = [
       ],
       [
         "Do I need a headset to try it?",
-        "No. Run make demo with public EEG recordings. The blink response in this replay is simulated.",
+        "No. Run make demo to use public EEG. Enroll with participant 46. Unlock with Minute 4 from the return visit and sign with Minute 5.",
       ],
       ["Why the name?", "Noha is Arabic for mind or intellect."],
     ],
@@ -200,8 +204,8 @@ const groups = [
         "The mock session locks immediately. Live acquisition needs a usable signal for each proof. Spending stops when the last signed heartbeat is over 90 seconds old.",
       ],
       [
-        "What if someone steals my recovery kit?",
-        "The vault needs the ML-KEM private key to restore an encrypted backup. A fresh signal check gates signing. Keep the recovery key separate from the backup.",
+        "How do I restore my vault?",
+        "Open Security and choose Restore backup. The local vault uses its ML-KEM key to restore the same signer. Unlock with a return recording. The default session ends when the engine stops, including the backup.",
       ],
       [
         "Is it safe against quantum computers?",
@@ -209,14 +213,21 @@ const groups = [
       ],
       [
         "How accurate is it?",
-        "In one month-apart study with four laboratory channels, 31 of 45 owner attempts verified and 0 of 675 other-person attempts verified. These counts describe the tested recordings. See Research for the other configurations.",
+        "The mixed spectral model verified 51 to 52 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The three runs used the same recordings. Research compares these results with earlier models.",
       ],
     ],
   ],
   [
     "Using it",
     [
-      ["Can I use real money?", "No. Noha runs on Stellar testnet and on local ledgers."],
+      [
+        "Can I use real money?",
+        "No. The local balance is simulated. The optional Stellar testnet flow returns 1 test XLM to the disposable fee payer.",
+      ],
+      [
+        "How do I try a testnet payment?",
+        "Run make demo. After enrollment, unlock the vault, select Open Stellar testnet and choose Create and fund. Review the recipient and the amount before choosing Approve with your mind. The receipt lists the transaction hashes.",
+      ],
       [
         "Can an AI agent spend for me?",
         "The local guarded account allows one merchant within a budget. Larger payments need owner approval. Run make proof-agent to inspect the checks.",
@@ -281,7 +292,8 @@ export function Developers() {
     <>
       <section>
         <SectionHeader number="01" eyebrow="Quick start" title="Two commands.">
-          Run from the repository root. The web app talks to the engine on port 8787.
+          Use Node, Corepack and uv from the repository root. The local engine listens on port 8787
+          by default.
         </SectionHeader>
         <div className="site-dev">
           <CodeBlock
@@ -289,23 +301,24 @@ export function Developers() {
             code={`# Install dependencies and the commit hook
 make setup
 
-# Launch the mock server and web app
-make dev
+# Launch the console with public EEG
+make demo
 
-# To use public EEG, stop the mock and run
-# make demo`}
+# For synthetic controls, stop replay and run
+# make dev`}
           />
           <div className="site-panel site-stack">
             <b>Three modes</b>
             <div className="site-mode">
+              <span className="site-tag">REPLAYED · Local</span>Two EEG visits and an optional
+              testnet payment.
+            </div>
+            <div className="site-mode">
               <span className="site-tag">MOCK · Local</span>Synthetic data and approval controls.
             </div>
             <div className="site-mode">
-              <span className="site-tag">REPLAYED · Local</span>Separate EEG visits and local ML-DSA
-              approval.
-            </div>
-            <div className="site-mode">
-              <span className="site-tag">LIVE · Local</span>Muse S Athena over LSL in the terminal.
+              <span className="site-tag">LIVE · Local</span>Muse S Athena over LSL with make
+              auth-live.
             </div>
           </div>
         </div>
@@ -343,7 +356,7 @@ make dev
             <h3>On your device</h3>
             <Notes>
               {[
-                "Signal comparison and blink challenge",
+                "Signal comparison and payment review",
                 "BCH error correction",
                 "ML-DSA-44 signing",
                 "Local processing of raw recordings",
@@ -368,11 +381,12 @@ make dev
 }
 
 const comparisons = [
+  ["Mixed spectral model", "Current replay · 5 readings", "51–52/75", "0/1,125", "8/15"],
   ["Four channels", "In memory · 3 readings", "31/45", "0/675", "8/15"],
   ["Full cap, 61 channels", "In memory · 3 readings", "33/45", "1/675", "9/15"],
-  ["Four channels, sealed", "Joint model · 5 readings", "49–52/75", "1–3/1,125", "6–7/15"],
+  ["Four channels, sealed", "Earlier joint model · 5 readings", "49–52/75", "1–3/1,125", "6–7/15"],
   ["Four channels, sealed", "Paired model · 5 readings", "46–47/75", "0/1,125", "4–5/15"],
-  ["Shape and phase", "Four channels · 5 readings", "56/75", "2/1,125", "8/15"],
+  ["Shape and phase", "Research · 5 readings", "56/75", "2/1,125", "8/15"],
 ];
 // Use the low endpoint when a study reports a range. Keep the full count alongside each mark.
 function fraction(count: string) {
@@ -384,19 +398,19 @@ export function Research() {
     <>
       <div className="site-stats">
         <StatBlock
-          value="0/675"
-          label="Other-person attempts accepted. Four channels, a month apart."
-          source="OpenNeuro ds004148"
+          value="0/1,125"
+          label="Other-person signatures observed in each run."
+          source="Mixed spectral model · 3 runs"
         />
         <StatBlock
-          value="31/45"
-          label="Owner attempts accepted a month later."
-          source="Four channels · 3 readings"
+          value="51–52/75"
+          label="Owner signatures verified a month later."
+          source="Mixed spectral model · 5 readings"
         />
         <StatBlock
-          value="1/675"
-          label="Other-person attempts accepted with a 61-channel cap."
-          source="Full cap · 3 readings"
+          value="10/15"
+          label="Owners who passed both final readings in each run."
+          source="Mixed spectral model · Minutes 4 and 5"
         />
         <StatBlock
           value="2.1×"
@@ -410,14 +424,14 @@ export function Research() {
           eyebrow="Evidence"
           title={
             <>
-              Five ways to compare
+              Six ways to compare
               <br />
               the same recordings.
             </>
           }
         >
           Fifteen of 16 people enrolled. Each row reports successful attempts and the owners who
-          passed every reading. Ranges span three runs.
+          passed every reading. Ranges span three runs on the same recordings.
         </SectionHeader>
         <div className="site-panel site-evidence">
           <table>
@@ -461,7 +475,7 @@ export function Research() {
         <div className="site-lab">
           <SignatureMatrix />
           <div className="site-panel site-stack">
-            <b>Verify cost on Soroban</b>
+            <b>Verification cost on Soroban</b>
             {[
               ["ML-DSA-44", 1574740],
               ["Ed25519", 752576],
@@ -491,15 +505,15 @@ export function Research() {
       </section>
       <section>
         <SectionHeader number="03" eyebrow="Method" title="How we measured it.">
-          Reproduce the month-apart test with <code>make eval-crossday</code> and{" "}
-          <code>make eval-phase</code>.
+          Run <code>make eval-mixed</code> for the current replay model. Compare earlier results
+          with <code>make eval-crossday</code> and <code>make eval-phase</code>.
         </SectionHeader>
         <Features
           items={[
             [
               "database",
               "Dataset",
-              "The public dataset includes EEG from 16 people with sessions about a month apart.",
+              "Sixteen people from this public dataset supplied the evaluation recordings. The return visit was about a month later.",
               "OpenNeuro ds004148",
             ],
             [

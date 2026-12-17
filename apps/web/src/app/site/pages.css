@@ -11,6 +11,7 @@
  & .site-mode{display:flex;align-items:center;gap:var(--space-4);color:var(--sub)}
  & .site-mode span{color:var(--text)}
  & .site-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--grid);padding-bottom:var(--rhythm)}
+ & .site-stats .site-stat strong{font:var(--text-number-xl);letter-spacing:var(--text-number-xl-tracking)}
  & .site-evidence{overflow:auto}
  & table{width:100%;border-collapse:collapse;font:var(--text-body-s)}
  & .site-fraction,& .site-dots{display:inline-block;vertical-align:middle;margin-right:var(--space-3)}

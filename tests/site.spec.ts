@@ -1,8 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { expect, type Locator, test } from "@playwright/test";
+import { webUrl } from "./loopback";
 
-const site = "http://127.0.0.1:3000/site";
+const site = `${webUrl}/site`;
 
 test.use({ reducedMotion: "reduce" });
+
+async function expectPlayback(video: Locator) {
+  await expect
+    .poll(() =>
+      video.evaluate((v: HTMLVideoElement) => ({
+        error: v.error?.message ?? null,
+        playing: !v.paused && v.currentTime > 0,
+        decoded: v.getVideoPlaybackQuality().totalVideoFrames > 0,
+      })),
+    )
+    .toEqual({ error: null, playing: true, decoded: true });
+}
 
 test("present-to-pay examples and the chaptered story stay local", async ({ page }) => {
   await page.goto(site);
@@ -15,13 +29,34 @@ test("present-to-pay examples and the chaptered story stay local", async ({ page
   const dialog = page.getByRole("dialog", { name: "The story" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Play", exact: true }).click();
+  const film = dialog.locator("video");
+  await expectPlayback(film);
+  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.duration)).toBeCloseTo(120, 1);
+  await page.keyboard.press("m");
+  await expect(film).toHaveJSProperty("muted", true);
+  await page.keyboard.press("c");
+  await expect(dialog.getByRole("button", { name: "Captions" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
   await dialog.getByRole("slider").fill("47");
   await expect(dialog.getByText(/Chapter 3 of 5/)).toBeVisible();
   await page.keyboard.press("k");
   await dialog.getByRole("button", { name: /Present to pay/ }).click();
   await expect(dialog.getByText(/Chapter 4 of 5/)).toBeVisible();
   await page.keyboard.press("End");
-  await expect(dialog.getByRole("button", { name: "Watch again" })).toBeVisible();
+  const restart = dialog.getByRole("button", { name: "Watch again" });
+  await expect(restart).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Get started" })).toHaveAttribute(
+    "href",
+    "/?view=onboarding",
+  );
+  await restart.click();
+  await expect(dialog.getByText(/Chapter 1 of 5/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await expect(dialog.getByText("2 min · Captions off")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
 });
@@ -54,6 +89,10 @@ test("mobile navigation, FAQ and article links work without horizontal page scro
   }
   await page.getByRole("link", { name: /Sign the payment/ }).click();
   await expect(page).toHaveURL(/#step-4$/);
+  await expect(page.getByRole("link", { name: /Sign the payment/ })).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
   expect((await page.goto(`${site}/missing`))?.status()).toBe(404);
   await expect(page.getByText("Nothing here.")).toBeVisible();
 });
@@ -89,8 +128,109 @@ test("the production assets and evidence links resolve from disk", async ({ requ
     ["/evidence/TRANSACTIONS.md", "Stellar testnet transactions"],
     ["/evidence/metrics.md", "EEG verification results"],
   ] as const) {
-    const resource = await request.get(`http://127.0.0.1:3000${url}`);
+    const resource = await request.get(`${webUrl}${url}`);
     expect(resource.ok(), url).toBe(true);
     expect(await resource.text()).toContain(marker);
   }
+});
+
+test("story recovers from failed media and restores its controls on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const media = "**/story/noha.webm";
+  await page.route(media, (route) => route.abort());
+  await page.goto(site);
+  await page
+    .getByRole("button", { name: /Play video/ })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog", { name: "The story" });
+  await expect(dialog.getByRole("alert")).toContainText("didn’t load");
+  await expect(dialog.getByRole("button", { name: /Try to break it/ })).toBeVisible();
+  await page.unroute(media);
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await expect(dialog.getByRole("slider")).toBeVisible();
+  await expectPlayback(dialog.locator("video"));
+  await dialog.getByRole("button", { name: "Full screen", exact: true }).click();
+  await dialog.getByRole("button", { name: "Exit full screen" }).click();
+  await dialog.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(dialog.getByRole("button", { name: "Resume" })).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole("slider")).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole("button", { name: /Try to break it/ }).click();
+  await expect(dialog.getByText(/Chapter 5 of 5/)).toBeVisible();
+  await expect(dialog.getByRole("slider")).toHaveAttribute("aria-valuetext", /Try to break it/);
+  await dialog.getByRole("button", { name: "Close video" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("video")).toHaveCount(0);
+});
+
+test("marketing links reach each page, section and onboarding", async ({ page }) => {
+  await page.goto(site);
+  const headings = page.getByRole("heading", { level: 1 });
+  await expect(headings).toBeVisible();
+  const destinations = await page
+    .locator('a[href^="/site"]')
+    .evaluateAll((links: HTMLAnchorElement[]) => [...new Set(links.map((link) => link.href))]);
+  expect(destinations).toContain(`${site}/how-it-works`);
+  for (const href of destinations) {
+    const url = new URL(href);
+    const response = await page.goto(url.href);
+    if (response) expect(response.status(), href).toBe(200);
+    await expect(headings).toBeVisible();
+    if (url.hash) await expect(page.locator(url.hash)).toHaveCount(1);
+    const starts = page.getByRole("link", { name: "Get started" });
+    expect(await starts.count()).toBeGreaterThan(0);
+    for (const start of await starts.all())
+      await expect(start).toHaveAttribute("href", "/?view=onboarding");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page
+    .getByRole("dialog", { name: "Menu" })
+    .getByRole("link", { name: "Get started" })
+    .click();
+  await expect(page).toHaveURL(`${webUrl}/?view=onboarding`);
+});
+
+test("research separates the current replay measurements from earlier trials", async ({ page }) => {
+  type Run = {
+    enrolled: number;
+    verified_every_reading: number;
+    verified_both_final_readings: number;
+    by_minute: Record<string, Record<string, number>>;
+  };
+  const { runs }: { runs: Run[] } = JSON.parse(readFileSync("ml/metrics/mixed.json", "utf8"));
+  const ratio = (kind: string) => {
+    const totals = (field: string) =>
+      runs.map(({ by_minute }) =>
+        Object.values(by_minute).reduce(
+          (sum, reading) => sum + (reading[`${kind}_${field}`] ?? NaN),
+          0,
+        ),
+      );
+    const passed = totals("verified");
+    const range = [...new Set([Math.min(...passed), Math.max(...passed)])].join("–");
+    const attempts = totals("attempts");
+    expect(new Set(attempts).size).toBe(1);
+    return `${range}/${attempts[0]?.toLocaleString("en-US")}`;
+  };
+  await page.goto(`${site}/research`);
+  const current = page.getByRole("row").filter({ hasText: "Mixed spectral model" });
+  await expect(current.getByRole("rowheader")).toContainText("Current replay");
+  for (const run of runs) {
+    await expect(current.getByRole("cell")).toHaveText([
+      ratio("genuine"),
+      ratio("different"),
+      `${run.verified_every_reading}/${run.enrolled}`,
+    ]);
+    await expect(
+      page.getByText(`${run.verified_both_final_readings}/${run.enrolled}`, { exact: true }),
+    ).toBeVisible();
+  }
+  await expect(page.getByRole("row").filter({ hasText: "Earlier joint model" })).toContainText(
+    "1–3/1,125",
+  );
+  await expect(page.getByRole("row").filter({ hasText: "Shape and phase" })).toContainText(
+    "2/1,125",
+  );
 });

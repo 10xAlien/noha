@@ -3,7 +3,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { HeartbeatPulse } from "./charts";
 import { Icon, Logo, nav, type SitePage, Start, TestnetBadge } from "./kit";
 
+// Disable JS-only actions until their event handlers are attached.
+export function useInteractive() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return ready;
+}
+
 export function MarketingNav({ page }: { page?: SitePage }) {
+  const ready = useInteractive();
   const popup = useRef<HTMLDialogElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -31,6 +39,7 @@ export function MarketingNav({ page }: { page?: SitePage }) {
           <button
             type="button"
             aria-label="Open menu"
+            disabled={!ready}
             onClick={() => {
               popup.current?.showModal();
               popup.current?.querySelector<HTMLAnchorElement>("nav a")?.focus();
@@ -58,6 +67,7 @@ export function MarketingNav({ page }: { page?: SitePage }) {
 }
 
 export function CodeBlock({ language, code }: { language: string; code: string }) {
+  const ready = useInteractive();
   const [message, setMessage] = useState("");
   const field = useRef<HTMLElement>(null);
   async function copy() {
@@ -73,7 +83,7 @@ export function CodeBlock({ language, code }: { language: string; code: string }
     <div className="site-code">
       <div className="site-between">
         <small>{language}</small>
-        <button type="button" aria-label={`Copy ${language}`} onClick={copy}>
+        <button type="button" disabled={!ready} aria-label={`Copy ${language}`} onClick={copy}>
           <span role="status">{message}</span>
           <Icon name={message === "Copied" ? "check" : "copy"} />
         </button>
@@ -93,6 +103,7 @@ export function FAQItem({
   answer: string;
   initial: boolean;
 }) {
+  const ready = useInteractive();
   const [open, setOpen] = useState(initial);
   const id = useId();
   return (
@@ -100,6 +111,7 @@ export function FAQItem({
       <h3>
         <button
           type="button"
+          disabled={!ready}
           aria-controls={id}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
@@ -118,15 +130,21 @@ export function FAQItem({
 export function StoryRail({ labels }: { labels: string[] }) {
   const [current, setCurrent] = useState(0);
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const hit = entries.find((entry) => entry.isIntersecting);
-        if (hit) setCurrent(Number(hit.target.id.slice(5)) - 1);
-      },
-      { threshold: 0.4 },
-    );
-    for (const el of document.querySelectorAll(".site-step")) observer.observe(el);
-    return () => observer.disconnect();
+    const steps = Array.from(document.querySelectorAll(".site-step"));
+    // The reading line stays below the nav even for steps taller than the viewport.
+    function follow() {
+      const index = steps.findLastIndex(
+        (el) => el.getBoundingClientRect().top <= innerHeight * 0.4,
+      );
+      setCurrent(Math.max(0, index));
+    }
+    follow();
+    window.addEventListener("scroll", follow, { passive: true });
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("scroll", follow);
+      window.removeEventListener("resize", follow);
+    };
   }, []);
   return (
     <nav className="site-rail" aria-label="On this page">
@@ -141,6 +159,7 @@ export function StoryRail({ labels }: { labels: string[] }) {
   );
 }
 export function PresenceToggle({ initial }: { initial: boolean }) {
+  const ready = useInteractive();
   const [wearing, setWearing] = useState(initial);
   return (
     <div className="site-panel site-stack">
@@ -148,6 +167,7 @@ export function PresenceToggle({ initial }: { initial: boolean }) {
         <button
           type="button"
           role="switch"
+          disabled={!ready}
           aria-checked={wearing}
           onClick={() => setWearing(!wearing)}
         >

@@ -1,12 +1,36 @@
 # Noha web
 
-Run `make dev` in the repository root for the [Neural Console](http://127.0.0.1:3000), [setup](http://127.0.0.1:3000/?view=onboarding) and [site](http://127.0.0.1:3000/site). Use `make demo` for the [replay wallet](http://localhost:3000). Both services run on loopback. [Cross-day signing](../../docs/RECORDINGS.md) uses two visits and a locally verified ML-DSA signature. Personal acquisition uses the [local LSL command](../../docs/LIVE.md).
+Run `make demo` from the repository root to open the [Neural Console](http://localhost:3000) in **REPLAYED** mode. The web app and EEG engine listen on loopback ports 3000 and 8787. Use `NOHA_INSTANCE=1 make demo` for [port 3001](http://localhost:3001) and engine port 8788. Use `localhost` for passkey registration.
 
-The [design handoff](../../docs/design/HANDOFF.md) supplies layouts, [tokens and artwork](../../packages/ui/README.md). The app loads three open font families locally. The marketing story uses an interactive, captioned animation. The waveform examples on the site are illustrations.
+## From the site to a signature
+
+1. Open the [home page](http://localhost:3000/site). **Play video** opens the locally hosted [two-minute film](public/story/noha.webm). Pause to jump among five chapters. Press **K** for playback, **C** for captions or **F** for full screen.
+2. Choose **Get started** on the page or at the end of the film. [Guided setup](http://localhost:3000/?view=onboarding) checks day-one signal quality, enrolls a signer, lets you test backup recovery and unlocks with a later recording. New vaults use the [mixed EEG model](../../ml/COHERENCE.md). Try participant 46 and minute 4, then add a passkey or continue.
+3. Choose **Sign a local payment** for a simulated XLM transfer. Use minute 5 to sign the reviewed instruction. The [recordings guide](../../docs/RECORDINGS.md) covers local receipt verification, persistent vaults and private EEG imports.
+4. For a separate [Stellar testnet run](../../docs/RECORDINGS.md#sign-on-stellar-testnet), choose **Open Stellar testnet** and unlock again if prompted. **Create and fund** deploys a smart account and funds it with one test XLM. A second review authorizes the heartbeat and return payment. Network activity links to the ledger and **Download proof** saves signed envelopes.
+
+Public replay enables testnet review by default. With `NOHA_RECORDINGS` or `NOHA_VAULT_DIR`, add `NOHA_TESTNET=1` to opt in. `NOHA_TESTNET=0 make demo` disables the testnet UI and routes.
+
+For **MOCK** controls, run `make dev` and open the [practice console](http://127.0.0.1:3000). [Live acquisition](../../docs/LIVE.md) uses the local LSL command.
+
+## Implementation
+
+The [design handoff](../../docs/design/HANDOFF.md) supplies layouts, [tokens and artwork](../../packages/ui/README.md). The app loads three open font families locally. The waveform examples on the site are illustrations.
 
 - [Engine state](src/lib/engine.ts) resets on disconnect and mode changes. The four-second display buffer accepts synthetic samples only.
 - [Evidence](src/lib/evidence.ts) validates the control archive and metric keys before rendering. The [transaction journal](../../docs/TRANSACTIONS.md) and [measurements](../../docs/metrics.md) are also available from Transparency.
-- [Vault actions](src/lib/vault.ts) send named readings and reviewed local amounts. The engine signs fixed instructions. Every accepted signature has a downloadable JSON receipt. Optional WebAuthn approval uses localhost.
+- [Vault actions](src/lib/vault.ts) send named readings and reviewed instructions to the local engine. The [testnet screen](src/components/Stellar.tsx) tracks network confirmations separately from the simulated wallet.
 - [Mock requests](../mock/README.md) handle presence, enrollment, daily limits and transfers. Account setup and restore use a public practice code and metadata-only JSON. A real vault stays in the engine.
 
-Run `make e2e` and `make test-replay` with ports 3000 and 8787 free. See the [interaction checks](../../docs/UI_TESTS.md).
+## Browser checks
+
+Stop the demo first. Each [Playwright run](../../playwright.config.ts) starts its own services. Use the default public replay settings for onboarding and testnet checks.
+
+| Command | Coverage | Stellar submissions |
+| --- | --- | --- |
+| `make e2e` | Site, film, mock setup, console and wallet | None |
+| `make test-replay` | EEG recovery, wrong participant, receipts and passkey | None |
+| `make test-onboarding` | Home page through enrollment, restore and testnet review | None |
+| `make test-stellar-ui` | Full public testnet flow through payment confirmation | Yes, logged in `deployments/transactions.local.md` |
+
+Set `NOHA_SCREENSHOTS=1` with `make test-onboarding` or `make test-stellar-ui` to save frames under `.cache/stellar-ui/`. See the [interaction checks](../../docs/UI_TESTS.md).
