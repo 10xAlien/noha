@@ -1945,6 +1945,18 @@
           "pattern": "^[a-f0-9]{64}$",
           "type": "string"
         },
+        "recipient": {
+          "anyOf": [
+            {
+              "pattern": "^G[A-Z2-7]{55}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "action": {
           "const": "heartbeat-and-pay",
           "type": "string"
@@ -1958,7 +1970,7 @@
           "type": "string"
         },
         "amount": {
-          "const": "1.00",
+          "pattern": "^(1\\.00|0\\.(0[1-9]|[1-9][0-9]))$",
           "type": "string"
         },
         "heartbeat": {
@@ -2006,8 +2018,25 @@
           "pattern": "^[a-f0-9]{64}$",
           "type": "string"
         },
+        "recipient": {
+          "anyOf": [
+            {
+              "pattern": "^G[A-Z2-7]{55}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "action": {
           "const": "create-and-fund",
+          "type": "string"
+        },
+        "amount": {
+          "default": "1.00",
+          "pattern": "^(1\\.00|0\\.(0[1-9]|[1-9][0-9]))$",
           "type": "string"
         }
       },
@@ -2072,6 +2101,21 @@
             }
           ]
         },
+        "amount": {
+          "pattern": "^(1\\.00|0\\.(0[1-9]|[1-9][0-9]))$",
+          "type": "string"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "pattern": "^G[A-Z2-7]{55}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "error": {
           "anyOf": [
             {
@@ -2096,6 +2140,8 @@
         "commitment",
         "payer",
         "wallet",
+        "amount",
+        "recipient",
         "error",
         "steps"
       ],
@@ -2281,6 +2327,17 @@
         },
         "muse": {
           "type": "boolean"
+        },
+        "museProfile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "defaultPerson": {
           "type": "integer"

@@ -1,5 +1,6 @@
 """Local public Muse replay. The visit selector never enters the biometric encoder."""
 
+import os
 from collections.abc import Callable
 from typing import TYPE_CHECKING, NamedTuple, cast
 from zipfile import BadZipFile
@@ -9,13 +10,17 @@ from scipy.signal import resample_poly  # pyright: ignore[reportMissingTypeStubs
 
 from data import heroic, muse, muse_capture
 
+from . import muse_v4
 from . import protocol as p
 from .encoder import Matrix
 from .muse import CUTOFF as V2_CUTOFF
 from .muse import MIN_CLEAN
-from .muse_consensus import CUTOFF, ConsensusMuse, public_model
+from .muse_consensus import CUTOFF as V3_CUTOFF
+from .muse_consensus import ConsensusMuse
+from .muse_consensus import public_model as consensus_model
 from .muse_guard import GuardedMuse
 from .muse_guard import public_model as guarded_model
+from .muse_v3_1 import CUTOFF, QuorumMuse, public_model
 from .recordings import Recordings, RecordingsError, verify_signature
 from .vault.drift import DayProfile
 from .vault.gate import Credential, UnlockError
@@ -26,19 +31,25 @@ if TYPE_CHECKING:
 
 _ARCHIVE_ERRORS = (BadZipFile, OSError, ValueError, KeyError, IndexError)
 _ARCHIVE_MESSAGE = "Check the HEROIC Muse 2 archive and the selected recording."
+V3_1_CUTOFF = CUTOFF
 
 
 class _Profile(NamedTuple):
     load: Callable[[int, int], tuple[Matrix, Matrix]]
-    model: Callable[[], ConsensusMuse | GuardedMuse]
+    model: Callable[[], ConsensusMuse | GuardedMuse | QuorumMuse | muse_v4.OneDayMuse]
+    name: str
 
 
 def _profile(cutoff: float) -> _Profile:
     """Select one acquisition and encoder pair from the exact sealed cutoff."""
-    if cutoff == CUTOFF:
-        return _Profile(muse_capture.load, public_model)
+    if cutoff == muse_v4.CUTOFF:
+        return _Profile(muse_capture.load, muse_v4.public_model, "v4")
+    if cutoff == V3_1_CUTOFF:
+        return _Profile(muse_capture.load, public_model, "v3.1")
+    if cutoff == V3_CUTOFF:
+        return _Profile(muse_capture.load, consensus_model, "v3")
     if cutoff == V2_CUTOFF:
-        return _Profile(muse.load, guarded_model)
+        return _Profile(muse.load, guarded_model, "v2")
     raise UnlockError
 
 
@@ -61,7 +72,17 @@ class MuseRecordings(Recordings):
         super().__init__()
         if self.local:
             raise ValueError("Use a separate instance for personal recordings.")
+        single = os.getenv("NOHA_MUSE_V4", "0")
+        if single not in ("0", "1"):
+            raise ValueError("Set NOHA_MUSE_V4 to 0 or 1.")
+        self._new_cutoff = muse_v4.CUTOFF if single == "1" else CUTOFF
         self._counts: dict[int, int] = {}
+
+    def profile_name(self, credential: Credential | None, device: bytes) -> str:
+        cutoff = (
+            self._new_cutoff if credential is None else credential.day_profile(device).cutoff
+        )
+        return _profile(cutoff).name
 
     def available(self, person: int) -> list[int]:
         if type(person) is not int:
@@ -97,7 +118,7 @@ class MuseRecordings(Recordings):
             ),
             first=int(a.all(axis=1).sum()),
             second=int(b.all(axis=1).sum()),
-            required=MIN_CLEAN,
+            required=muse_v4.MIN_CLEAN if self._new_cutoff == muse_v4.CUTOFF else MIN_CLEAN,
             total=len(a),
         )
 
@@ -111,9 +132,9 @@ class MuseRecordings(Recordings):
 
     def enroll(self, person: int, device: bytes) -> Credential:
         self.summaries = []
-        sessions, epochs = self._enrollment(person, _profile(CUTOFF))
+        sessions, epochs = self._enrollment(person, _profile(self._new_cutoff))
         try:
-            result = Credential.enroll(sessions, device, profile=DayProfile(CUTOFF))
+            result = Credential.enroll(sessions, device, profile=DayProfile(self._new_cutoff))
         except ValueError:
             raise RecordingsError("Choose a recording with more stable EEG.") from None
         self.summaries = _summaries(epochs)

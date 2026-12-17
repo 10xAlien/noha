@@ -374,6 +374,7 @@ class VaultSnapshot(Wire):
     revision: str
     local: bool
     muse: bool
+    museProfile: str | None = None
     defaultPerson: int
     owner: int | None
     account: Account | None
@@ -425,21 +426,28 @@ class LocalMerchant(VaultChange):
     name: Annotated[str, Field(min_length=1, max_length=64)]
 
 
+TESTNET_AMOUNT = r"^(1\.00|0\.(0[1-9]|[1-9][0-9]))$"
+TestnetAmount = Annotated[str, Field(pattern=TESTNET_AMOUNT)]
+PublicKey = Annotated[str, Field(pattern="^G[A-Z2-7]{55}$")]
+
+
 class TestnetReview(VaultChange):
     session: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
     network: Literal["testnet"]
     commitment: Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
+    recipient: PublicKey | None = None  # None returns the deposit to the disposable fee payer.
 
 
 class TestnetSetup(TestnetReview):
     action: Literal["create-and-fund"]
+    amount: TestnetAmount = "1.00"
 
 
 class TestnetPayment(TestnetReview):
     action: Literal["heartbeat-and-pay"]
     wallet: Annotated[str, Field(pattern="^C[A-Z2-7]{55}$")]
-    payer: Annotated[str, Field(pattern="^G[A-Z2-7]{55}$")]
-    amount: Literal["1.00"]
+    payer: PublicKey
+    amount: TestnetAmount
     heartbeat: Annotated[int, Field(ge=1, le=5)]
     minute: Annotated[int, Field(ge=1, le=5)]
 
@@ -459,6 +467,8 @@ class TestnetState(Wire):
     commitment: str | None
     payer: str | None
     wallet: str | None
+    amount: TestnetAmount
+    recipient: PublicKey | None
     error: str | None
     steps: list[LedgerStep]
 

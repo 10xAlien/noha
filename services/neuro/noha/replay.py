@@ -192,12 +192,8 @@ def create_app() -> FastAPI:
         raise ValueError("Choose either NOHA_MUSE or NOHA_RECORDINGS for this engine.")
     summaries = [] if personal or muse else _summaries()
     enabled = interactive and not personal and not muse
-    testnet_enabled = (
-        interactive
-        and not muse
-        and os.getenv("NOHA_TESTNET", "0" if personal or os.getenv("NOHA_VAULT_DIR") else "1")
-        == "1"
-    )
+    default_testnet = "0" if muse or personal or os.getenv("NOHA_VAULT_DIR") else "1"
+    testnet_enabled = interactive and os.getenv("NOHA_TESTNET", default_testnet) == "1"
     testnet = None
     labels = (
         ["Configured local recordings • AF7/AF8/TP9/TP10 • offline signing only"]
@@ -210,8 +206,9 @@ def create_app() -> FastAPI:
         ]
     )
     if muse:
-        labels = ["REPLAYED • HEROIC Muse 2 • full-session recordings • offline signing only"]
-    if testnet_enabled:
+        destination = "optional Stellar testnet" if testnet_enabled else "offline signing only"
+        labels = [f"REPLAYED • HEROIC Muse 2 • full-session recordings • {destination}"]
+    elif testnet_enabled:
         labels = [
             "Recorded EEG • optional Stellar testnet"
             + ("" if personal else " • separate simulated blink trial")

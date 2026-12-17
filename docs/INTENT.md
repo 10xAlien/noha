@@ -1,29 +1,31 @@
 # Testnet signing intent
 
-The Python signer can reconstruct exactly two authorizations for the disposable demo. It takes a contract wallet, classic payer account, rule ID, signed 64-bit nonce and positive 32-bit expiration ledger. No client-selected network, token, method, amount, sub-invocation or serialized transaction enters this function.
+The Python signer can reconstruct exactly two authorizations for the disposable demo. It takes a contract wallet, classic payer account, rule ID, signed 64-bit nonce and positive 32-bit expiration ledger. On the browser path the reviewed transfer pins the destination and amount. The engine fixes the network, native asset and method, and constructs the authorization without nested calls.
 
 | Rule | Approved invocation |
 | --- | --- |
 | 0 | `heartbeat(wallet, 1u32)` on the [pinned presence deployment](../deployments/testnet.json). The argument selects the everyday spending rule. |
-| 1 | `transfer(wallet, payer, 10_000_000i128)` on the testnet native asset contract. That returns one test XLM to the approved payer. |
+| 1 | `transfer(wallet, recipient, stroops)` on the testnet native asset contract. The amount is 0.01–1.00 XLM in increments of 0.01. By default the recipient is the disposable payer. |
 
 [The implementation](../services/neuro/noha/intent.py) uses the [Stellar Python SDK](https://stellar-sdk.readthedocs.io/en/latest/api.html) to build one invocation with no children. It hashes the [address-bound authorization XDR](https://github.com/stellar/stellar-xdr/blob/master/Stellar-transaction.x) with SHA-256. That preimage includes the testnet network ID, nonce, expiration ledger, wallet and invocation. The signer then hashes the Soroban struct containing `account`, `context_rule_ids` and `signature_payload` in [OpenZeppelin's field order](research/R2-accounts.md#authorization-and-encoding). Send the resulting 32 bytes to the gate under `noha:auth:v1` only after approval.
 
 ## Session responsibilities
 
-The function is deterministic and offline. It cannot verify who paid the fee, authenticate a wallet deployment, check the latest ledger or track prior approvals. The surrounding session must approve and pin the wallet and payer together, allow the heartbeat once, then allow one payment. The heartbeat does not contain the payer. The payment commits to that recipient, independent of who submits the outer transaction.
+The function is deterministic and offline. It cannot verify who paid the fee, authenticate a wallet deployment, check the latest ledger or track prior approvals. The surrounding session must approve and pin the wallet and payer together, allow the heartbeat once, then allow one payment. The heartbeat does not contain the payer. The payment commits to the reviewed recipient and amount, independent of who submits the outer transaction.
 
 Preserve nonces as signed decimal strings across JSON and parse them into integers without passing through a JavaScript `Number`. Check expiry against a recent trusted ledger. Compare the proposed digest against the independently reconstructed bytes and reject any discrepancy before signing. A new testnet deployment requires review and an explicit update of the pinned presence address and vectors.
 
 ## Browser approval
 
-The [guided setup](RECORDINGS.md) unlocks a signer before either network review. **Create and fund** starts a [disposable SDK process](../packages/sdk/src/console.mts). It checks the testnet passphrase, protocol and shared contracts before requesting a Friendbot payer, creating a wallet for the enrolled public commitment and funding it with one test XLM. The payer secret stays in that process. The review expires after 30 minutes or when the engine stops.
+The [guided setup](RECORDINGS.md) unlocks a signer before either network review. **Create and fund** starts a [disposable SDK process](../packages/sdk/src/console.mts). It checks the testnet passphrase, protocol and shared contracts before requesting a Friendbot payer, creating a wallet for the enrolled public commitment and depositing the reviewed amount. The payer secret stays in that process. The review expires after 30 minutes or when the engine stops.
 
-**Approve with your mind** binds the current vault revision, commitment, session, account and recipient to one heartbeat and one payment. The [engine](../services/neuro/noha/testnet.py) checks order, nonces, expiry and distinct readings. It rebuilds the two digests independently. Minute 4 signed the heartbeat in the [recorded run](TRANSACTIONS.md#browser-payment-with-cross-day-eeg). Minute 5 signed the payment after the heartbeat confirmed. The signer locks after signing. Each prepared submission is journaled before [submission](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/sendTransaction). The browser shows confirmation after the ledger result and final balance check.
+**Approve with your mind** binds the current vault revision, commitment, session, account, amount and recipient to one heartbeat and one payment. The [engine](../services/neuro/noha/testnet.py) checks order, nonces, expiry and distinct readings. It rebuilds the two digests independently. Minute 4 signed the heartbeat in the [recorded run](TRANSACTIONS.md#browser-payment-with-cross-day-eeg). Minute 5 signed the payment after the heartbeat confirmed. The signer locks after signing. Each prepared submission is journaled before [submission](https://developers.stellar.org/docs/data/apis/rpc/api-reference/methods/sendTransaction). The browser shows confirmation after the ledger result and final balance check.
 
 - `make test-onboarding` exercises the journey without creating a payer. `make test-stellar-ui` repeats the public payment in Chromium. Both require the public recording cache or access to the dataset.
 - **Download proof** saves the signed deployment, funding, heartbeat and payment envelopes. Use `COMMITMENT` to pin the signer. With `SIGNER` set to the full hash copied at enrollment, run `make verify-console FILE=proof.json COMMITMENT="$SIGNER"`. Run `make verify-console FILE=proof.json` on that file or `make verify-console` on the [recorded example](../deployments/console.json).
 - `node packages/sdk/src/verify.mts --receipt-rpc proof.json` also compares the signed envelopes, transaction status, ledger, timestamps and fees with Stellar RPC. The separate Friendbot creation transaction is in the [journal](TRANSACTIONS.md).
+
+The [Muse payment](../deployments/muse-console.json) used Visit 4 A to unlock and authorize the heartbeat, then B to sign 0.25 test XLM. Both readings must come from the same return visit. A changed recipient, amount, signer or stale review is refused.
 
 ## Offline verification
 

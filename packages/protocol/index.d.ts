@@ -370,17 +370,20 @@ export interface TestnetSetup {
   session: string;
   network: "testnet";
   commitment: string;
+  recipient?: string | null;
   action: "create-and-fund";
+  amount?: string;
 }
 export interface TestnetPayment {
   revision: string;
   session: string;
   network: "testnet";
   commitment: string;
+  recipient?: string | null;
   action: "heartbeat-and-pay";
   wallet: string;
   payer: string;
-  amount: "1.00";
+  amount: string;
   heartbeat: number;
   minute: number;
 }
@@ -498,6 +501,7 @@ export interface VaultSnapshot {
   revision: string;
   local: boolean;
   muse: boolean;
+  museProfile?: string | null;
   defaultPerson: number;
   owner: number | null;
   account: Account | null;
@@ -533,6 +537,8 @@ export interface TestnetState {
   commitment: string | null;
   payer: string | null;
   wallet: string | null;
+  amount: string;
+  recipient: string | null;
   error: string | null;
   steps: LedgerStep[];
 }

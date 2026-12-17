@@ -1,8 +1,11 @@
 """Reconstruct the two allowed testnet authorizations offline, independently of the client."""
 
+import re
 from hashlib import sha256
 
 from stellar_sdk import Address, Asset, Network, StrKey, scval, xdr
+
+from .protocol import TESTNET_AMOUNT
 
 # Pin the reviewed deployment. Clients cannot select a different presence contract.
 PRESENCE = "CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4"
@@ -10,16 +13,31 @@ TEST_XLM = Asset.native().contract_id(Network.TESTNET_NETWORK_PASSPHRASE)
 _NETWORK_ID = Network.testnet_network().network_id()
 
 
-def testnet_digest(wallet: str, payer: str, rule: int, nonce: int, expires: int) -> bytes:
+def testnet_digest(
+    wallet: str,
+    payer: str,
+    rule: int,
+    nonce: int,
+    expires: int,
+    *,
+    recipient: str | None = None,
+    amount: str = "1.00",
+) -> bytes:
     """Return the 32-byte OZ digest for one direct invocation on the demo account.
 
     The caller pins the approved pair, controls call order and checks ledger freshness.
-    The heartbeat has no recipient argument. Only the transfer binds the payer.
+    Only the transfer binds the amount and recipient. The default returns one XLM to the payer.
     """
     if type(wallet) is not str or not StrKey.is_valid_contract(wallet):
         raise ValueError("Expected a contract wallet")
     if type(payer) is not str or not StrKey.is_valid_ed25519_public_key(payer):
         raise ValueError("Expected a classic fee payer")
+    target = payer if recipient is None else recipient
+    if type(target) is not str or not StrKey.is_valid_ed25519_public_key(target):
+        raise ValueError("Expected a classic destination")
+    if type(amount) is not str or not re.fullmatch(TESTNET_AMOUNT, amount):
+        raise ValueError("Expected 0.01 to 1.00 test XLM")
+    stroops = int(amount.replace(".", "")) * 100_000
     if type(rule) is not int or rule not in (0, 1):
         raise ValueError("Unsupported testnet rule")
     if type(nonce) is not int or not -(2**63) <= nonce < 2**63:
@@ -39,7 +57,7 @@ def testnet_digest(wallet: str, payer: str, rule: int, nonce: int, expires: int)
         call = xdr.InvokeContractArgs(
             Address(TEST_XLM).to_xdr_sc_address(),
             xdr.SCSymbol(b"transfer"),
-            [source, scval.to_address(payer), scval.to_int128(10_000_000)],
+            [source, scval.to_address(target), scval.to_int128(stroops)],
         )
 
     return authorization_digest(_NETWORK_ID, account, call, rule, nonce, expires)

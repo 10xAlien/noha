@@ -9,7 +9,7 @@ from threading import Lock
 from time import time_ns
 from typing import TYPE_CHECKING, Literal
 
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
 from fastapi import HTTPException
 from pydantic import ConfigDict, Field
@@ -31,6 +31,7 @@ from .intent import testnet_digest
 from .passkey import Assertion, Passkey, creation
 from .receipt import Instruction, Receipt
 from .recordings import Recordings, RecordingsError
+from .vault import portable
 from .vault.gate import Credential, UnlockError
 from .vault.session_store import SessionStore, SessionStoreError
 
@@ -38,12 +39,41 @@ if TYPE_CHECKING:
     from .replay import Summary
 
 type Operation = Literal[
-    "enroll", "unlock", "sign", "restore", "lock", "reissue", "deny", "merchant", "register"
+    "enroll",
+    "unlock",
+    "sign",
+    "restore",
+    "lock",
+    "reissue",
+    "deny",
+    "merchant",
+    "register",
+    "import",
+    "erase",
+    "export",
+    "request",
+    "revoke",
 ]
 
 
 def now() -> int:
     return time_ns() // 1_000_000
+
+
+class ImportKit(p.VaultChange):
+    archive: str = Field(min_length=1, max_length=portable.LIMIT, repr=False)
+    code: str = Field(pattern=r"^[a-f0-9]{64}$", repr=False)
+
+
+class ClearVault(p.VaultChange):
+    commitment: str = Field(pattern=r"^[a-f0-9]{64}$")
+    confirm: Literal["DELETE"]
+
+
+class AgentOrder(p.VaultChange):
+    merchant: str = Field(min_length=1, max_length=64)
+    amount: str = Field(pattern=r"^(?:[1-9]\d{0,2}|0)\.[0-9]{2}$")
+    reason: str = Field(min_length=1, max_length=80)
 
 
 class Stored(p.Wire):
@@ -91,6 +121,7 @@ class ReplayVault:
     ):
         self.readings = recordings
         self.testnet = False
+        self.network_busy: Callable[[], bool] = lambda: False
         self.store = store
         self.clock = clock
         self.journal = journal / f"{token_hex(16)}.md"
@@ -164,11 +195,19 @@ class ReplayVault:
             wallet.lastHeartbeat = beat.at if beat else None
             if self.clock() // DAY_MS > active.day:
                 wallet.spentToday = "0.00"
+        profile: Callable[[Credential | None, bytes], str] | None = getattr(
+            self.readings, "profile_name", None
+        )
         return p.VaultSnapshot(
             mode="replay",
             revision=self.revision,
             local=self.readings.local,
             muse=self.muse,
+            museProfile=profile(
+                active.credential if active else None, active.device if active else b""
+            )
+            if profile
+            else None,
             defaultPerson=self.default_person,
             owner=active.owner if active else None,
             account=wallet,
@@ -179,7 +218,7 @@ class ReplayVault:
             minutes=self.minutes,
             restoredAt=active.restored if active else None,
             persistent=self.store is not None,
-            testnet=self.testnet and not self.muse,
+            testnet=self.testnet,
             passkey=bool(active and active.passkey),
             usedMinutes=sorted(self.used) if beat else [],
             signal=self.signal,
@@ -245,8 +284,8 @@ class ReplayVault:
             self._lock.release()
 
     def check_review(self, body: p.TestnetReview) -> Stored:
-        if self.muse:
-            raise HTTPException(403, "Muse replay supports offline signing only.")
+        if not self.testnet:
+            raise HTTPException(403, "This vault is configured for offline signing only.")
         record = self.active
         if (
             not record
@@ -261,6 +300,7 @@ class ReplayVault:
             body.heartbeat != self.heartbeat.minute
             or body.minute not in self.minutes
             or body.minute == body.heartbeat
+            or (self.muse and (body.minute - 1) // 2 != (body.heartbeat - 1) // 2)
             or body.minute in self.used
         ):
             raise HTTPException(409, "Choose an unused signing reading.")
@@ -270,7 +310,15 @@ class ReplayVault:
         self, body: p.TestnetPayment, rule: int, nonce: int, expires: int, proposed: str
     ) -> str:
         # Private SDK transport only. Rebuild every argument instead of trusting the SDK.
-        digest = testnet_digest(body.wallet, body.payer, rule, nonce, expires)
+        digest = testnet_digest(
+            body.wallet,
+            body.payer,
+            rule,
+            nonce,
+            expires,
+            recipient=body.recipient,
+            amount=body.amount,
+        )
         if proposed != digest.hex():
             raise ValueError("Testnet invocation changed")
         with self._lock:
@@ -354,7 +402,8 @@ class ReplayVault:
         if body.agentId is not None:
             order = record.pending
             if (
-                not order
+                "agent-revoked" in wallet.rules
+                or not order
                 or (order.id, order.merchant, order.amount)
                 != (body.agentId, body.recipient, body.amount)
                 or order.merchant not in wallet.allowlist
@@ -489,6 +538,56 @@ class ReplayVault:
                 raise HTTPException(403, "Passkey registration failed. Try again.") from None
             record.wallet.signers.append("WebAuthn")
             record.wallet.rules.append("passkey-over-100")
+        elif op in ("request", "revoke"):
+            if not self._expiry():
+                raise HTTPException(409, "Unlock with EEG first.")
+            if "agent-revoked" in record.wallet.rules:
+                raise HTTPException(409, "This local agent is revoked.")
+            if op == "revoke":
+                record.wallet.rules.append("agent-revoked")
+                if record.pending:
+                    order = record.pending
+                    record.wallet.history.insert(
+                        0,
+                        p.Activity(
+                            id=order.id,
+                            kind="refused",
+                            party=order.merchant,
+                            amount=order.amount,
+                            asset="XLM",
+                            at=self.clock(),
+                            detail="Agent access revoked",
+                        ),
+                    )
+                    record.pending = None
+            elif isinstance(body, AgentOrder):
+                if record.pending:
+                    raise HTTPException(409, "Resolve the pending request first.")
+                if body.merchant not in record.wallet.allowlist:
+                    raise HTTPException(403, "Choose an allowed merchant.")
+                if (
+                    not body.reason.isprintable()
+                    or not body.reason.strip()
+                    or Decimal(body.amount) <= Decimal(record.wallet.agentBudget)
+                ):
+                    raise HTTPException(
+                        422, "Enter a reason and an amount above the agent budget."
+                    )
+                record.roll_day(self.clock())
+                allow_payment(
+                    Transfer(body.merchant, Decimal(body.amount)),
+                    record.wallet.balances["XLM"],
+                    Decimal(record.wallet.spentToday),
+                )
+                record.pending = p.AgentRequest(
+                    id=token_hex(16),
+                    merchant=body.merchant,
+                    amount=body.amount,
+                    asset="XLM",
+                    reason=body.reason.strip(),
+                )
+            else:
+                raise HTTPException(422, "Check the agent order.")
         elif op == "merchant" and isinstance(body, p.LocalMerchant):
             if (
                 self._expiry() is None
@@ -534,7 +633,9 @@ class ReplayVault:
                     amount = str(numeric)
             except ArithmeticError:
                 pass
-        if op == "deny" and order:
+        if isinstance(body, AgentOrder):
+            amount = body.amount
+        if op in ("deny", "revoke") and order:
             amount = order.amount
         ts = datetime.fromtimestamp(self.clock() / 1000, UTC).isoformat(timespec="milliseconds")
         with self.journal.open("a", encoding="utf-8") as file:
@@ -553,21 +654,96 @@ class ReplayVault:
             self.store.save(record.model_dump_json().encode())
         self.active = record
 
+    def export(self, body: p.VaultChange) -> dict[str, str]:
+        with self._lock:
+            if self.revision != body.revision or not self.active or not self._expiry():
+                raise HTTPException(409, "Unlock with a fresh reading before exporting.")
+            # Exclude the device key and device-specific ciphertext entirely.
+            copy = self.active.model_copy(update={"device": b"", "sealed": b""})
+            try:
+                archive, code = portable.seal(copy.model_dump_json().encode())
+            except ValueError:
+                raise HTTPException(
+                    422, "This archive exceeds the portable size limit."
+                ) from None
+            self._log("export", body, "Completed")
+            return {"archive": archive, "code": code}
+
+    def _import(self, body: ImportKit) -> Stored:
+        if self.active:
+            raise HTTPException(409, "Restore into an empty vault.")
+        try:
+            data = portable.open_kit(body.archive, body.code)
+            record = Stored.model_validate_json(data)
+            self._check_source(record)
+            if (
+                record.device
+                or record.sealed
+                or record.wallet.mode != "replay"
+                or record.wallet.address is not None
+            ):
+                raise ValueError
+            self._mutate("restore", body, record)
+            record.rotate_backup()
+            record.wallet.lastHeartbeat = None
+            return record
+        except (ValueError, InvalidTag, UnlockError, TypeError):
+            raise HTTPException(
+                422, "Check the recovery file, code and recording source."
+            ) from None
+
     def _change(self, op: Operation, body: p.VaultChange) -> None:
         if self.revision != body.revision:
             raise HTTPException(
                 409, "The vault changed. Review the latest activity before retrying."
             )
-        if op in ("lock", "unlock", "enroll", "restore", "reissue"):
+        if op in ("erase", "import", "enroll") and self.network_busy():
+            raise HTTPException(409, "Finish the current testnet review first.")
+        replacement_expiry = None
+        if op == "enroll" and self.active:
+            replacement_expiry = self._expiry()
+            if (
+                replacement_expiry is None
+                or not self.heartbeat
+                or self.heartbeat.commitment != self.active.wallet.credentialId
+            ):
+                raise HTTPException(409, "Unlock the current vault before replacing it.")
+        if op == "erase" and isinstance(body, ClearVault):
+            if (
+                not self.active
+                or self.active.wallet.credentialId != body.commitment
+                or not self._expiry()
+            ):
+                raise HTTPException(409, "Unlock and confirm this signer before clearing.")
+            minutes = self._available(self.default_person)
+            self.heartbeat = None
+            if self.store:
+                self.store.erase()
+            self.active = None
+            self.used.clear()
+            self.summaries = []
+            self.signal = "preview"
+            self.minutes = minutes
+            self._log(op, body, "Completed")
+            return
+        if op in ("lock", "unlock", "enroll", "restore", "reissue", "import"):
             self.heartbeat = None
         try:
             self._check_selection(body)
             minutes = self.minutes
             if self.active:
                 self._check_source(self.active)
-            if op == "enroll" and isinstance(body, p.DayOne):
+            if op == "import" and isinstance(body, ImportKit):
+                record = self._import(body)
+                minutes = self._available(record.owner)
+            elif op == "enroll" and isinstance(body, p.DayOne):
                 minutes = self._available(body.person)
                 record = self._enroll(body.person)
+                if replacement_expiry is not None and self.clock() > replacement_expiry:
+                    raise HTTPException(
+                        409,
+                        "The unlock window expired. Unlock and review the replacement again.",
+                    )
             elif self.active:
                 record = self.active.model_copy(deep=True)
                 if op in ("unlock", "reissue", "sign") and record.retry > self.clock():

@@ -1,6 +1,7 @@
 """Two explicit reviews for a disposable Stellar testnet account on loopback."""
 
 import asyncio
+import json
 import os
 from contextlib import suppress
 from pathlib import Path
@@ -76,6 +77,8 @@ def empty() -> p.TestnetState:
         phase="idle",
         wallet=None,
         payer=None,
+        amount="1.00",
+        recipient=None,
         commitment=None,
         error=None,
         steps=[],
@@ -101,6 +104,10 @@ class Testnet:
     def require(self, body: p.TestnetReview) -> None:
         if self.state.session != body.session:
             raise HTTPException(409, "This testnet review has changed. Refresh and try again.")
+        if body.recipient is not None and not StrKey.is_valid_ed25519_public_key(
+            body.recipient
+        ):
+            raise HTTPException(422, "Check the destination account address.")
         self.vault.check_review(body)
 
     async def create(self, body: p.TestnetSetup) -> p.TestnetState:
@@ -116,6 +123,8 @@ class Testnet:
             self.require(body)
         self.state = empty()
         self.state.commitment = body.commitment
+        self.state.amount = body.amount
+        self.state.recipient = body.recipient
         self.state.phase = "creating"
         self.approval = asyncio.get_running_loop().create_future()
         self.task = asyncio.create_task(self.run(body))
@@ -127,6 +136,8 @@ class Testnet:
             self.state.phase != "funded"
             or not self.approval
             or self.approval.done()
+            or body.amount != self.state.amount
+            or body.recipient != self.state.recipient
             or (body.commitment, body.payer, body.wallet)
             != (self.state.commitment, self.state.payer, self.state.wallet)
         ):
@@ -193,8 +204,18 @@ class Testnet:
                 if state.payer or not StrKey.is_valid_ed25519_public_key(message.payer):
                     raise ValueError
                 state.payer = message.payer
-                reply = setup.commitment
+                reply = json.dumps(
+                    {
+                        "commitment": setup.commitment,
+                        "recipient": setup.recipient or message.payer,
+                        "amount": setup.amount,
+                    }
+                )
             elif isinstance(message, Journal):
+                if message.action == "heartbeat" and (not previous or previous.rule != 0):
+                    raise ValueError
+                if message.action == "payment" and (not previous or previous.rule != 1):
+                    raise ValueError
                 step = p.LedgerStep.model_validate(message.model_dump(exclude={"kind"}))
                 state.steps = [row for row in state.steps if row.action != step.action] + [step]
                 continue
@@ -227,10 +248,13 @@ class Testnet:
                 previous = message
             elif isinstance(message, Failure):
                 state.phase = "failed"
-                state.error = (
-                    f"Testnet stopped during {message.stage}. "
-                    "Check the listed hashes before starting again."
-                )
+                if message.stage == "recipient lookup":
+                    state.error = "Could not confirm this testnet account. Check the recipient and try again."
+                else:
+                    state.error = (
+                        f"Testnet stopped during {message.stage}. "
+                        "Check the listed hashes before starting again."
+                    )
                 return
             else:
                 if not previous or previous.rule != 1 or not self.confirmed("payment"):
@@ -264,6 +288,7 @@ class Testnet:
 
 def attach_testnet(app: FastAPI, vault: ReplayVault, root: Path) -> Testnet:
     session = Testnet(vault, root)
+    vault.network_busy = lambda: session.state.phase in ("creating", "signing", "funded")
     router = APIRouter(prefix="/vault/testnet")
 
     @router.get("")

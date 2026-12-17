@@ -95,6 +95,44 @@ def test_receipt_reconstructs_exact_payment_and_consumes_reading(vault):
     assert another.account.balances["XLM"] == "450.00"
 
 
+def test_replacement_requires_current_unlock_through_enrollment(vault, clock, monkeypatch):
+    def replace():
+        return vault.change("enroll", p.DayOne(revision=vault.revision, person=46))
+
+    with pytest.raises(HTTPException, match="Unlock the current vault"):
+        replace()
+    opened = unlock(vault)
+    original = vault.active.model_dump_json()
+    clock.ms += 90_001
+    with pytest.raises(HTTPException, match="Unlock the current vault"):
+        replace()
+    assert vault.active.model_dump_json() == original
+
+    unlock(vault)
+    original = vault.active.model_dump_json()
+    enroll = vault.readings.enroll
+
+    def slow(*args):
+        credential = enroll(*args)
+        clock.ms += 90_001
+        return credential
+
+    with monkeypatch.context() as ctx:
+        ctx.setattr(vault.readings, "enroll", slow)
+        with pytest.raises(HTTPException, match="unlock window expired"):
+            replace()
+    assert vault.active.model_dump_json() == original
+    assert vault.snapshot().unlockedUntil is None
+    unlock(vault)
+    vault.network_busy = lambda: True
+    with pytest.raises(HTTPException, match="current testnet review"):
+        replace()
+    vault.network_busy = lambda: False
+    changed = replace()
+    assert changed.account.credentialId != opened.account.credentialId
+    assert changed.unlockedUntil is None and changed.lastProof is None
+
+
 def test_mismatch_locks_and_retries_have_a_cooldown(vault, clock):
     unlock(vault)
     with pytest.raises(HTTPException) as err:
@@ -271,15 +309,27 @@ def stellar_order(vault):
     )
 
 
-def test_testnet_review_rebuilds_each_digest_and_consumes_unlock(vault):
+@pytest.mark.parametrize("custom", [False, True])
+def test_testnet_review_rebuilds_each_digest_and_consumes_unlock(vault, custom):
     from hashlib import sha256
 
     from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
     from noha.intent import testnet_digest
     from noha.vault.signing import CONTEXT
+    from stellar_sdk import StrKey
 
     unlock(vault)
     payment = stellar_order(vault)
+    with pytest.raises(HTTPException, match="offline"):
+        vault.check_review(payment)
+    vault.testnet = True
+    if custom:
+        payment = payment.model_copy(
+            update={
+                "amount": "0.25",
+                "recipient": StrKey.encode_ed25519_public_key(bytes([3]) * 32),
+            }
+        )
     for changes in (
         {"minute": 4},
         {"revision": "ba" * 16},
@@ -291,7 +341,21 @@ def test_testnet_review_rebuilds_each_digest_and_consumes_unlock(vault):
     with pytest.raises(ValueError):
         vault.network_proof(payment, 0, 12, 42, "ff" * 32)
     for rule in (0, 1):
-        digest = testnet_digest(payment.wallet, payment.payer, rule, -123 - rule, 42)
+        digest = testnet_digest(
+            payment.wallet,
+            payment.payer,
+            rule,
+            -123 - rule,
+            42,
+            amount=payment.amount,
+            recipient=payment.recipient,
+        )
+        if custom and rule == 1:
+            for changes in ({"amount": "0.24"}, {"recipient": None}):
+                with pytest.raises(ValueError, match="changed"):
+                    vault.network_proof(
+                        payment.model_copy(update=changes), rule, -123 - rule, 42, digest.hex()
+                    )
         raw = bytes.fromhex(vault.network_proof(payment, rule, -123 - rule, 42, digest.hex()))
         assert sha256(raw[:1312]).hexdigest() == payment.commitment
         MLDSA44PublicKey.from_public_bytes(raw[:1312]).verify(raw[1312:], digest, CONTEXT)
@@ -300,7 +364,7 @@ def test_testnet_review_rebuilds_each_digest_and_consumes_unlock(vault):
     assert vault.snapshot().unlockedUntil is None and vault.snapshot().account.history == []
 
 
-def test_soroban_review_fixed_amount_origin_and_fields(vault, tmp_path, monkeypatch):
+def test_soroban_review_bounded_amount_origin_and_fields(vault, tmp_path, monkeypatch):
     from noha.testnet import Challenge
     from pydantic import ValidationError
 
@@ -309,7 +373,10 @@ def test_soroban_review_fixed_amount_origin_and_fields(vault, tmp_path, monkeypa
     for change in (
         {"amount": "1.01"},
         {"network": "mainnet"},
-        {"recipient": order.payer},
+        {"recipient": order.wallet},
+        {"amount": "0.00"},
+        {"amount": "0.1"},
+        {"amount": "0.500"},
         {"digest": "ff" * 32},
         {"minute": True},
     ):
@@ -369,6 +436,7 @@ def test_concurrent_testnet_review_and_stale_commitment(vault, tmp_path, clock):
     from noha.testnet import Testnet
 
     unlock(vault)
+    vault.testnet = True
     payment = stellar_order(vault)
     session = Testnet(vault, tmp_path)
 
@@ -379,8 +447,14 @@ def test_concurrent_testnet_review_and_stale_commitment(vault, tmp_path, clock):
         session.state.wallet = payment.wallet
         session.state.commitment = payment.commitment
         session.approval = asyncio.get_running_loop().create_future()
-        with pytest.raises(HTTPException):
-            await session.pay(payment.model_copy(update={"wallet": payment.payer}))
+        for changes in (
+            {"wallet": payment.payer},
+            {"amount": "0.99"},
+            {"recipient": payment.payer},
+            {"recipient": "G" + "A" * 55},
+        ):
+            with pytest.raises(HTTPException):
+                await session.pay(payment.model_copy(update=changes))
         results = await asyncio.gather(
             session.pay(payment), session.pay(payment), return_exceptions=True
         )
@@ -392,3 +466,89 @@ def test_concurrent_testnet_review_and_stale_commitment(vault, tmp_path, clock):
     vault.change("lock", p.VaultChange(revision=vault.revision))
     with pytest.raises(HTTPException):
         vault.check_review(payment)
+
+
+def test_portable_archive_requires_code_empty_target_and_new_reading(vault, tmp_path, clock):
+    from noha.replay_vault import ClearVault, ImportKit
+    from noha.vault.session_store import SessionStoreError
+
+    with pytest.raises(HTTPException):
+        vault.export(p.VaultChange(revision=vault.revision))
+    first = unlock(vault)
+    kit = vault.export(p.VaultChange(revision=vault.revision))
+    assert set(kit) == {"archive", "code"}
+    assert kit["code"] not in kit["archive"]
+    with pytest.raises(HTTPException):
+        vault.change("import", ImportKit(revision=vault.revision, **kit))
+    keys = MemoryKeyStore()
+    path = tmp_path / "new"
+    other = ReplayVault(Vectors(), tmp_path, SessionStore(path, keys), clock)
+    for changes in ({"code": "0" * 64}, {"archive": kit["archive"][:-12] + "A" * 12}):
+        with pytest.raises(HTTPException) as err:
+            other.change("import", ImportKit(revision=other.revision, **(kit | changes)))
+        assert err.value.status_code == 422
+        assert other.active is None
+    restored = other.change("import", ImportKit(revision=other.revision, **kit))
+    assert restored.account.credentialId == first.account.credentialId
+    assert other.active.device != vault.active.device
+    assert other.active.backup != vault.active.backup
+    assert restored.unlockedUntil is None
+    assert not restored.usedMinutes
+    with pytest.raises(HTTPException):
+        other.change("sign", order(other))
+    with pytest.raises(HTTPException):
+        unlock(other, person=47)
+    unlock(other)
+    paid = other.change("sign", order(other))
+    assert other.receipt(paid.lastProof.id).verify(first.account.credentialId) == paid.lastProof
+    stale = SessionStore(path, keys)
+    assert stale.load()
+    unlock(other)
+    with pytest.raises(SessionStoreError) as caught:
+        stale.erase()
+    assert "vault changed" in str(caught.value)
+
+    def clear():
+        return other.change(
+            "erase",
+            ClearVault(
+                revision=other.revision, commitment=first.account.credentialId, confirm="DELETE"
+            ),
+        )
+
+    other.network_busy = lambda: True
+    with pytest.raises(HTTPException):
+        clear()
+    other.network_busy = lambda: False
+    assert clear().owner is None
+    assert not list(path.glob("*.vault"))
+    assert SessionStore(path, keys).load() is None
+    assert kit["code"] not in other.journal.read_text()
+
+
+def test_agent_review_and_revocation(vault):
+    from noha.replay_vault import AgentOrder
+
+    def order_for(merchant):
+        return AgentOrder(
+            revision=vault.revision,
+            amount="72.50",
+            merchant=merchant,
+            reason="Flight reschedule",
+        )
+
+    unlock(vault)
+    vault.change(
+        "deny", p.DenyOrder(revision=vault.revision, requestId=vault.active.pending.id)
+    )
+    with pytest.raises(HTTPException) as refused:
+        vault.change("request", order_for("Other"))
+    assert refused.value.status_code == 403
+    pending = vault.change("request", order_for("Northwind Air"))
+    assert pending.request.amount == "72.50"
+    revoked = vault.change("revoke", p.VaultChange(revision=vault.revision))
+    assert revoked.request is None
+    assert "agent-revoked" in revoked.account.rules
+    assert revoked.account.spentToday == "0.00"
+    with pytest.raises(HTTPException):
+        vault.change("request", order_for("Northwind Air"))

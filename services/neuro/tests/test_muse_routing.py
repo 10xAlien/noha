@@ -64,7 +64,7 @@ def muse(tmp_path, monkeypatch):
     monkeypatch.delenv("NOHA_VAULT_DIR", raising=False)
     monkeypatch.delenv("NOHA_TRIAL", raising=False)
     monkeypatch.setenv("NOHA_MUSE", "1")
-    monkeypatch.setenv("NOHA_TESTNET", "1")
+    monkeypatch.delenv("NOHA_TESTNET", raising=False)
     monkeypatch.setattr(replay, "_summaries", unexpected)
     monkeypatch.setattr(replay, "_trial", unexpected)
     monkeypatch.setattr(replay, "ROOT", tmp_path)
@@ -124,8 +124,13 @@ def test_muse_has_no_network_trial_or_unrelated_eeg(muse, tmp_path):
         assert proof.verify(enrolled["account"]["credentialId"]).id == key
         assert proof.instruction.minute == 2
         assert proof.instruction.unlock == unlocked["lastProof"]["id"]
+        change("enroll", 409, person=12)
+        assert client.get("/vault").json()["account"] == paid["account"]
+        assert client.get(f"/vault/receipts/{key}").status_code == 200
+        change("unlock", person=1, minute=1)
         changed = change("enroll", person=12)
         assert changed["owner"] == 12 and changed["minutes"] == [1, 2, 3, 4]
+        assert changed["unlockedUntil"] is None
         assert client.get(f"/vault/receipts/{key}").status_code == 404
         change("unlock", 422, person=1, minute=3)
         change("unlock", 422, person=12, minute=5)
@@ -154,6 +159,54 @@ def test_muse_rejects_personal_imports(muse, tmp_path, monkeypatch):
     monkeypatch.setenv("NOHA_RECORDINGS", str(tmp_path))
     with pytest.raises(ValueError, match="NOHA_MUSE"):
         replay.create_app()
+
+
+def test_muse_testnet_requires_explicit_opt_in(muse, monkeypatch):
+    monkeypatch.setenv("NOHA_TESTNET", "1")
+    headers = {"Origin": ORIGIN, "X-Noha-Vault": "1"}
+    with TestClient(
+        replay.create_app(), base_url="http://localhost", headers=headers
+    ) as client:
+        assert client.get("/health").json()["chain"] is True
+        assert client.get("/vault/testnet").json()["phase"] == "idle"
+        state = client.get("/vault").json()
+        assert state["muse"] and not state["local"] and state["testnet"]
+        with client.websocket_connect("ws://localhost/ws") as ws:
+            label = ws.receive_json()["data"]["labels"][0]
+            assert "HEROIC Muse 2" in label and "Stellar testnet" in label
+            assert "blink" not in label
+
+
+def test_muse_review_uses_paired_readings_and_consumes_presence(muse, tmp_path):
+    from noha.intent import testnet_digest
+    from stellar_sdk import StrKey
+
+    vault = ReplayVault(muse, tmp_path)
+    vault.testnet = True
+    enrollment = vault.change("enroll", p.DayOne(revision=vault.revision, person=5))
+    vault.change("unlock", p.ReturnReading(revision=vault.revision, person=5, minute=3))
+    payment = p.TestnetPayment(
+        revision=vault.revision,
+        network="testnet",
+        session="ab" * 16,
+        commitment=enrollment.account.credentialId,
+        action="heartbeat-and-pay",
+        amount="1.00",
+        wallet=StrKey.encode_contract(bytes([1]) * 32),
+        payer=StrKey.encode_ed25519_public_key(bytes([2]) * 32),
+        heartbeat=3,
+        minute=4,
+    )
+    for minute in (1, 2, 3, 5):
+        with pytest.raises(HTTPException):
+            vault.check_review(payment.model_copy(update={"minute": minute}))
+    for rule in (0, 1):
+        digest = testnet_digest(payment.wallet, payment.payer, rule, -123 - rule, 42)
+        vault.network_proof(payment, rule, -123 - rule, 42, digest.hex())
+    assert muse.calls[-2:] == [("sign", 5, 3), ("sign", 5, 4)]
+    assert vault.snapshot().unlockedUntil is None
+    with pytest.raises(HTTPException):
+        vault.check_review(payment)
 
 
 def test_muse_cannot_fall_back_to_a_different_adapter(muse):

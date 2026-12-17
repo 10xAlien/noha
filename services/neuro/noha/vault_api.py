@@ -2,14 +2,17 @@
 
 import os
 from pathlib import Path
+from secrets import token_hex
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
+from services.attacks import fixtures
+
 from . import protocol as p
 from .loopback import ORIGIN
 from .recordings import Recordings
-from .replay_vault import ReplayVault
+from .replay_vault import AgentOrder, ClearVault, ImportKit, ReplayVault
 from .vault.session_store import SessionStore
 
 
@@ -30,6 +33,30 @@ def attach(app: FastAPI, journal: Path, recordings: Recordings | None = None) ->
     def require_localhost(request: Request) -> None:
         if request.headers.get("origin") != ORIGIN:
             raise HTTPException(403, f"Open Noha at {ORIGIN} to use a passkey.")
+
+    @router.post("/controls/{scenario}")
+    def run_control(scenario: p.Scenario) -> p.Attack:
+        return fixtures.run(scenario, token_hex(16))
+
+    @router.post("/export")
+    def export(body: p.VaultChange) -> dict[str, str]:
+        return vault.export(body)
+
+    @router.post("/import")
+    def recover(body: ImportKit) -> p.VaultSnapshot:
+        return vault.change("import", body)
+
+    @router.post("/erase")
+    def erase(body: ClearVault) -> p.VaultSnapshot:
+        return vault.change("erase", body)
+
+    @router.post("/request")
+    def order(body: AgentOrder) -> p.VaultSnapshot:
+        return vault.change("request", body)
+
+    @router.post("/revoke")
+    def revoke(body: p.VaultChange) -> p.VaultSnapshot:
+        return vault.change("revoke", body)
 
     @router.post("/registration")
     def registration(body: p.VaultChange, request: Request) -> Response:
