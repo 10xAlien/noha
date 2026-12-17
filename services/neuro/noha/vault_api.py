@@ -1,4 +1,4 @@
-"""Typed routes for the single-user offline replay service."""
+"""Typed routes for the single-user local replay service."""
 
 import os
 from pathlib import Path
@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from . import protocol as p
-from .passkey import ORIGIN
+from .loopback import ORIGIN
 from .recordings import Recordings
 from .replay_vault import ReplayVault
 from .vault.session_store import SessionStore
@@ -23,9 +23,13 @@ def attach(app: FastAPI, journal: Path) -> ReplayVault:
     def state() -> p.VaultSnapshot:
         return vault.snapshot()
 
+    @router.post("/preview")
+    def preview(body: p.DayOne) -> p.EnrollmentQuality:
+        return vault.preview(body)
+
     def require_localhost(request: Request) -> None:
         if request.headers.get("origin") != ORIGIN:
-            raise HTTPException(403, "Open Noha at localhost:3000 to use a passkey.")
+            raise HTTPException(403, f"Open Noha at {ORIGIN} to use a passkey.")
 
     @router.post("/registration")
     def registration(body: p.VaultChange, request: Request) -> Response:

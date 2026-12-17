@@ -4,6 +4,8 @@ Noha separates account authorization from local signing and biometric checks.
 The [public EEG testnet run](INTENT.md) exercises the matcher, local presence,
 signing gate and Soroban account together. Its simulated blink response cannot establish live consent.
 
+The [browser test](INTENT.md#browser-approval) uses recordings from two visits. Its local 90-second unlock and on-chain heartbeat are separate clocks. A public recording can be replayed. The transaction proves which key signed the intent. It does not establish live consent.
+
 ## Trust boundaries
 
 | Boundary | Current control | Residual risk |

@@ -17,9 +17,9 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
 )
 
+from .loopback import ORIGIN
 from .protocol import Wire
 
-ORIGIN = "http://localhost:3000"
 RP = "localhost"
 REQUIRED = UserVerificationRequirement.REQUIRED
 ALGORITHMS = [COSEAlgorithmIdentifier.ECDSA_SHA_256]

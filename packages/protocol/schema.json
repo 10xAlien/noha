@@ -611,6 +611,31 @@
       "title": "Channels[Bands]",
       "type": "object"
     },
+    "Channels_int_": {
+      "additionalProperties": false,
+      "properties": {
+        "AF7": {
+          "type": "integer"
+        },
+        "AF8": {
+          "type": "integer"
+        },
+        "TP9": {
+          "type": "integer"
+        },
+        "TP10": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "AF7",
+        "AF8",
+        "TP9",
+        "TP10"
+      ],
+      "title": "Channels[int]",
+      "type": "object"
+    },
     "Contact": {
       "additionalProperties": false,
       "properties": {
@@ -718,6 +743,43 @@
         "progress"
       ],
       "title": "Enrollment",
+      "type": "object"
+    },
+    "EnrollmentQuality": {
+      "additionalProperties": false,
+      "description": "Counts of usable first-day intervals. Per-channel counts use the weaker reading.",
+      "properties": {
+        "mode": {
+          "const": "replay",
+          "type": "string"
+        },
+        "perChannel": {
+          "$ref": "#/$defs/Channels_int_"
+        },
+        "first": {
+          "type": "integer"
+        },
+        "second": {
+          "type": "integer"
+        },
+        "required": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "total": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mode",
+        "perChannel",
+        "first",
+        "second",
+        "required",
+        "total"
+      ],
+      "title": "EnrollmentQuality",
       "type": "object"
     },
     "Frame": {
@@ -828,6 +890,53 @@
         "params"
       ],
       "title": "Intent",
+      "type": "object"
+    },
+    "LedgerStep": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "Friendbot",
+            "deploy",
+            "fund",
+            "heartbeat",
+            "payment"
+          ],
+          "type": "string"
+        },
+        "hash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "pattern": "^([A-Z_]+|HTTP [0-9]{3})$",
+          "type": "string"
+        },
+        "ledger": {
+          "pattern": "^(unavailable|[0-9]{1,19})$",
+          "type": "string"
+        },
+        "fee": {
+          "pattern": "^(unavailable|[0-9]{1,19})$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "hash",
+        "status",
+        "ledger",
+        "fee"
+      ],
+      "title": "LedgerStep",
       "type": "object"
     },
     "LocalMerchant": {
@@ -1817,6 +1926,182 @@
       "title": "System",
       "type": "object"
     },
+    "TestnetPayment": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "session": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "network": {
+          "const": "testnet",
+          "type": "string"
+        },
+        "commitment": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "action": {
+          "const": "heartbeat-and-pay",
+          "type": "string"
+        },
+        "wallet": {
+          "pattern": "^C[A-Z2-7]{55}$",
+          "type": "string"
+        },
+        "payer": {
+          "pattern": "^G[A-Z2-7]{55}$",
+          "type": "string"
+        },
+        "amount": {
+          "const": "1.00",
+          "type": "string"
+        },
+        "heartbeat": {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "minute": {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "revision",
+        "session",
+        "network",
+        "commitment",
+        "action",
+        "wallet",
+        "payer",
+        "amount",
+        "heartbeat",
+        "minute"
+      ],
+      "title": "TestnetPayment",
+      "type": "object"
+    },
+    "TestnetSetup": {
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "session": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "network": {
+          "const": "testnet",
+          "type": "string"
+        },
+        "commitment": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "action": {
+          "const": "create-and-fund",
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "session",
+        "network",
+        "commitment",
+        "action"
+      ],
+      "title": "TestnetSetup",
+      "type": "object"
+    },
+    "TestnetState": {
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "const": "testnet",
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "idle",
+            "creating",
+            "funded",
+            "signing",
+            "complete",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "commitment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "wallet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/LedgerStep"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "network",
+        "session",
+        "phase",
+        "commitment",
+        "payer",
+        "wallet",
+        "error",
+        "steps"
+      ],
+      "title": "TestnetState",
+      "type": "object"
+    },
     "Transaction": {
       "additionalProperties": false,
       "properties": {
@@ -2084,6 +2369,9 @@
             }
           ]
         },
+        "testnet": {
+          "type": "boolean"
+        },
         "persistent": {
           "type": "boolean"
         },
@@ -2113,6 +2401,7 @@
         "minutes",
         "usedMinutes",
         "restoredAt",
+        "testnet",
         "persistent",
         "passkey",
         "signal"
@@ -2235,6 +2524,12 @@
         },
         {
           "$ref": "#/$defs/LocalMerchant"
+        },
+        {
+          "$ref": "#/$defs/TestnetSetup"
+        },
+        {
+          "$ref": "#/$defs/TestnetPayment"
         }
       ]
     },
@@ -2280,7 +2575,13 @@
           "$ref": "#/$defs/Resolution"
         },
         {
+          "$ref": "#/$defs/EnrollmentQuality"
+        },
+        {
           "$ref": "#/$defs/VaultSnapshot"
+        },
+        {
+          "$ref": "#/$defs/TestnetState"
         }
       ]
     }

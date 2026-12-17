@@ -4,6 +4,7 @@ from typing import Protocol
 
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
+from numpy.typing import NDArray
 
 from .encoder import SAMPLE_RATE as HZ
 from .encoder import Matrix
@@ -23,24 +24,33 @@ class MatchingModel(Protocol):
     def threshold(self, seconds: int) -> float: ...
 
 
-def usable(samples: Matrix) -> bool:
+def usable_channels(samples: Matrix) -> NDArray[np.bool_]:
     """Reject gross loss of contact and implausible amplitudes in volts.
 
     Conservative research heuristics only. Motion, facial muscle activity and
     sensor noise can still contribute to the embedding.
     """
     if samples.ndim != 2 or samples.shape[0] != 4 or samples.dtype.kind != "f":
-        return False
+        return np.zeros(4, dtype=bool)
     n = samples.shape[1]
-    if n < HZ or n % HZ or not np.isfinite(samples).all() or np.max(np.abs(samples)) >= 1e-3:
-        return False
+    if n < HZ or n % HZ or not np.isfinite(samples).all():
+        return np.zeros(4, dtype=bool)
+    # Exclude impossible amplitudes before taking variances or differences.
+    plausible = np.max(np.abs(samples), axis=1) < 1e-3
+    if not plausible.all():
+        samples = np.where(plausible[:, None], samples, 0)
     variation = samples.reshape(4, -1, HZ).std(axis=-1)
     changes = np.abs(np.diff(samples, axis=1))
-    return bool(
-        np.all((variation >= 1e-6) & (variation <= 250e-6))
-        and np.max(changes) <= 300e-6
-        and not sliding_window_view(changes == 0, HZ // 10, axis=1).all(axis=-1).any()
+    return (
+        plausible
+        & np.all((variation >= 1e-6) & (variation <= 250e-6), axis=1)
+        & (np.max(changes, axis=1) <= 300e-6)
+        & ~sliding_window_view(changes == 0, HZ // 10, axis=1).all(axis=-1).any(axis=1)
     )
+
+
+def usable(samples: Matrix) -> bool:
+    return bool(usable_channels(samples).all())
 
 
 def step(model: MatchingModel, template: Matrix, probe: Matrix) -> bool:

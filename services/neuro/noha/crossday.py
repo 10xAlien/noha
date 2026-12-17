@@ -8,10 +8,11 @@ from typing import Protocol
 
 import numpy as np
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
+from numpy.typing import NDArray
 
 from .cap import CapEncoder
 from .encoder import WINDOW, Matrix, normalize
-from .matching import usable
+from .matching import usable_channels
 from .vault.gate import Credential, UnlockError
 from .vault.signing import CONTEXT
 
@@ -26,6 +27,13 @@ MIN_CLEAN = 10
 _CAP_POSITIONS = (2, 34, 21, 52)
 
 
+def channel_checks(eyes: Matrix) -> NDArray[np.bool_]:
+    """A channel must pass the same interval in both eye conditions."""
+    return np.stack(
+        [usable_channels(a) & usable_channels(b) for a, b in np.split(eyes, EPOCHS, axis=-1)]
+    )
+
+
 def reading(model: Model, paired: Matrix) -> Matrix:
     """Reject bad four-second epochs in both conditions before any pooling."""
     lab = isinstance(model, CapEncoder)
@@ -38,9 +46,7 @@ def reading(model: Model, paired: Matrix) -> Matrix:
     ):
         raise ValueError("Expected distinct one-minute eyes-open and eyes-closed recordings")
     eyes = paired[:, _CAP_POSITIONS] if lab else paired
-    clean = np.array(
-        [all(usable(stream) for stream in block) for block in np.split(eyes, EPOCHS, axis=-1)]
-    )
+    clean = channel_checks(eyes).all(axis=1)
     if clean.sum() < MIN_CLEAN:
         raise ValueError("Too little usable signal")
     if isinstance(model, CapEncoder):

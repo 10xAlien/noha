@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | contracts | deploy-testnet | smoke-testnet | transactions | verify-archive | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | contracts | deploy-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -40,10 +40,10 @@ build:
 	$(PNPM) --filter web build
 
 web:
-	$(PNPM) --filter web dev
+	$(PNPM) --filter web $(if $(filter 1,$(NOHA_PRODUCTION)),start,dev)
 
 mock:
-	$(PY)/python -m uvicorn apps.mock.server:create_app --factory --host 127.0.0.1 --port 8787
+	$(PY)/python -m uvicorn apps.mock.server:create_app --factory --host 127.0.0.1 --port $$($(PY)/python -c "from noha.loopback import ENGINE_PORT; print(ENGINE_PORT)")
 
 dev: deps
 	$(PY)/python scripts/demo.py mock
@@ -53,7 +53,7 @@ data:
 	$(PY)/python -m data.eegmmidb
 
 replay:
-	$(PY)/python -m uvicorn noha.replay:create_app --factory --host 127.0.0.1 --port 8787
+	$(PY)/python -m uvicorn noha.replay:create_app --factory --host 127.0.0.1 --port $$($(PY)/python -c "from noha.loopback import ENGINE_PORT; print(ENGINE_PORT)")
 
 demo: deps
 	@if [ -z "$$NOHA_RECORDINGS" ]; then $(MAKE) auth-data; fi
@@ -95,7 +95,13 @@ contracts:
 deploy-testnet: contracts
 	node scripts/deploy-testnet.mjs
 
-.PHONY: test-replay
+.PHONY: test-replay test-onboarding test-stellar-ui
+test-onboarding:
+	NOHA_E2E=onboarding $(PNPM) exec playwright test
+
+test-stellar-ui:
+	NOHA_E2E=stellar $(PNPM) exec playwright test
+
 test-replay:
 	NOHA_E2E=replay $(PNPM) exec playwright test
 
@@ -103,11 +109,16 @@ test-replay:
 smoke-testnet:
 	node packages/sdk/src/smoke.mts --expiry
 
-verify-archive:
+.PHONY: verify-console
+verify-console:
+	node packages/sdk/src/verify.mts --receipt "$${FILE:-deployments/console.json}"
+
+verify-archive: verify-console
 	node packages/sdk/src/verify.mts --offline
 	$(PY)/python scripts/transactions.py --check
 
 verify-testnet:
+	node packages/sdk/src/verify.mts --receipt-rpc deployments/console.json
 	node packages/sdk/src/verify.mts
 	$(PY)/python scripts/transactions.py --verify
 
@@ -144,12 +155,12 @@ eval-crossday:
 	$(PY)/python -m ml.eval.sealed --compare
 	$(PY)/python -m ml.eval.pooled
 
-.PHONY: controls eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof-tour
+.PHONY: controls eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-phase proof-tour
 controls: auth-data
 	$(PY)/python -m services.attacks
 
-eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export OPENBLAS_NUM_THREADS := 1
-eval-longterm eval-holdout eval-storage eval-consensus eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export VECLIB_MAXIMUM_THREADS := 1
+eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export OPENBLAS_NUM_THREADS := 1
+eval-longterm eval-holdout eval-storage eval-consensus eval-mixed eval-phase proof proof-agent proof-passkey proof-phase proof-paced eval-paced proof-control: export VECLIB_MAXIMUM_THREADS := 1
 eval-longterm:
 	$(PY)/python -m ml.eval.longterm
 
@@ -161,6 +172,9 @@ eval-storage:
 
 eval-consensus:
 	$(PY)/python -m ml.eval.consensus
+
+eval-mixed:
+	$(PY)/python -m ml.eval.coherence
 
 eval-phase:
 	$(PY)/python -m ml.eval.phase

@@ -1,7 +1,14 @@
 # Protocol v0
 
+## Stellar testnet
+
+- `VaultSnapshot.testnet` indicates whether testnet review is enabled. `GET /vault/testnet` returns a public `TestnetState` with the session, signer commitment, stage, account IDs and latest status for each transaction.
+- `POST /vault/testnet/create` takes a `TestnetSetup` review. `POST /vault/testnet/pay` takes a `TestnetPayment` review. The latter binds both accounts, the current unlock reading, a distinct payment reading and the fixed amount. The browser cannot supply a digest, a signing key or an arbitrary transaction.
+- `GET /vault/testnet/receipt/{session}` downloads the four signed public wallet envelopes after completion. All testnet routes use the replay origin and vault header checks.
+
 ## Cross-day replay vault
 
+- Before enrollment, `POST /vault/preview` checks a `DayOne` source at the current revision. `EnrollmentQuality` reports the aligned intervals passing all checks in each reading and the lower count per channel across the two readings. This check leaves the vault and its revision unchanged.
 - `make demo` enables the interactive [replay API](../../services/neuro/noha/vault_api.py). Vault state and action requests use an allowed browser origin and the header `X-Noha-Vault: 1`. `GET /vault` returns a `VaultSnapshot`. The replay-only `vault.state` event carries a revision for refreshing this snapshot.
 - `POST /vault/enroll` selects a public participant (45–60) or the configured private source (0). `/unlock` adds a return reading. `/sign` selects another reading and supplies the XLM amount, recipient and optional pending agent order. All changes carry the current revision. The engine builds the signed digest.
 - The local unlock lasts up to 90 seconds. A reading can authorize one payment per window. `/lock`, `/restore` and `/reissue` end the window. `/merchant` adds a merchant while unlocked. `/deny` dismisses a pending agent order.

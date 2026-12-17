@@ -142,6 +142,31 @@ class _SealedProfile(_Aggregate):
     runs: list[_SealedRun] = Field(min_length=3, max_length=3)
 
 
+class _Study(_History, _SealedProfile):
+    model: Literal["MixedEncoder", "PhaseEncoder"]
+    return_session: Literal[3]
+    restore_before_minute: Literal[5]
+
+
+def study(path: Path) -> dict[str, float]:
+    """Serve only the sealed results of the two named public studies."""
+    try:
+        if path.is_symlink() or path.name not in ("mixed.json", "phase.json"):
+            raise ValueError("Unexpected study")
+        report = _Study.model_validate_json(path.read_bytes())
+        if (
+            report.enrollment_sessions != [1, 2]
+            or report.conditions != ["open", "closed"]
+            or path.stem.capitalize() + "Encoder" != report.model
+        ):
+            raise ValueError("Unexpected study configuration")
+        return _range_counts("sealed_four_" + path.stem, report)
+    except FileNotFoundError:
+        return {}
+    except (ValueError, OSError) as exc:
+        raise HTTPException(503, "Invalid historical aggregate metrics.") from exc
+
+
 class _SealedHistory(_History):
     return_session: Literal[3]
     restore_before_minute: Literal[5]

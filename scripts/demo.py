@@ -11,8 +11,8 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
 
-WEB = "http://127.0.0.1:3000"
-API = "http://127.0.0.1:8787"
+from noha.loopback import API, ENGINE_PORT, ORIGIN, WEB, WEB_PORT
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -29,7 +29,8 @@ def main() -> None:
     mode = sys.argv[1]
     if mode not in ("mock", "replay"):
         raise SystemExit("Choose mock or replay")
-    for port in [3000, 8787]:
+    os.environ["PORT"] = str(WEB_PORT)
+    for port in [WEB_PORT, ENGINE_PORT]:
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", port)) == 0:
                 raise SystemExit(f"Port {port} is in use. Stop the local server and retry.")
@@ -56,7 +57,7 @@ def main() -> None:
                     raise SystemExit(f"Timed out waiting for {url}")
                 time.sleep(0.3)
         # WebAuthn uses a domain for its relying party. Both services still bind to IPv4 loopback.
-        location = "http://localhost:3000" if mode == "replay" else WEB
+        location = ORIGIN if mode == "replay" else WEB
         print(f"Noha · {mode.upper()} · {location} · Ctrl-C to stop", flush=True)
         if os.environ.get("NOHA_OPEN", "1") == "1" and not os.environ.get("CI"):
             webbrowser.open(location)

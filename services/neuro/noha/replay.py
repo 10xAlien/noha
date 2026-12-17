@@ -23,10 +23,11 @@ from starlette.responses import Response
 
 from data.eegmmidb import DISPLAY_CHANNELS, SAMPLE_RATE, load_replay
 from noha import protocol as p
-from noha.history import external_history, historical
+from noha.history import external_history, historical, study
 from services.attacks import load_controls
 
-ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+from .loopback import ORIGINS
+
 ROOT = Path(__file__).resolve().parents[3]
 PILOT = ROOT / "ml" / "metrics" / "baseline.json"
 PAIRED = ROOT / "ml" / "metrics" / "metric.json"
@@ -188,6 +189,12 @@ def create_app() -> FastAPI:
     personal = interactive and "NOHA_RECORDINGS" in os.environ
     summaries = [] if personal else _summaries()
     enabled = interactive and not personal
+    testnet_enabled = (
+        interactive
+        and os.getenv("NOHA_TESTNET", "0" if personal or os.getenv("NOHA_VAULT_DIR") else "1")
+        == "1"
+    )
+    testnet = None
     labels = (
         ["Configured local recordings • AF7/AF8/TP9/TP10 • offline signing only"]
         if personal
@@ -198,6 +205,11 @@ def create_app() -> FastAPI:
             else "Signal variation only • no authentication or chain activity",
         ]
     )
+    if testnet_enabled:
+        labels = [
+            "Recorded EEG • optional Stellar testnet"
+            + ("" if personal else " • separate simulated blink trial")
+        ]
     trial: asyncio.Task[p.Trial] | None = None
     running = p.Trial(status="running", simulatedResponse=True, localOnly=True, finishedAt=None)
 
@@ -209,6 +221,8 @@ def create_app() -> FastAPI:
         try:
             yield
         finally:
+            if testnet:
+                await testnet.stop()
             if trial is not None:
                 trial.cancel()
                 with suppress(asyncio.CancelledError):
@@ -227,6 +241,11 @@ def create_app() -> FastAPI:
         from noha.vault_api import attach
 
         vault = attach(app, ROOT / ".cache" / "replay-transactions")
+        if testnet_enabled:
+            from noha.testnet import attach_testnet
+
+            vault.testnet = True
+            testnet = attach_testnet(app, vault, ROOT)
 
     @app.middleware("http")
     async def local(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -265,12 +284,13 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     async def health() -> p.Health:
-        return p.Health(mode="replay", engine=True, chain=False, data=True)
+        return p.Health(mode="replay", engine=True, chain=testnet_enabled, data=True)
 
     @app.get("/metrics")
     def metrics() -> p.Metrics:
         """Serve historical aggregates independently of the current replay or trial."""
         data = _measurements(PILOT, PILOT_KEYS) | _measurements(PAIRED, PAIRED_KEYS)
+        data |= study(SEALED.with_name("mixed.json")) | study(SEALED.with_name("phase.json"))
         data |= historical(CROSSDAY, sealed=False) | historical(SEALED, sealed=True)
         data |= external_history(LONGTERM, adjusted=False) | external_history(
             HOLDOUT, adjusted=True

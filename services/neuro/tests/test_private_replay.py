@@ -57,7 +57,15 @@ def test_import_enroll_restore_unlock_sign_and_verify(
         assert (
             initial["local"] and initial["minutes"] == [4, 5] and initial["defaultPerson"] == 0
         )
+        quality = change("preview", person=0)
+        assert quality["first"] == quality["second"] == quality["total"] == 15
+        assert client.get("/vault").json() == initial
         enrolled = change("enroll", person=0)
+        preview = client.post(
+            "/vault/preview", json={"person": 0, "revision": enrolled["revision"]}
+        )
+        assert preview.status_code == 409
+        assert client.get("/vault").json() == enrolled
         signer = enrolled["account"]["credentialId"]
         restored = change("restore")
         assert restored["account"]["credentialId"] == signer

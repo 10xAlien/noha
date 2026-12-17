@@ -22,7 +22,8 @@ from ml.eval.sealed import DEMO_CUTOFF
 from ml.eval.visits import HELD_OUT
 from ml.train.phase import PhaseEncoder
 
-from .crossday import reading
+from . import protocol as p
+from .crossday import EPOCHS, MIN_CLEAN, channel_checks, reading
 from .encoder import SAMPLE_RATE, WINDOW, Matrix
 from .joint import JointEncoder, View
 from .longitudinal import DIMENSIONS, SPATIAL, Projection
@@ -294,6 +295,25 @@ class Recordings:
         if self._path is not None:
             return self._local_day(self._path, later=True)[minute - 4].copy()
         return _public(person, (3,), minute)[0]
+
+    def preview(self, person: int) -> p.EnrollmentQuality:
+        """Only inspect enrollment data. Return quality counts without matching an identity."""
+        pairs = self._first(person)
+        if any(np.array_equal(pair[0], pair[1]) for pair in pairs):
+            raise RecordingsError("Use distinct eyes-open and eyes-closed recordings.")
+        checks = np.stack([channel_checks(pair) for pair in pairs])
+        first, second = checks.all(axis=2).sum(axis=1)
+        counts = checks.sum(axis=1).min(axis=0).tolist()
+        return p.EnrollmentQuality(
+            mode="replay",
+            perChannel=p.Channels[int].model_validate(
+                dict(zip(visits.CHANNELS, counts, strict=True))
+            ),
+            first=int(first),
+            second=int(second),
+            required=MIN_CLEAN,
+            total=EPOCHS,
+        )
 
     def enroll(self, person: int, device: bytes) -> Credential:
         self.summaries = []

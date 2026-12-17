@@ -358,6 +358,17 @@ class LocalProof(Wire):
     passkey: bool
 
 
+class EnrollmentQuality(Wire):
+    """Counts of usable first-day intervals. Per-channel counts use the weaker reading."""
+
+    mode: Literal["replay"]
+    perChannel: Channels[int]
+    first: int
+    second: int
+    required: Positive
+    total: Positive
+
+
 class VaultSnapshot(Wire):
     mode: Literal["replay"]
     revision: str
@@ -372,6 +383,7 @@ class VaultSnapshot(Wire):
     minutes: list[Positive]
     usedMinutes: list[Positive]
     restoredAt: Timestamp | None
+    testnet: bool
     persistent: bool
     passkey: bool
     signal: Literal["preview", "enrollment", "return"]
@@ -412,6 +424,44 @@ class LocalMerchant(VaultChange):
     name: Annotated[str, Field(min_length=1, max_length=64)]
 
 
+class TestnetReview(VaultChange):
+    session: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+    network: Literal["testnet"]
+    commitment: Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
+
+
+class TestnetSetup(TestnetReview):
+    action: Literal["create-and-fund"]
+
+
+class TestnetPayment(TestnetReview):
+    action: Literal["heartbeat-and-pay"]
+    wallet: Annotated[str, Field(pattern="^C[A-Z2-7]{55}$")]
+    payer: Annotated[str, Field(pattern="^G[A-Z2-7]{55}$")]
+    amount: Literal["1.00"]
+    heartbeat: Annotated[int, Field(ge=1, le=5)]
+    minute: Annotated[int, Field(ge=1, le=5)]
+
+
+class LedgerStep(Wire):
+    action: Literal["Friendbot", "deploy", "fund", "heartbeat", "payment"]
+    hash: Annotated[str, Field(pattern="^[0-9a-f]{64}$")] | None
+    status: Annotated[str, Field(pattern=r"^([A-Z_]+|HTTP [0-9]{3})$")]
+    ledger: Annotated[str, Field(pattern=r"^(unavailable|[0-9]{1,19})$")]
+    fee: Annotated[str, Field(pattern=r"^(unavailable|[0-9]{1,19})$")]
+
+
+class TestnetState(Wire):
+    network: Literal["testnet"]
+    session: str
+    phase: Literal["idle", "creating", "funded", "signing", "complete", "failed"]
+    commitment: str | None
+    payer: str | None
+    wallet: str | None
+    error: str | None
+    steps: list[LedgerStep]
+
+
 class Protocol(Wire):
     """Schema entry point used by the TypeScript generator."""
 
@@ -429,6 +479,8 @@ class Protocol(Wire):
         | LocalTransfer
         | DenyOrder
         | LocalMerchant
+        | TestnetSetup
+        | TestnetPayment
     )
     response: (
         Health
@@ -444,5 +496,7 @@ class Protocol(Wire):
         | Run
         | Requests
         | Resolution
+        | EnrollmentQuality
         | VaultSnapshot
+        | TestnetState
     )

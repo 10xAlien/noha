@@ -251,3 +251,144 @@ def test_console_rejects_foreign_origins_and_raw_payloads(monkeypatch, tmp_path:
             ).status_code
             == 403
         )
+
+
+def stellar_order(vault):
+    from stellar_sdk import StrKey
+
+    snap = vault.snapshot()
+    return p.TestnetPayment(
+        revision=vault.revision,
+        network="testnet",
+        session="ab" * 16,
+        commitment=snap.account.credentialId,
+        action="heartbeat-and-pay",
+        amount="1.00",
+        wallet=StrKey.encode_contract(bytes([1]) * 32),
+        payer=StrKey.encode_ed25519_public_key(bytes([2]) * 32),
+        heartbeat=4,
+        minute=5,
+    )
+
+
+def test_testnet_review_rebuilds_each_digest_and_consumes_unlock(vault):
+    from hashlib import sha256
+
+    from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
+    from noha.intent import testnet_digest
+    from noha.vault.signing import CONTEXT
+
+    unlock(vault)
+    payment = stellar_order(vault)
+    for changes in (
+        {"minute": 4},
+        {"revision": "ba" * 16},
+        {"commitment": "ab" * 32},
+        {"heartbeat": 1},
+    ):
+        with pytest.raises(HTTPException):
+            vault.check_review(payment.model_copy(update=changes))
+    with pytest.raises(ValueError):
+        vault.network_proof(payment, 0, 12, 42, "ff" * 32)
+    for rule in (0, 1):
+        digest = testnet_digest(payment.wallet, payment.payer, rule, -123 - rule, 42)
+        raw = bytes.fromhex(vault.network_proof(payment, rule, -123 - rule, 42, digest.hex()))
+        assert sha256(raw[:1312]).hexdigest() == payment.commitment
+        MLDSA44PublicKey.from_public_bytes(raw[:1312]).verify(raw[1312:], digest, CONTEXT)
+    with pytest.raises(HTTPException):
+        vault.check_review(payment)
+    assert vault.snapshot().unlockedUntil is None and vault.snapshot().account.history == []
+
+
+def test_soroban_review_fixed_amount_origin_and_fields(vault, tmp_path, monkeypatch):
+    from noha.testnet import Challenge
+    from pydantic import ValidationError
+
+    unlock(vault)
+    order = stellar_order(vault)
+    for change in (
+        {"amount": "1.01"},
+        {"network": "mainnet"},
+        {"recipient": order.payer},
+        {"digest": "ff" * 32},
+        {"minute": True},
+    ):
+        with pytest.raises(ValidationError):
+            p.TestnetPayment.model_validate(order.model_dump() | change)
+    req = Challenge(
+        kind="authorize",
+        wallet=order.wallet,
+        payer=order.payer,
+        nonce="-9017199254740999",
+        rule=0,
+        ledger=20,
+        expires=32,
+        digest="ab" * 32,
+    )
+    req.check(order, None)
+    for change in (
+        {"rule": 1},
+        {"expires": 33},
+        {"payer": order.wallet},
+        {"wallet": order.payer},
+    ):
+        with pytest.raises(ValueError):
+            req.model_copy(update=change).check(order, None)
+    with pytest.raises(ValueError):
+        req.model_copy(update={"rule": 1}).check(order, req)
+    req.model_copy(update={"rule": 1, "nonce": "123"}).check(order, req)
+    monkeypatch.setenv("NOHA_RECORDINGS", str(tmp_path))
+    monkeypatch.setenv("NOHA_TRIAL", "1")
+    monkeypatch.delenv("NOHA_VAULT_DIR", raising=False)
+    headers = {"Origin": "http://localhost:3000", "X-Noha-Vault": "1"}
+    for flag in ("0", "1"):
+        monkeypatch.setenv("NOHA_TESTNET", flag)
+        with TestClient(replay.create_app(), base_url="http://localhost") as client:
+            assert client.get("/vault/testnet").status_code == 403
+            assert client.get("/vault/testnet", headers=headers).status_code == (
+                200 if flag == "1" else 404
+            )
+            if flag == "1":
+                assert (
+                    client.post(
+                        "/vault/testnet/create", headers=headers, json=order.model_dump()
+                    ).status_code
+                    == 422
+                )
+                assert (
+                    client.post(
+                        "/vault/testnet/pay", headers=headers, json=order.model_dump()
+                    ).status_code
+                    == 409
+                )
+
+
+def test_concurrent_testnet_review_and_stale_commitment(vault, tmp_path, clock):
+    import asyncio
+
+    from noha.testnet import Testnet
+
+    unlock(vault)
+    payment = stellar_order(vault)
+    session = Testnet(vault, tmp_path)
+
+    async def run():
+        session.state.phase = "funded"
+        session.state.session = payment.session
+        session.state.payer = payment.payer
+        session.state.wallet = payment.wallet
+        session.state.commitment = payment.commitment
+        session.approval = asyncio.get_running_loop().create_future()
+        with pytest.raises(HTTPException):
+            await session.pay(payment.model_copy(update={"wallet": payment.payer}))
+        results = await asyncio.gather(
+            session.pay(payment), session.pay(payment), return_exceptions=True
+        )
+        assert sum(isinstance(r, HTTPException) for r in results) == 1
+        assert session.approval.result() == payment
+        assert session.state.phase == "signing"
+
+    asyncio.run(run())
+    vault.change("lock", p.VaultChange(revision=vault.revision))
+    with pytest.raises(HTTPException):
+        vault.check_review(payment)

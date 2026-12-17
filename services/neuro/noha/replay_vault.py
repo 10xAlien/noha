@@ -1,4 +1,4 @@
-"""Single-user, loopback EEG replay wallet. No transaction submission path."""
+"""Single-user replay wallet. Only the engine can request a bound testnet signature."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -25,6 +25,7 @@ from .allowance import (
     add_merchant,
     allow_payment,
 )
+from .intent import testnet_digest
 from .passkey import Assertion, Passkey, creation
 from .receipt import Instruction, Receipt
 from .recordings import Recordings, RecordingsError
@@ -86,6 +87,7 @@ class ReplayVault:
         clock: Callable[[], int] = now,
     ):
         self.readings = recordings
+        self.testnet = False
         self.store = store
         self.clock = clock
         self.journal = journal / f"{token_hex(16)}.md"
@@ -135,6 +137,7 @@ class ReplayVault:
             minutes=self.minutes,
             restoredAt=active.restored if active else None,
             persistent=self.store is not None,
+            testnet=self.testnet,
             passkey=bool(active and active.passkey),
             usedMinutes=sorted(self.used) if beat else [],
             signal=self.signal,
@@ -184,6 +187,71 @@ class ReplayVault:
         )
         record.rotate_backup()
         return record
+
+    def preview(self, body: p.DayOne) -> p.EnrollmentQuality:
+        if not self._lock.acquire(blocking=False):
+            raise HTTPException(409, "A vault operation is running. Wait for it to finish.")
+        try:
+            if self.active or body.revision != self.revision:
+                raise HTTPException(409, "The vault changed. Check the current enrollment.")
+            return self.readings.preview(body.person)
+        except RecordingsError as exc:
+            raise HTTPException(422, str(exc)) from None
+        finally:
+            self._lock.release()
+
+    def check_review(self, body: p.TestnetReview) -> Stored:
+        record = self.active
+        if (
+            not record
+            or self.revision != body.revision
+            or record.wallet.credentialId != body.commitment
+            or not self.heartbeat
+            or self.heartbeat.commitment != body.commitment
+            or self._expiry() is None
+        ):
+            raise HTTPException(409, "Unlock the enrolled vault and review again.")
+        if isinstance(body, p.TestnetPayment) and (
+            body.heartbeat != self.heartbeat.minute
+            or body.minute not in self.minutes
+            or body.minute == body.heartbeat
+            or body.minute in self.used
+        ):
+            raise HTTPException(409, "Choose an unused signing reading.")
+        return record
+
+    def network_proof(
+        self, body: p.TestnetPayment, rule: int, nonce: int, expires: int, proposed: str
+    ) -> str:
+        # Private SDK transport only. Rebuild every argument instead of trusting the SDK.
+        digest = testnet_digest(body.wallet, body.payer, rule, nonce, expires)
+        if proposed != digest.hex():
+            raise ValueError("Testnet invocation changed")
+        with self._lock:
+            record = self.check_review(body)
+            minute = body.heartbeat if rule == 0 else body.minute
+            try:
+                signed = self.readings.sign(
+                    record.credential, record.device, record.owner, minute, digest
+                )
+                if signed.commitment.hex() != body.commitment:
+                    raise UnlockError
+            except (UnlockError, InvalidSignature, RecordingsError):
+                self.heartbeat = None
+                self.revision = token_hex(16)
+                raise HTTPException(
+                    403, "EEG verification failed. Unlock with a fresh reading."
+                ) from None
+            self.check_review(body)
+            if rule == 1:
+                self.used.add(minute)
+                self.heartbeat = None
+                self.revision = token_hex(16)
+                self.prepared = None
+                self.registration = None
+                self.summaries = self.readings.summaries
+                self.signal = "return"
+            return (signed.public_key + signed.signature).hex()
 
     def options(self, body: p.VaultChange) -> str:
         with self._lock:

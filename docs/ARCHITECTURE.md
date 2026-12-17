@@ -34,7 +34,7 @@ The browser connects to one loopback engine. `make dev` serves [mock wallet oper
 
 ## Cross-day browser approval
 
-1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer using the joint encoder, a BCH helper and a device key. Raw EEG stays local. The browser receives variation and band power.
+1. The [recording reader](../services/neuro/noha/recordings.py) verifies public byte ranges or [two private visits](RECORDINGS.md). Two first-day readings seal an ML-DSA signer using the [mixed encoder](../ml/COHERENCE.md) for new enrollments or the original joint encoder for existing credentials, a BCH helper and a device key. Raw EEG stays local. The browser receives variation and band power.
 2. A return reading must recover the key and sign a fresh unlock challenge. The [wallet](../services/neuro/noha/replay_vault.py) verifies the enrolled commitment and opens a 90-second window. Each payment needs a separate unused reading in that window.
 3. The engine checks the balance, daily cap and any agent order. It constructs the [instruction](../services/neuro/noha/receipt.py) with the signer, nonce, reading, amount, recipient, unlock digest and expiry. An enrolled [passkey](../services/neuro/noha/passkey.py) adds an assertion over the same digest for payments above 100 XLM.
 4. After verification, the engine updates the simulated balance and records the authorization in a local Markdown journal. The browser can download and independently verify the JSON receipt. Restore uses ML-KEM to bind the same signer to a new device key. Restore and reissue require a fresh unlock before spending.
@@ -43,7 +43,9 @@ Session state stays in memory by default. Optional [encrypted snapshots](../serv
 
 ## Testnet boundary
 
-The browser and the testnet runner have separate trust boundaries. The [presence state machine](PRESENCE.md) consumes categorical evidence from the [experiment](AUTHENTICATION.md). The [live adapter](LIVE.md) only has access to a separate local proof path. The public replay signer independently builds [two testnet intents](INTENT.md). A production integration would require an independently validated identity model, detector, authenticated local session and confirmation of the actual intent before each unlock. The current code deliberately exposes no generic signing API.
+The [testnet controller](../services/neuro/noha/testnet.py) accepts only a setup review and a fixed one-XLM payment review. One disposable SDK process sends public ledger events to the engine over private pipes. The engine reconstructs the two [intents](INTENT.md#browser-approval) and signs with different return readings. Refreshing the browser reads the same session without resubmitting. Testnet operations leave the local balance untouched.
+
+The [presence state machine](PRESENCE.md) consumes categorical evidence from the [experiment](AUTHENTICATION.md). The [live adapter](LIVE.md) only has access to a separate local proof path. The public replay signer independently builds [two testnet intents](INTENT.md). A production integration would require an independently validated identity model, detector, authenticated local session and confirmation of the actual intent before each unlock. The current code deliberately exposes no generic signing API.
 
 The [immutable account](../contracts/noha-account/README.md) narrows authorization to one invocation with one selected rule. The heartbeat rule authenticates the account without needing a heartbeat first. The transfer rule requires all registered factors, policy freshness, a positive transfer from this account and the spending limit. The account can inspect only on-chain authorization data. It cannot establish how the signer unlocked.
 

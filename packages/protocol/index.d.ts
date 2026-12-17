@@ -35,7 +35,9 @@ export interface Protocol {
     | ReturnReading
     | LocalTransfer
     | DenyOrder
-    | LocalMerchant;
+    | LocalMerchant
+    | TestnetSetup
+    | TestnetPayment;
   response:
     | Health
     | Sources
@@ -50,7 +52,9 @@ export interface Protocol {
     | Run
     | Requests
     | Resolution
-    | VaultSnapshot;
+    | EnrollmentQuality
+    | VaultSnapshot
+    | TestnetState;
 }
 export interface SystemModeEvent {
   type: "system.mode";
@@ -361,6 +365,25 @@ export interface LocalMerchant {
   revision: string;
   name: string;
 }
+export interface TestnetSetup {
+  revision: string;
+  session: string;
+  network: "testnet";
+  commitment: string;
+  action: "create-and-fund";
+}
+export interface TestnetPayment {
+  revision: string;
+  session: string;
+  network: "testnet";
+  commitment: string;
+  action: "heartbeat-and-pay";
+  wallet: string;
+  payer: string;
+  amount: "1.00";
+  heartbeat: number;
+  minute: number;
+}
 export interface Health {
   mode: "mock" | "replay" | "live";
   engine: boolean;
@@ -453,6 +476,23 @@ export interface Resolution {
   id: string;
   decision: "approve" | "deny";
 }
+/**
+ * Counts of usable first-day intervals. Per-channel counts use the weaker reading.
+ */
+export interface EnrollmentQuality {
+  mode: "replay";
+  perChannel: ChannelsInt;
+  first: number;
+  second: number;
+  required: number;
+  total: number;
+}
+export interface ChannelsInt {
+  AF7: number;
+  AF8: number;
+  TP9: number;
+  TP10: number;
+}
 export interface VaultSnapshot {
   mode: "replay";
   revision: string;
@@ -467,6 +507,7 @@ export interface VaultSnapshot {
   minutes: number[];
   usedMinutes: number[];
   restoredAt: number | null;
+  testnet: boolean;
   persistent: boolean;
   passkey: boolean;
   signal: "preview" | "enrollment" | "return";
@@ -483,4 +524,21 @@ export interface LocalProof {
   minute: number;
   signatureHash: string;
   passkey: boolean;
+}
+export interface TestnetState {
+  network: "testnet";
+  session: string;
+  phase: "idle" | "creating" | "funded" | "signing" | "complete" | "failed";
+  commitment: string | null;
+  payer: string | null;
+  wallet: string | null;
+  error: string | null;
+  steps: LedgerStep[];
+}
+export interface LedgerStep {
+  action: "Friendbot" | "deploy" | "fund" | "heartbeat" | "payment";
+  hash: string | null;
+  status: string;
+  ledger: string;
+  fee: string;
 }
