@@ -5,7 +5,7 @@ The Python signer can reconstruct two types of authorization for the disposable 
 | Rule | Approved invocation |
 | --- | --- |
 | 0 | `heartbeat(wallet, 1u32)` on the [pinned presence deployment](../deployments/testnet.json). The argument selects the everyday spending rule. |
-| 1 | `transfer(wallet, recipient, stroops)` on the testnet native asset contract. The amount is 0.01–1.00 XLM in increments of 0.01. By default the recipient is the disposable payer. |
+| 1 | `transfer(wallet, recipient, stroops)` on the testnet native asset contract. The amount is 0.01–1.00 XLM in increments of 0.01. By default the recipient is the testnet fee payer. |
 
 [The implementation](../services/neuro/noha/intent.py) uses the [Stellar Python SDK](https://stellar-sdk.readthedocs.io/en/latest/api.html) to build one invocation with no children. It hashes the [address-bound authorization XDR](https://github.com/stellar/stellar-xdr/blob/master/Stellar-transaction.x) with SHA-256. That preimage includes the testnet network ID, nonce, expiration ledger, wallet and invocation. The signer then hashes the Soroban struct containing `account`, `context_rule_ids` and `signature_payload` in [OpenZeppelin's field order](research/R2-accounts.md#authorization-and-encoding). Send the resulting 32 bytes to the gate under `noha:auth:v1` only after approval.
 

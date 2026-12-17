@@ -9,12 +9,17 @@ from noha.encoder import normalize
 from noha.muse import features
 from noha.muse_v5 import CUTOFF, MIN_CLEAN
 
+from data import heroic
 from ml.eval import muse_v5 as study
 from ml.eval.muse_v4_stress import Counts
 from ml.eval.recovery import recover_probe
 
 
-def test_protocol_and_sealed_route() -> None:
+def test_protocol_and_sealed_route(monkeypatch, tmp_path) -> None:
+    # Only the parent protocol checks archive availability and participant ordinals.
+    monkeypatch.setattr(heroic, "CACHE", tmp_path)
+    (tmp_path / heroic.FILENAME).touch()
+    monkeypatch.setattr(heroic, "participants", lambda: tuple(range(1, 13)))
     study.check()
     spec = study.protocol()
     assert spec["fit"] == [2] and spec["evaluate"] == [4, 5]

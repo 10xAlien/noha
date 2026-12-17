@@ -225,7 +225,7 @@ const groups = [
     [
       [
         "Can I use real money?",
-        "No. The local balance is simulated. The optional Stellar testnet flow sends 0.01–1.00 test XLM to the disposable fee payer or an existing Stellar testnet account.",
+        "No. The local balance is simulated. The optional Stellar testnet flow sends 0.01–1.00 test XLM to the fee payer or an existing Stellar testnet account.",
       ],
       [
         "How do I try a testnet payment?",

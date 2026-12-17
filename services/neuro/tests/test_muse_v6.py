@@ -5,6 +5,7 @@ import pytest
 from noha import muse_v6 as muse
 from noha.encoder import Matrix
 
+from data import heroic
 from data import muse as source
 
 type Pairs = list[tuple[Matrix, Matrix]]
@@ -139,7 +140,7 @@ def test_both_reference_panels_must_agree_on_the_same_evidence():
     assert not passes(phase, replace(phase, spectral=float("nan")))
 
 
-def test_field_replay_evidence_matches_pinned_implementation():
+def test_field_replay_evidence_matches_pinned_implementation(monkeypatch, tmp_path):
     """Reject stale results, mixed protocols and examples that missed a credential set."""
     import json
     from hashlib import sha256
@@ -152,6 +153,10 @@ def test_field_replay_evidence_matches_pinned_implementation():
     def result(name):
         return json.loads((ROOT / "ml/metrics" / f"muse-v6{name}.json").read_bytes())
 
+    # Isolate the HEROIC roster while verifying the full chain of pinned protocols.
+    monkeypatch.setattr(heroic, "CACHE", tmp_path)
+    (tmp_path / heroic.FILENAME).touch()
+    monkeypatch.setattr(heroic, "participants", lambda: tuple(range(1, 13)))
     muse_field._check_profile()
     original = result("")
     guarded = result("-guard")

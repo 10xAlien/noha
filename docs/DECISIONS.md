@@ -157,3 +157,8 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Run network-writing browser checks separately with `make test-demo`. The ordinary suite enables additional offline recording checks when their local caches exist.
 - Keep the static export on localhost with a Netlify configuration. Link the Docker path from the README because the public domain did not resolve.
 - Identify the Friendbot availability probe as Noha and retry interrupted recording downloads up to three times. Preserve one submission per transaction and fall back to MOCK after the original timeout.
+
+## 2026-12-18 · Continuous integration
+
+- Build the Docker image and run its smoke test on a separate runner. Sharing the Rust runner exhausted its disk while compiling the release contracts.
+- Use a temporary roster and dated synthetic visits for offline Muse unit tests. Exercise the checksum-verified recordings in integration tests and the Docker walkthrough.

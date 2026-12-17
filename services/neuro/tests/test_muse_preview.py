@@ -1,6 +1,7 @@
 """The public preview and the sealed profile share the same clean enrollment slots."""
 
 from contextlib import contextmanager
+from datetime import datetime
 from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock, call
@@ -23,7 +24,11 @@ def source(monkeypatch):
 @pytest.fixture
 def archive(monkeypatch):
     roster = tuple(
-        tuple(SimpleNamespace(path=f"{i}/{day}") for day in range(1, 6)) for i in range(1, 13)
+        tuple(
+            SimpleNamespace(path=f"{i}/{day}", start=datetime(2024, 1, day))
+            for day in range(1, 6)
+        )
+        for i in range(1, 13)
     )
     opens = Mock()
     reads = Mock()
@@ -40,7 +45,9 @@ def archive(monkeypatch):
         x = np.full((25, 4, 1), float(path.split("/")[0]))
         return (x, first), (-x, second)
 
+    # Preview imports _source directly, while heroic.days opens it through its own module.
     monkeypatch.setattr(replay, "_source", verified)
+    monkeypatch.setattr(replay.heroic, "_source", verified)
     monkeypatch.setattr(replay, "_split", split)
     return opens, reads
 

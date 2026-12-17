@@ -2,7 +2,7 @@
 
 See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decisions](DECISIONS.md).
 
-## Release verification · 17 December
+## Release verification · 17–18 December
 
 - [x] Read the build and UI briefs from the private project archive, handoff, decisions and verification history. The awake addendum was absent.
 - [x] Finish the allowlist and factory, release checksums, reusable testnet bootstrap and reset recovery.
@@ -17,7 +17,11 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 - [x] Verify the Docker fallback with all eleven tour steps and ten offline controls.
 - [x] Verify loopback Docker startup in a new checkout and the two dataset checksums. The first HEROIC transfer stopped early. Add bounded retry coverage.
 - [x] Repeat Judge Mode through Docker on the fresh checkout. Reopen delayed explorer responses separately from submission.
-- [x] Verify the clean runner's setup, checks, tests, site build and Docker smoke test. Track the [push workflow](../.github/workflows/check.yml) for the remaining contract checks.
+- [x] Verify startup in a second clone with empty recordings and key storage. Both `make demo` and `docker compose up` returned REPLAYED on localhost.
+- [x] Confirm the Docker wallet returned 0.25 test XLM, inspect four explorer pages and verify two ML-DSA authorizations offline.
+- [x] Match the quick start to the in-memory restore, separate payment recording and reusable Docker testnet payer.
+- [x] Run the Docker smoke test separately from the Rust build in the [push workflow](../.github/workflows/check.yml).
+- [x] Verify 185 Muse tests with network access blocked. In a checkout without recordings, pass 37 Rust, 29 JavaScript, 829 Python and 31 browser tests. The 32 optional Python checks pass in the full run.
 - [x] Finish release documentation, review tracked files, commit and push tested batches.
 
 ## Wearable and wallet integration

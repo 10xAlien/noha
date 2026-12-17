@@ -3,6 +3,25 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm exec playwright install --with-deps chromium
+      - name: Smoke test the Docker walkthrough with network submissions disabled
+        run: |
+          trap 'docker compose logs && docker compose down -v' EXIT
+          NOHA_MOCK=1 docker compose up --build -d --wait --wait-timeout 180
+          NOHA_EXPECT_MODE=MOCK make test-demo
+
   platform:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -23,11 +42,7 @@ jobs:
       - run: corepack pnpm exec playwright install --with-deps chromium
       - run: make test
       - run: make site
-      - name: Smoke test the Docker walkthrough with network submissions disabled
-        run: |
-          trap 'docker compose logs && docker compose down -v' EXIT
-          NOHA_MOCK=1 docker compose up --build -d --wait --wait-timeout 180
-          NOHA_EXPECT_MODE=MOCK make test-demo
+      - run: cd contracts/release && sha256sum --check SHA256SUMS
       - name: Record mock transfers in the run summary
         if: always()
         run: |

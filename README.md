@@ -69,8 +69,8 @@ make demo
 
 Without Make, use `docker compose up`. Both launch the [same service](compose.yaml). Leave it running and open the printed URL. Press Ctrl-C to stop.
 
-1. In **REPLAYED**, select **Enroll with EEG** and participant **5**. Use Visit 2, save the encrypted kit locally and unlock with Visit 4 A.
-2. Choose **Open Stellar testnet**. Review the disposable account, deposit and destination. Select **Create and fund**.
+1. In **REPLAYED**, open **Authentication** and choose **Get started**. Enroll participant **5** with Visit 2, select **Test restore**, then **Continue**. Unlock with Visit 4 A. The encrypted backup stays in memory until the session ends.
+2. Open the console and choose **Open Stellar testnet**. Review the account, deposit and destination. Select **Create and fund**.
 3. Review the payment back to the test payer. Select **Approve with your mind** for Visit 4 B. Open the heartbeat and payment hashes or download the [signed proof](docs/INTENT.md#browser-approval).
 
 The first run checks the network and release hashes, generates local testnet keys and requests test XLM from Friendbot with retries. Keep `.noha/` private. A testnet reset triggers [redeployment from the committed Wasm](contracts/release/SHA256SUMS) and records the active addresses in `.noha/testnet.json`. Docker caches verified public recordings in a named volume.

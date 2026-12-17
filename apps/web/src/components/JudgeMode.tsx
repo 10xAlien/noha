@@ -18,7 +18,7 @@ const guide = (
     [
       "Meet Noha",
       muse
-        ? `Follow a payment from a public ${source.headset} recording to a verified ML-DSA signature. The vault checks a separate recording for each step.`
+        ? `Follow a payment from a public ${source.headset} recording to a verified ML-DSA signature. Unlock and payment use separate recordings.`
         : "Follow a payment from the EEG signal to a Stellar smart account. The signer checks a fresh reading. The account checks the signer, the spending limit and the last heartbeat.",
       "",
     ],
@@ -50,7 +50,7 @@ const guide = (
     [
       testnet ? "Create a testnet account" : "Explore the local wallet",
       testnet
-        ? "After unlocking, choose Open Stellar testnet. Review the deposit and destination, then choose Create and fund. A disposable fee payer deploys the ML-DSA account. The local balance stays separate."
+        ? "After unlocking, choose Open Stellar testnet. Review the deposit and destination, then choose Create and fund. A testnet fee payer deploys the ML-DSA account. The local balance stays separate."
         : replay
           ? "Enrollment creates a local wallet with a simulated balance. The vault checks each payment with a return reading and verifies the signature on this device."
           : "The mock account lets you try a payment without calling Stellar. Run make demo to enroll with recorded EEG and create an account on Stellar testnet.",

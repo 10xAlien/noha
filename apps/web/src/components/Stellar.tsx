@@ -310,7 +310,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
           ? "Confirm a heartbeat and a payment with two different return readings. Both transactions are public."
           : wake.visible
             ? "The funded demo payer deploys your EEG account and deposits the amount below. You’ll review the payment separately."
-            : "Friendbot funds a disposable fee payer. It deploys your EEG account and deposits the amount below. You’ll review the payment separately.";
+            : "Friendbot funds the testnet fee payer. It deploys your EEG account and deposits the amount below. You’ll review the payment separately.";
   const review = {
     network: "testnet",
     revision: vault.revision,
@@ -525,7 +525,7 @@ function Session({ vault, signer }: { vault: VaultSnapshot; signer: string }) {
           </p>
         )}
         {funded && !expired && (
-          <p className="mono-note">REPLAYED · {left} s left · Fees paid by the disposable payer</p>
+          <p className="mono-note">REPLAYED · {left} s left · Fees paid by the testnet fee payer</p>
         )}
         <footer>
           {waiting ? (
