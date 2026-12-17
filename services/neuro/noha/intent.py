@@ -42,6 +42,19 @@ def testnet_digest(wallet: str, payer: str, rule: int, nonce: int, expires: int)
             [source, scval.to_address(payer), scval.to_int128(10_000_000)],
         )
 
+    return authorization_digest(_NETWORK_ID, account, call, rule, nonce, expires)
+
+
+def authorization_digest(
+    network_id: bytes,
+    account: Address,
+    call: xdr.InvokeContractArgs,
+    rule: int,
+    nonce: int,
+    expires: int,
+) -> bytes:
+    """Encode one direct AddressV2 call and its OpenZeppelin context-rule binding."""
+    source = scval.to_address(account)
     invocation = xdr.SorobanAuthorizedInvocation(
         function=xdr.SorobanAuthorizedFunction(
             xdr.SorobanAuthorizedFunctionType.SOROBAN_AUTHORIZED_FUNCTION_TYPE_CONTRACT_FN,
@@ -52,7 +65,7 @@ def testnet_digest(wallet: str, payer: str, rule: int, nonce: int, expires: int)
     preimage = xdr.HashIDPreimage(
         xdr.EnvelopeType.ENVELOPE_TYPE_SOROBAN_AUTHORIZATION_WITH_ADDRESS,
         soroban_authorization_with_address=xdr.HashIDPreimageSorobanAuthorizationWithAddress(
-            network_id=xdr.Hash(_NETWORK_ID),
+            network_id=xdr.Hash(network_id),
             nonce=xdr.Int64(nonce),
             signature_expiration_ledger=xdr.Uint32(expires),
             address=account.to_xdr_sc_address(),

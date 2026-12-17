@@ -43,3 +43,9 @@ The system CLI reported 26.1.0. A checksum-verified, temporary official 30.0.1 b
 - [Host input encoding and cost types](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md)
 - [SDK implementation](https://github.com/stellar/rs-soroban-sdk/blob/v30.0.0/soroban-sdk/src/crypto.rs) and [cost model](https://github.com/stellar/rs-soroban-env/blob/v30.0.1/soroban-env-host/src/budget/model.rs)
 - [Querying current limits](https://developers.stellar.org/docs/networks/resource-limits-fees)
+
+## Local proof host
+
+The [SDK test environment](https://docs.rs/soroban-sdk/30.0.0/soroban_sdk/struct.Env.html#method.from_ledger_snapshot) restores ledger information and entries into separate environments. The [source](https://github.com/stellar/rs-soroban-sdk/blob/v30.0.0/soroban-sdk/src/env.rs) defines the test asset and issuer. Compare the identical AddressV2 entry twice after one heartbeat on two copies of the same snapshot. The two independent executions use the same ledger sequence, network ID and balances. Only the timestamp changes. A second attempt on the first copy also exercises actual nonce enforcement. The [recorded local calls](../LOCAL_TRANSACTIONS.md) remain separate from public ledger evidence.
+
+The SDK requires a compatible CLI for Wasm builds. The [proof builder](../../scripts/proof_build.py) pins v30.0.1 archive hashes from the [official release API](https://api.github.com/repos/stellar/stellar-cli/releases/tags/v30.0.1) for macOS arm64 and x64 and Linux aarch64 and x64. It verifies the archive on each use and extracts only the regular executable into a temporary directory. A developer can supply an explicit trusted executable with `STELLAR=/absolute/path/to/stellar`. Neither path replaces a system CLI.

@@ -28,3 +28,5 @@ jobs:
           echo "48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f  $RUNNER_TEMP/stellar-cli.tgz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/stellar-cli.tgz" -C "$RUNNER_TEMP" stellar
           make contracts STELLAR="$RUNNER_TEMP/stellar"
+      - name: Verify presence at both sides of the ledger time boundary
+        run: make proof-control STELLAR="$RUNNER_TEMP/stellar"

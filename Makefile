@@ -9,7 +9,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
+	@echo 'make setup | check | test | demo | dev | mock | web | protocol | e2e | test-replay | build | data | auth | auth-crossday | proof | proof-agent | proof-control | auth-live | auth-testnet | train | eval | eval-visits | eval-recovery | eval-crossday | contracts | deploy-testnet | smoke-testnet | transactions | verify-testnet'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -89,7 +89,7 @@ test-rust:
 
 contracts:
 	cd contracts && "$(STELLAR)" contract build --locked
-	cd contracts && cargo test --locked -p noha-account -- --ignored
+	cd contracts && cargo test --locked -p noha-account -p noha-guarded -- --ignored
 
 .PHONY: deploy-testnet
 deploy-testnet: contracts
@@ -139,3 +139,18 @@ eval-crossday:
 	$(PY)/python -m ml.eval.crossday --compare
 	$(PY)/python -m ml.eval.sealed --compare
 	$(PY)/python -m ml.eval.pooled
+
+.PHONY: proof-build proof proof-control proof-agent
+proof-build:
+	$(PY)/python scripts/proof_build.py
+	cd contracts && cargo build --locked -p noha-account -p noha-guarded --examples
+
+proof: proof-build
+	$(PY)/python -m scripts.boundary
+
+proof-agent: proof-build
+	$(PY)/python -m scripts.boundary --agent
+
+proof-control: proof-build
+	$(PY)/python -m scripts.boundary --synthetic
+	$(PY)/python -m scripts.boundary --synthetic --agent
