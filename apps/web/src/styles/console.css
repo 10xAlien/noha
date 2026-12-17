@@ -1,0 +1,589 @@
+.workspace {
+  min-height: 100dvh;
+  background: var(--light);
+  background-attachment: fixed;
+}
+.light-neutral {
+  --light: var(--atmosphere-neutral);
+}
+.light-present {
+  --light:
+    radial-gradient(
+      65% 60% at 90% 0%,
+      color-mix(in srgb, var(--color-atmosphere-present-core) 56%, transparent),
+      transparent 84%
+    ),
+    radial-gradient(
+      100% 75% at 25% -8%,
+      color-mix(in srgb, var(--color-atmosphere-present-deep) 63%, transparent),
+      transparent 81%
+    ),
+    radial-gradient(
+      85% 48% at 50% 105%,
+      color-mix(in srgb, var(--color-atmosphere-present-deep) 47%, transparent),
+      transparent 85%
+    ),
+    var(--atmosphere-present);
+}
+.light-challenge {
+  --light: var(--atmosphere-challenge);
+}
+.light-locked {
+  --light: var(--atmosphere-locked);
+}
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  gap: var(--panel-gap);
+  min-height: 100dvh;
+  padding: var(--space-4) var(--gutter) var(--space-4) var(--space-4);
+}
+.rail {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  height: calc(100dvh - var(--space-8));
+  overflow: auto;
+  border-radius: var(--radius-xl);
+}
+.rail > .logo-mark {
+  margin: var(--space-1) 0 var(--space-8);
+}
+.rail nav,
+.extra-nav {
+  display: grid;
+  gap: var(--space-1);
+}
+.rail nav button,
+.extra-nav button {
+  font: var(--text-body-s);
+  color: var(--color-text-secondary);
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+}
+.rail nav button:hover,
+.extra-nav button:hover {
+  background: var(--color-glass-hover);
+}
+.rail nav [aria-current="page"] {
+  background: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+  outline: var(--stroke-hairline) solid var(--color-accent-subtle-border);
+}
+.rail .judge-start {
+  margin-top: auto;
+}
+.rail > a:last-child {
+  margin-top: var(--space-3);
+  text-decoration: none;
+}
+.tabbar,
+.tab-title,
+.topbar > .logo-mark,
+.console-grid .send-mobile {
+  display: none;
+}
+.content {
+  margin: 0 auto;
+  width: min(100%, 1136px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  min-height: 56px;
+}
+.topbar > div:first-child {
+  flex: 1;
+}
+.topbar p {
+  color: var(--color-text-secondary);
+  font: var(--text-body-s);
+  margin-top: var(--space-1);
+}
+.pill {
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+  background: var(--color-glass-tint);
+  box-shadow: var(--shadow-glass-chip);
+  padding: var(--space-1) var(--space-5) var(--space-1) var(--space-1);
+  min-height: 52px;
+  min-width: 210px;
+  font: var(--text-body-s);
+  color: var(--color-text-secondary);
+}
+.pill .orb {
+  width: var(--space-10);
+  height: var(--space-10);
+}
+.pill b {
+  display: block;
+  color: var(--text);
+  font: var(--text-label-s);
+}
+.pill:disabled {
+  opacity: 1;
+}
+.app-dialog.presence-panel {
+  --dialog-width: 428px;
+  margin: 0;
+  top: 88px;
+  left: auto;
+  right: max(var(--space-8), (100% - 1408px) / 2 + var(--space-4));
+}
+.presence-panel::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.presence-panel .raised {
+  padding: var(--space-6);
+  gap: var(--space-4);
+  background: var(--gradient-panel-sheen), var(--color-bg-canvas);
+}
+.presence-panel .tag {
+  padding-inline: var(--space-2);
+}
+.awake-choice {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-glass-sheen);
+  border-radius: var(--radius-full);
+  margin-top: var(--space-2);
+}
+.awake-choice button {
+  padding: var(--space-2);
+  flex: 1;
+  text-align: center;
+  border-radius: inherit;
+  text-transform: capitalize;
+  font: var(--text-label-m);
+  color: var(--color-text-secondary);
+}
+.awake-choice button[aria-pressed="true"] {
+  background: var(--color-glass-highlight);
+  color: var(--color-text-primary);
+}
+.notice {
+  position: fixed;
+  right: var(--space-8);
+  top: 104px;
+  z-index: 6;
+  width: min(400px, 100% - var(--space-8));
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+}
+.notice button {
+  display: flex;
+  margin-left: auto;
+}
+.empty-engine {
+  text-align: center;
+  align-self: center;
+  margin: auto;
+  width: min(460px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-16) var(--space-6);
+}
+.empty-engine .print-wrap {
+  max-width: 160px;
+}
+.console-grid {
+  display: grid;
+  gap: var(--panel-gap);
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(320px, 0.99fr);
+  grid-template-rows: 282px 66px 92px minmax(248px, 1fr);
+  grid-template-areas: "signal signal match" "signal signal beat" "bands live beat" "bands live smart";
+}
+.signal {
+  grid-area: signal;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.trace-list {
+  display: grid;
+  flex: 1;
+  grid-template-rows: repeat(4, 1fr);
+}
+.trace-row {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: center;
+}
+.trace-row > div {
+  display: grid;
+  gap: var(--space-1);
+}
+.channel-name {
+  font: var(--text-mono-m);
+}
+.quality {
+  color: var(--color-status-present-text);
+  font: var(--text-mono-s);
+}
+.quality.fair {
+  color: var(--color-status-challenge-text);
+}
+.quality.bad,
+.trace.off {
+  color: var(--color-status-locked-text);
+}
+.quality:before,
+.channel-name:before {
+  display: inline-block;
+  content: "";
+  background: currentColor;
+  width: var(--stroke-ring);
+  height: var(--stroke-ring);
+  border-radius: var(--radius-full);
+  vertical-align: middle;
+  margin-right: var(--space-1);
+}
+.channel-name:before {
+  color: var(--color-eeg-af7);
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-right: var(--space-2);
+}
+.trace {
+  display: block;
+  width: 100%;
+  height: 44px;
+  min-width: 0;
+  color: var(--color-eeg-af7);
+}
+.band-card {
+  grid-area: bands;
+}
+.bars {
+  display: flex;
+  gap: clamp(var(--space-2), 1vw, var(--space-4));
+  margin-top: var(--space-4);
+}
+.bars > div {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+.bar {
+  width: var(--space-8);
+  height: 112px;
+  background: var(--color-chart-track);
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: end;
+  overflow: hidden;
+}
+.bar i {
+  width: 100%;
+  transition: height var(--duration-base);
+}
+.liveness {
+  grid-area: live;
+  display: flex;
+  gap: var(--space-4);
+  flex-direction: column;
+}
+.liveness .sub {
+  margin-top: var(--space-1);
+}
+.liveness .spread {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.liveness .tag {
+  text-transform: capitalize;
+}
+.liveness .ghost {
+  padding: 0;
+}
+.trial {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.confidence {
+  grid-area: match;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.dial {
+  display: grid;
+  place-items: center;
+  width: 168px;
+  position: relative;
+}
+.dial svg {
+  width: 100%;
+  stroke-width: var(--stroke-ring);
+}
+.dial.pass svg {
+  color: var(--color-status-present-fg);
+}
+.dial circle {
+  transition: stroke-dasharray var(--duration-base);
+}
+.dial > div {
+  position: absolute;
+  text-align: center;
+}
+.dial strong {
+  font: var(--text-number-xl);
+  letter-spacing: var(--text-number-xl-tracking);
+}
+.dial sup {
+  font: var(--text-mono-m);
+  vertical-align: top;
+  color: var(--color-text-tertiary);
+  margin-left: var(--space-1);
+}
+.beat-card {
+  grid-area: beat;
+}
+.beat-past {
+  position: relative;
+  border-radius: var(--radius-full);
+  height: var(--space-2);
+  background: var(--color-chart-track);
+  overflow: hidden;
+  margin: var(--space-3) 0;
+}
+.beat-past i {
+  position: absolute;
+  height: 100%;
+  background: var(--color-text-secondary);
+}
+.smart {
+  grid-area: smart;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.smart > .spread {
+  width: 100%;
+}
+.account-id {
+  font: var(--text-mono-m);
+  color: var(--color-text-secondary);
+}
+.balance-number {
+  font: var(--text-number-l);
+  letter-spacing: var(--text-number-l-tracking);
+}
+.balance-number small,
+.tag.quantum small {
+  font: var(--text-mono-s);
+  color: var(--color-text-secondary);
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  :root {
+    --rail-width: 198px;
+  }
+  .console-grid {
+    grid-template-rows: 282px 66px 92px auto;
+    grid-template-areas: "signal signal match" "signal signal beat" "bands bands beat" "live live smart";
+  }
+  .band-card .bars {
+    justify-content: space-between;
+  }
+  .topbar p {
+    max-width: 40ch;
+  }
+  .band-card {
+    grid-row: auto;
+  }
+  .console-grid .band-card {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    height: max-content;
+  }
+  .console-grid .liveness {
+    margin-top: 124px;
+  }
+  .smart .ui-button {
+    padding-inline: var(--space-3);
+  }
+}
+@media (max-width: 1023px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-6) var(--space-4) 112px;
+  }
+  .rail {
+    display: none;
+  }
+  .tabbar {
+    display: flex;
+    position: fixed;
+    bottom: var(--space-6);
+    inset-inline: var(--space-4);
+    max-width: 520px;
+    margin: auto;
+    z-index: 4;
+    background: var(--gradient-sheen), var(--color-glass-tint);
+    backdrop-filter: var(--backdrop-glass-liquid);
+    box-shadow: var(--shadow-glass-liquid);
+    border-radius: var(--radius-full);
+    justify-content: space-around;
+    align-items: center;
+    height: var(--space-16);
+    padding: 0 var(--space-3);
+  }
+  .tabbar button {
+    display: grid;
+    justify-items: center;
+    color: var(--color-text-tertiary);
+    gap: var(--space-1);
+    font: var(--text-label-s);
+    min-width: 16%;
+    min-height: 44px;
+    align-content: center;
+  }
+  .tabbar [aria-current] {
+    color: var(--color-text-primary);
+  }
+  .tabbar button span:not(.tab-title) {
+    display: none;
+  }
+  .tab-title {
+    display: inline;
+  }
+  .console-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 372px auto auto auto;
+    grid-template-areas: "signal signal" "match beat" "bands live" "smart smart";
+  }
+}
+@media (max-width: 767px) {
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-2);
+    margin: 0;
+  }
+  .topbar > div:first-child {
+    order: 3;
+  }
+  .topbar p {
+    display: none;
+  }
+  .topbar .logo-mark {
+    display: flex;
+  }
+  .topbar .logo-mark span {
+    display: none;
+  }
+  [data-screen="console"] .topbar > div:first-child,
+  [data-screen="wallet"] .topbar > div:first-child {
+    display: none;
+  }
+  .pill {
+    width: 100%;
+    min-height: var(--space-10);
+    padding: var(--space-1);
+    font: var(--text-label-s);
+  }
+  .pill .orb {
+    width: var(--space-8);
+    height: var(--space-8);
+    min-height: var(--space-8);
+  }
+  .pill b {
+    display: inline;
+    margin-right: var(--space-2);
+  }
+  .console-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .signal {
+    min-height: 352px;
+  }
+  .trace-row {
+    grid-template-columns: 92px 1fr;
+  }
+  .signal .spread {
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .signal .tag {
+    font: var(--text-mono-s);
+  }
+  .confidence {
+    padding: var(--space-6);
+  }
+  .console-grid .signal {
+    padding: var(--space-6);
+    min-height: 374px;
+  }
+  .trace-row {
+    grid-template-columns: 104px 1fr;
+  }
+  .beat-card {
+    padding: var(--space-6);
+  }
+  .beat-card > .beat-past,
+  .beat-card > .mono-note {
+    display: none;
+  }
+  .topbar .pill {
+    min-height: 50px;
+  }
+  .pill b {
+    display: block;
+  }
+  .pill .orb {
+    width: var(--space-10);
+    height: var(--space-10);
+  }
+  .tabbar {
+    background: var(--color-glass-tint);
+  }
+  .beat-card {
+    min-height: 136px;
+  }
+  .beat-past {
+    margin: var(--space-2) 0;
+  }
+  .console-grid .send-mobile {
+    display: flex;
+  }
+  .console-grid.mock :is(.smart, .band-card, .liveness) {
+    display: none;
+  }
+  .bars {
+    justify-content: space-between;
+  }
+  .smart {
+    display: none;
+  }
+  .app-dialog.presence-panel {
+    right: var(--space-4);
+    top: 76px;
+  }
+  .notice {
+    right: var(--space-4);
+  }
+}
