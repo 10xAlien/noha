@@ -17,14 +17,16 @@ The [published 0.8.0 workspace](https://github.com/OpenZeppelin/stellar-contract
 
 A rule without policies requires all listed signers. **With any policy attached, the policies determine the signature requirement.** They receive the verified subset of the rule's signers. All policies must succeed. Enforce the exact required factors, including both signatures on multi-factor paths. The spending policy alone accepts a nonempty subset. The pinned [policy modules](https://github.com/OpenZeppelin/stellar-contracts/tree/a3725b841f2209cb686e7597258b71e852c928f1/packages/accounts/src/policies) include simple and weighted thresholds, rolling ledger-bucket spending limits, recipient guard and social recovery. The latter two are absent in the release tag. Attach limits per token and rule, bound eligible transfers explicitly and use recipient guard for agent merchants. A rolling ledger window is approximate in wall-clock time. Confirm threshold consistency on every signer mutation.
 
+The [testnet account](../../contracts/noha-account/README.md) has only the presence and everyday rules. The [local guarded account](../../contracts/noha-guarded/README.md) tests the additional factors and limits separately.
+
 | Rule | Additional constraints |
 | --- | --- |
 | Presence | Only the designated policy's `heartbeat` call for this account and an installed target rule, with the neural key alone. No recursive freshness check. |
 | Everyday | Exact token transfer and neural key, fresh presence, and low spending limit. |
-| High value | Exact token transfer, neural key and passkey, high cap. |
-| Agent | Agent signer, approved recipients and budget. |
-| Escalation | Agent and neural signers with fresh presence. Bound amount and recipient to the approved intent. |
-| Admin | Self-targeted management only after a passkey and guardian authorized a time-delayed, operation-specific change. |
+| High value (local V2) | Exact token transfer, fresh heartbeat, neural key, owner passkey and daily cap. |
+| Agent (local V2) | Agent signer, one configured merchant, expiry and cumulative allowance. |
+| Escalation (local V2) | Agent and neural signers with fresh presence. Add the owner passkey when the transfer crosses the everyday allowance. |
+| Recovery (local V2) | Owner passkey and guardian authorize a specific commitment change. Activation waits 86,400 ledger seconds after the proposal. |
 
 Use `heartbeat(account, rule_id)` or an equivalent account-specific fan-out over installed rule IDs. Require `account.require_auth()` and bind both arguments. Check the heartbeat method and argument scope in the account, since the policy also exposes lifecycle methods. Keep `install`, `enforce` and `uninstall` account-authorized. Store per-(account, rule ID) settings and ledger timestamp, extend TTL and remove state on uninstall. Authentication expiry uses ledger sequence. Presence freshness uses ledger timestamp in seconds. Reject missing, future or stale timestamps. Do not let reinstall inherit a prior heartbeat. Emit successful heartbeat events. An expired spend rolls back contract events, so report failure from transaction status and diagnostics, or provide a separate read-only expiry view.
 
@@ -34,11 +36,11 @@ The [WebAuthn verifier](https://github.com/OpenZeppelin/stellar-contracts/blob/a
 
 ## Decision
 
-Use pinned upstream commit `a3725b841f2209cb686e7597258b71e852c928f1` for the verifier. Start with a runtime-funded local testnet fee payer, separately authorized from the account. Add managed sponsorship when a relayer has been configured. Keep delegated signers out of the first transfer. Protect every policy-bearing rule with explicit required signers and scope every call.
+The verifier uses pinned upstream commit `a3725b841f2209cb686e7597258b71e852c928f1`. The [testnet runner](../INTENT.md) funds a disposable fee payer, separately authorized from the account. Each account rule requires explicit signers and checks the scope of the call.
 
-## Open questions
+## Verification
 
-Test nested heartbeat authorizations, cross-account and cross-rule isolation, cap rollover, duplicate signer canonicalization, exact passkey binding and the account's real Wasm digest before deployment. Confirm relayer availability for hosting. Pin the exact Kit package only after checking its supported wallet hash and the custom signer path.
+Run `make test-rust` for native checks and `make contracts` for Wasm checks. Use `make verify-archive` to check signed V1 requests and `make proof-passkey` to exercise a [local V2 passkey assertion](../PASSKEY.md). The testnet runner uses its own SDK and payer. Smart Account Kit and managed fee sponsorship are outside these runs.
 
 ## Sources
 

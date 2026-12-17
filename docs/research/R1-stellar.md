@@ -33,9 +33,9 @@ Pin SDK 30.0.0 with host 30.0.1. Use ML-DSA-44 by default, additionally accept m
 
 For deployment use [Stellar CLI 30.0.1 or newer](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1). Check `stellar --version`, `stellar network settings --network testnet` and RPC `getNetwork` for the expected passphrase and a protocol of at least 30. From `contracts/` run `stellar contract build`. Use a temporary, funded testnet identity with `stellar contract deploy --network testnet --source <alias> --wasm <file>` after checking for an existing matching deployment. Validate instance code hashes on the intended network, keep only public deployment metadata, then exercise the account via the SDK. Local native tests and a Wasm build need no funded account.
 
-## Open questions
+## Recorded deployment
 
-The system CLI reported 26.1.0. A checksum-verified, temporary official 30.0.1 binary built the verifier successfully. The RPC later confirmed Protocol 30. The testnet settings query returned 132,096 bytes for `contract_bandwidth_v0.tx_max_size_bytes`. Run `stellar network settings --network testnet --output json-formatted` before relying on this value. Deployment and measured transaction evidence live under `deployments/`. A rejected simulation alone yields no failed transaction on the ledger.
+The checksum-verified CLI 30.0.1 built the verifier successfully. The RPC later confirmed Protocol 30. The testnet settings query returned 132,096 bytes for `contract_bandwidth_v0.tx_max_size_bytes`. Run `stellar network settings --network testnet --output json-formatted` before relying on this value. The [deployment manifest](../../deployments/testnet.json) lists contract IDs. The [testnet journal](../TRANSACTIONS.md) lists transaction hashes and fees. A rejected simulation alone yields no failed transaction on the ledger.
 
 ## Sources
 

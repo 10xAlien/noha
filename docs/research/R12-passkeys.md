@@ -28,9 +28,9 @@ Use the [OpenZeppelin authorization digest](https://docs.openzeppelin.com/stella
 as the entire 32-byte challenge. Restrict the local account to a single call
 and rule. Bind the current account, host payload and rule before asking for
 any factor. Soroban checks nonce reuse and ledger expiration. The signed
-authenticator counter is advisory and the prototype keeps no counter history.
+authenticator counter is advisory. The local verifier stores no counter history.
 
-Add a [local policy](../../contracts/noha-guarded/src/passkey.rs) before
+The [local policy](../../contracts/noha-guarded/src/passkey.rs) runs before
 OpenZeppelin verification. Require the exact origin, explicit same-origin
 ceremony, RP hash and a bounded assertion without extensions. Parse unique
 JSON members independently of their order. Permit the optional string

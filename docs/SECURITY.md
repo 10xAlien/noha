@@ -1,6 +1,6 @@
 # Security status
 
-**Unaudited testnet prototype. Use disposable test assets only.** The
+**Use disposable test assets only.** The
 [account](../contracts/noha-account/README.md) has one immutable signer and no
 recovery, upgrade or key replacement route. A lost signer can strand the full
 balance. A compromised signer can authorize both heartbeats and transfers
@@ -11,10 +11,12 @@ subject to the spending cap. Retire the account after any suspected compromise.
 - Keep the web and engine processes on loopback. The mock shares state across
   tabs. Both services accept clients without an Origin header. Their host and
   browser-origin checks provide no caller authentication.
-- For payments use only public replay or synthetic test inputs.
-  The [pilot](../ml/MODEL_CARD.md) is unsuitable for authentication. The viewer
-  has no signing capability. Keep recordings, templates, helper data, device
-  keys, recovery material and logs containing these values out of Git.
+- The [Neural Console](ARCHITECTURE.md) has no signing capability. Its MOCK
+  mode uses synthetic data, in-memory balances and a public demo code for
+  recovery. Use only mock kit files in the browser. Keep private recordings,
+  templates, helper data, device keys and real recovery material out of Git.
+- Use only public replay or synthetic inputs for testnet payments. Review
+  [recorded error counts](metrics.md) before interpreting a successful unlock.
 - Treat any ledger activity as public. A key commitment saves storage. An
   authorization still discloses the public key and signature, and heartbeat
   timing can reveal usage patterns.
@@ -68,4 +70,4 @@ and identifying details.
 
 [Guarded V2](../contracts/noha-guarded/README.md) runs in the local host only. Its agent may spend within a fixed budget without a heartbeat. Larger delegated transfers require a fresh heartbeat and neural signature, plus the owner passkey when the everyday allowance is exceeded. A [virtual authenticator](PASSKEY.md) tests the verifier with simulated presence and verification. It supplies no independent evidence of a human decision. Registration remains trusted. A compromised signer can refresh its own heartbeat. A compromised agent can spend its remaining allowance until expiry. The 24-hour recovery delay assumes the owner and guardian keys remain independent and available.
 
-The [storage experiment](LOCAL_VAULT.md) uses private temporary files and a simulated device store. Separate backups of the file and counter, a compromised host, lost administrative keys or an invalid replacement commitment can cause loss of confidentiality or access. The native Keychain adapter remains untested. The [latest model](../ml/PHASE.md) still verified other people. The [sequential proof](../ml/PACED.md) also contains a wrong-person signature on its restored short probe. Keep every cross-day variant isolated from personal identities and network spending.
+The [storage experiment](LOCAL_VAULT.md) uses private temporary files and a simulated device store. Separate backups of the file and counter, a compromised host, lost administrative keys or an invalid replacement commitment can cause loss of confidentiality or access. The native Keychain adapter remains untested. The [shape and phase model](../ml/PHASE.md) verified two of 1,125 other-person attempts per recorded run. The [sequential proof](../ml/PACED.md) also contains a wrong-person signature on its restored short probe. Keep every cross-day variant isolated from personal identities and network spending.

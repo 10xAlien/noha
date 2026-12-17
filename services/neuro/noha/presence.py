@@ -26,7 +26,7 @@ class Challenge:
 
 @dataclass(frozen=True, slots=True)
 class Snapshot:
-    """Decisions only. Keep matching evidence and raw signals out of the UI."""
+    """Local decisions only. This snapshot contains no scores or raw signals."""
 
     mode: Mode
     state: State

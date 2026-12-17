@@ -1,6 +1,6 @@
 # Can a fresh EEG probe unlock the enrolled signer?
 
-**The BCH gate rejected none of the matcher's false accepts in this run.** The combined check accepted 3 of 405 comparisons between different people on EEGMMIDB and 80 of 675 on the second dataset. Both checks use the same encoder. Their error rates cannot be multiplied as independent factors. This prototype is unsuitable for authorizing payments.
+**The BCH gate rejected none of the matcher's false accepts in this run.** The combined check accepted 3 of 405 comparisons between different people on EEGMMIDB and 80 of 675 on the second dataset. Both checks use the same encoder. Their error rates cannot be multiplied as independent factors. These recovery tests use disposable keys and stay separate from payment approval.
 
 ## One recorded run
 

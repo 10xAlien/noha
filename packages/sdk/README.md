@@ -6,6 +6,6 @@ The SDK constructs the OpenZeppelin authorization digest, external signer map an
 
 Run `make smoke-testnet` after setup to exercise [the recorded testnet deployment](../../deployments/testnet.json). This creates a fresh disposable wallet, uses a local Python child with synthetic gate inputs, and submits real testnet transactions. It waits for heartbeat expiry, renews presence and spends the remaining test balance. Only the public commitment and signatures leave the child. Closing the process discards the credential. There is no network signing endpoint.
 
-`make verify-testnet` reads historical results without creating a wallet. See [on-chain evidence](../../docs/onchain.md) for retention limits and reproduction instructions.
+`make verify-archive` checks the [archived signed envelopes](../../docs/INTENT.md) locally. `make verify-testnet` reads historical results from Stellar RPC without creating a wallet. See [on-chain evidence](../../docs/onchain.md) for retention limits and reproduction instructions.
 
 Use `make auth-testnet` for the disposable [public EEG replay](../../docs/INTENT.md). The child process reconstructs the two approved digests and consumes disjoint 20-second verification blocks. A failed control, mismatched intent or missing signature stops the run. There is no synthetic fallback in this mode. All transferred assets are free testnet XLM. The historical [replay report](../../deployments/eeg.json) includes public transaction hashes.

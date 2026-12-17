@@ -1,5 +1,12 @@
 # Offline defensive controls
 
+## Attack Lab modes
+
+- In MOCK, `make dev` runs [fixed checks](../apps/mock/README.md#attack-lab) through `POST /attacks/{scenario}/run`. The fee-payer scenario simulates a quantum break by assuming compromise and comparing public signer identifiers. The other checks execute on isolated fixtures. Run `.venv/bin/pytest -q apps/mock/test_controls.py` to exercise the set.
+- In REPLAYED, `make demo` reads a separate archive of results from public recordings and Stellar testnet receipts. The browser verifies the report before displaying it. Use `make controls` to reproduce the archived suite.
+
+## Recorded replay controls
+
 The [saved report](../ml/metrics/attacks.json) contains **seven negative controls and three positive controls** across four protocol scenarios. All ten checks passed in the recorded run. Each `accepted` row is a successful legitimate control. Counts describe distinct checks, including dependent steps in the same experiment. They do not estimate an acceptance rate.
 
 ## Reproduce
@@ -40,4 +47,4 @@ Use `make controls` to prepare the public cache and run these checks. Replay cli
 
 `services.attacks.load_controls()` returns a fresh tuple of validated `noha.protocol.Attack` records in saved order. It returns `()` for an absent report. Invalid evidence raises `ValueError` or `OSError`. Treat this as unavailable. The entire byte-pinned report allowlists the scenario, step, outcome, text and any public transaction hash. The stable `runId` is `controls-v1-{scenario}`. Every `positive_` step is a legitimate control. Consumers can show these as historical `attack.step` data in replay mode without loading recordings or invoking the runner.
 
-**Outside this suite** are `synthetic`, `edited`, `stolen_device`, `fee_payer`, `helper_leak` and `signature_replay`. They are listed in `services.attacks.UNTESTED` and have no outcome rows. The local repeated-reading check concerns a sample in one process. It provides no evidence about reusing a transaction authorization, physical headset authenticity or general resistance to spoofing.
+**Outside the replay archive** are `synthetic`, `edited`, `stolen_device`, `fee_payer`, `helper_leak` and `signature_replay`. `services.attacks.UNTESTED` identifies these scenarios for the archive reader. Their mock results stay separate. The local repeated-reading check concerns a sample in one process. It provides no evidence about reusing a transaction authorization, physical headset authenticity or general resistance to spoofing.

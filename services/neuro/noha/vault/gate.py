@@ -1,4 +1,4 @@
-"""Local gate-mode prototype. The engine owns presence, intent and rate checks."""
+"""Local signing gate. The engine owns presence, intent and rate checks."""
 
 from collections.abc import Generator
 from contextlib import contextmanager

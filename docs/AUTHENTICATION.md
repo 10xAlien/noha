@@ -1,6 +1,6 @@
 # From EEG to a local signature
 
-Run `make setup` once. Use `make auth` for a local trial, `make demo` for the read-only replay monitor, or `make auth-testnet` to create a public testnet account and transfer one free test XLM back to the disposable payer. Only the last command submits transactions. All three use the public [PhysioNet recordings](../data/README.md). No identity model here is suitable for protecting money.
+Run `make setup` once. Use `make auth` for a local trial, `make demo` for the Neural Console in replay mode, or `make auth-testnet` to create a public testnet account and transfer one free test XLM back to the disposable payer. Only the last command submits transactions. All three use the public [PhysioNet recordings](../data/README.md). See [verification results](metrics.md) for measured errors.
 
 ## What is measured
 
@@ -25,7 +25,7 @@ Each attempt uses a new challenge. The replay runs faster than real time. The [b
 4. Only the new 20-second embedding enters the [BCH decoder](../services/neuro/noha/vault/README.md). A recovered secret plus a disposable local device key unwraps a random ML-DSA-44 seed. Enrollment data never substitutes for a failed probe. The engine checks the signature against the original commitment, then locks. The matching evidence and gate are correlated. [Both have accepted other participants](../ml/RECOVERY.md).
 5. The local trial signs random proof requests. The [testnet child](INTENT.md) receives a fixed payer at startup. It binds the account on the first authorization, accepts only a heartbeat followed by one transfer to that payer, and independently constructs the digests in Python. The SDK checks the simulated invocation and current ledger. The child trusts this parent process for the initial wallet and ledger number. No signing route is available from the UI.
 
-The template, device key and ciphertext live in one process. A compromised process could bypass the controls. Python cannot promise erasure of every copy. Neither the recordings nor account signatures are secret. The device key, biometric features and intermediate scores are never included in receipts.
+The template, device key and ciphertext live in one process. A compromised process can bypass the controls. Python does not guarantee erasure of every copy. Neither the recordings nor account signatures are secret. The device key, biometric features and intermediate scores are never included in receipts.
 
 ## Live hardware
 

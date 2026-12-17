@@ -68,4 +68,4 @@ The calibration target did not transfer to these test subjects. Longer probes di
 
 ## Outstanding validation
 
-This pilot has no contact-quality rejection, automatic re-enrollment, continuous lock policy or replay detector. Motion and equipment artifacts may dominate. Compare against a trained encoder on a larger, independent multi-session dataset before drawing conclusions about identity. See [research notes](../docs/research/R6-eeg-biometrics.md).
+This pilot has no contact-quality rejection, automatic re-enrollment, continuous lock policy or replay detector. Motion and equipment artifacts can affect the features. The [cross-visit experiments](../docs/metrics.md) evaluate separate models and recordings. See the [evaluation protocol](../docs/research/R6-eeg-biometrics.md).

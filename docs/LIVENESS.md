@@ -27,8 +27,8 @@ and a running median separate positive frontal excursions from local drift.
 The detector applies an amplitude floor and an adaptive threshold based on
 median absolute deviation. It checks pulse width, cue margins, spacing,
 coincident AF7/AF8 activity and frontal dominance over temporal activity.
-All three counts must match. The thresholds are engineering choices for this
-prototype, pending validation on the intended montage and reference.
+All three counts must match. The detector uses fixed engineering thresholds. Their performance on the
+intended montage and reference remains unmeasured.
 
 [BLINKER](https://doi.org/10.3389/fnins.2017.00012) and
 [MNE's ocular event documentation](https://mne.tools/stable/generated/mne.preprocessing.find_eog_events.html)

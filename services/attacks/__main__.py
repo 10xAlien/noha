@@ -48,7 +48,7 @@ def _expect_denial(experiment: Experiment, probe: ReplayProbe) -> None:
     try:
         experiment.approve(local_intent(), replay=probe)
     except Denied as exc:
-        # Internal errors hidden by the production API are inconclusive here.
+        # An internal error in the local verifier leaves the control inconclusive.
         _require(exc.__context__ is None)
         return
     raise RuntimeError("Unexpected approval in a required negative control")

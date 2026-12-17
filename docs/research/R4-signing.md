@@ -66,7 +66,8 @@ and message. The verifier also accepted both Python-generated fixtures
 `noha:auth:v2` when checked with the Noha v1 context. Re-run with
 `cargo test --manifest-path contracts/Cargo.toml -p mldsa-verifier`.
 
-## Open questions
+## Testnet verification
 
-A native host test cannot establish successful testnet deployment, transaction
-authorization or cost. Those require separately verifiable testnet evidence.
+The [transaction journal](../TRANSACTIONS.md) records deployments and fees.
+Run `make verify-archive` to check the [signed wallet envelopes](../INTENT.md)
+and `make verify-testnet` for ledger results via Stellar RPC.

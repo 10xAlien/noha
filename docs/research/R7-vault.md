@@ -31,11 +31,12 @@ offline. Treat the projection, selection and helper as sensitive.
 
 ## Decision
 
-Use the MIT-licensed `galois==0.4.13` for a local research prototype. Start with
-a binary primitive narrow-sense BCH code of length 511, dimension 259 and
-designed distance 61. Shorten by three bits to encode a uniform 256-bit secret
-as 508 bits with up to 30 errors correctable. The helper can expose up to 252
-syndrome bits. These are design parameters, pending cross-session calibration.
+The [local gate](../../services/neuro/noha/vault/projection.py) uses
+`galois==0.4.13` with a binary primitive narrow-sense BCH code of length 511,
+dimension 259 and designed distance 61. Shortening by three bits encodes a
+uniform 256-bit secret as 508 bits with up to 30 correctable errors. The
+helper can expose up to 252 syndrome bits. [Cross-session results](../../ml/RECOVERY.md)
+report genuine and different-person signatures separately.
 
 From multiple normalized enrollment embeddings, use a new secret random
 projection per credential. Keep the 508 directions with strongest minimum
@@ -48,6 +49,7 @@ random device key. A backup encrypted for an ML-KEM-768 recovery key must
 retain the biometric gate. A new projection and device key permit local
 reissue, but old keys and backups can still unlock old records. Strong
 revocation after compromise requires rotating the authorized signer on-chain.
+Only the [local guarded account](../../contracts/noha-guarded/README.md) supports that rotation.
 
 ## Open questions
 
@@ -55,9 +57,8 @@ revocation after compromise requires rotating the authorized signer on-chain.
   accounting for selection masks, leaked helper data and linked records.
   Model correlated features and use subject-level confidence intervals.
   Small samples cannot establish a 256-bit entropy lower bound.
-- Compare verification and key-recovery rates on genuine and impostor trials.
-  Report cross-key linkage ROC and the global linkability measure on mated and
+- Report cross-key linkage ROC and the global linkability measure on mated and
   non-mated pairs. A mean Hamming difference near one half proves little by itself.
 - Evaluate cold-start JIT time, timing leakage, protected device-key storage,
   recovery-key authentication, rollback protection and strict rate limits before
-  any live use. Keep the experimental derive mode disabled.
+  using a persistent signer. The [storage tests](../LOCAL_VAULT.md) use a simulated device store.

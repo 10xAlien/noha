@@ -14,7 +14,7 @@ Reaction spoofing is a threat model here. A timely response can originate outsid
 
 ## Decision
 
-Use isolated, deterministic fixtures in the local lab. No personal recordings, external targets, adaptive search or credential collection. Report observed outcomes, including unexpected successes. A mocked outcome must stay separate from empirical measurements.
+The [Attack Lab](../CONTROLS.md) keeps its fixed mock fixtures separate from archived EEG comparisons and testnet receipts. Neither path collects credentials or personal recordings. The table describes the scope of defensive testing.
 
 | Risk | Reproducible defensive test | Limit of the evidence |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Use isolated, deterministic fixtures in the local lab. No personal recordings, e
 | Edited recording | Use a fixed corruption fixture and check that gaps invalidate presence | Measures fail-closed behavior for that fixture |
 | Reaction spoofing | Check that switching source or simulation mode cancels pending approval | A compromised capture path remains outside the trust boundary |
 
-Expose decisions and progress only. Avoid continuously varying confidence derived from secret similarities in protocol messages, logs and error details. Rate-limit attempts at the engine across transports. A lock should clear pending approvals and stop heartbeats immediately. Keep on-chain expiry as a separate measurement.
+Only mock mode emits synthetic match confidence. The [replay trial](../AUTHENTICATION.md) reports categorical progress and a final outcome. The [local presence machine](../PRESENCE.md) applies in-memory throttling. [Ledger expiry](../onchain.md) is measured separately.
 
 ## Open questions
 

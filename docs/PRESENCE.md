@@ -23,7 +23,7 @@ It has no sensor, blink detector, credential, HTTP endpoint or chain connection.
   a timer slot. A slot says nothing about signing or ledger confirmation.
   Cancel queued operations when the state leaves PRESENT.
 
-## Prototype defaults
+## Engine defaults
 
 Three consecutive matching windows allow a challenge. Any interruption cancels
 a pending challenge. A result must arrive before six seconds, with signal
@@ -36,10 +36,14 @@ window before recovery locks the session.
 The first heartbeat slot is available immediately. Later slots are spaced
 thirty seconds apart. Each mismatch, failed challenge or interrupted challenge
 counts as one failure. The third triggers a thirty-second cooldown. A live
-success clears earlier failures. Process restarts lose these counters.
-Persistent account-wide throttling, calibrated thresholds, sensor integrity,
-intent authorization and on-chain expiry are separate work.
+success clears earlier failures. The engine keeps counters in memory and loses them on restart.
+[Intent binding](INTENT.md) and [ledger expiry](onchain.md) have independent
+checks. The [live input](LIVE.md) requires separate sensor validation.
 
 ## Integration
 
-The [experimental runner](../services/neuro/noha/authentication.py) binds each challenge to the digest and operation class. It checks the latest 12 seconds at 16, 18 and 20 seconds and the complete 20 seconds at the final step. The windows overlap and jointly contribute one decision. During a live challenge the sensor must supply a fresh 1.5-second slot to preserve continuity. A contact observation cannot add identity matches or extend an existing PRESENT session. Each approval or denial clears the session, including on exceptions. The testnet runner can request one replay heartbeat. No background process issues automatic heartbeats.
+The [experimental runner](../services/neuro/noha/authentication.py) binds each challenge to the digest and operation class. It checks the latest 12 seconds at 16, 18 and 20 seconds and the complete 20 seconds at the final step. The windows overlap and jointly contribute one decision. During a live challenge the sensor must supply a fresh 1.5-second slot to preserve continuity. A contact observation cannot add identity matches or extend an existing PRESENT session. Each approval or denial clears the session, including on exceptions. The testnet runner requests one replay heartbeat without automatic renewal.
+
+## Mock controls
+
+The [mock service](../apps/mock/README.md#presence) has its own operator-controlled presence state. While present, an open socket renews a simulated heartbeat every 30 seconds. Drowsy and Asleep clear pending approvals and stop renewal. Returning to Awake requires a fresh challenge. These states come from the controls, independent of any EEG classification.

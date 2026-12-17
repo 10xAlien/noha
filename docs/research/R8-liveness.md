@@ -17,7 +17,7 @@ Alpha activity near 10 Hz often increases with eyes closed, particularly in occi
 1. Gate on contact quality and identity before issuing an unpredictable, single-use pattern. Bind the challenge to the active session, source and pending intent. Use a monotonic deadline inside the engine. Expire on any source change, signal gap, mismatch, removal or attempt.
 2. Check both AF7 and AF8 for coincident blink candidates relative to a rolling robust baseline. Enforce spacing and timing windows, reject clipped or missing data, and exclude blink windows from identity scoring. Calibrate with separate, consented recordings. Keep alpha reactivity experimental.
 3. A fresh pattern can reject an unrelated old sequence. It cannot establish the integrity of the sensor or rule out an adaptive injected stream. Retain spend policies and additional factors.
-4. EEGMMIDB annotates tasks, not prompted blinks. For a replay demonstration, select plausible same-subject blink segments from a disjoint part of a recording, splice into a temporary buffer and run the detector. If no suitable segments exist, report unavailable. A mocked result must be explicitly simulated. Both cases require `simulated: true`; neither counts toward live performance or authorizes a live session.
+4. EEGMMIDB annotates tasks. It has no prompted blink labels. The [replay trial](../LIVENESS.md) builds a temporary response from separate S001R03 segments and runs the detector. Both the public trial and mock challenges use `simulated: true`. Neither authorizes a live session.
 
 ## Open questions
 
