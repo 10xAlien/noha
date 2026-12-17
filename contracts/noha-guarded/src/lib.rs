@@ -1,6 +1,6 @@
 #![no_std]
 
-//! Local-only account prototype. Each authorization binds a single exact call and one rule.
+//! Each authorization binds a single exact call and one rule.
 use soroban_sdk::{
     auth::{Context, ContractContext, CustomAccountInterface},
     contract, contracterror, contractimpl, contracttype,
@@ -21,6 +21,7 @@ const ESCALATE: u32 = 4;
 const PROPOSE: u32 = 5;
 const CANCEL: u32 = 6;
 const RECOVER: u32 = 7;
+const REVOKE: u32 = 8;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -69,6 +70,7 @@ pub struct GuardState {
     pub day: u64,
     pub spent: i128,
     pub agent_spent: i128,
+    pub revoked: bool,
     pub heartbeat: Option<u64>,
     pub revision: u32,
     pub pending: Option<BytesN<32>>,
@@ -116,6 +118,7 @@ impl NohaGuarded {
                 day: e.ledger().timestamp() / DAY,
                 spent: 0,
                 agent_spent: 0,
+                revoked: false,
                 heartbeat: None,
                 revision: 0,
                 pending: None,
@@ -187,6 +190,18 @@ impl NohaGuarded {
         e.current_contract_address().require_auth();
         resolve(e, next, revision, true)
     }
+
+    /// Permanently disable both agent paths without changing user allowances.
+    pub fn revoke(e: &Env) -> Result<(), Error> {
+        e.current_contract_address().require_auth();
+        let mut state = Self::state(e);
+        if state.revoked {
+            return Err(Error::Expired);
+        }
+        state.revoked = true;
+        save(e, &state);
+        Ok(())
+    }
 }
 
 fn resolve(e: &Env, next: BytesN<32>, revision: u32, rotate: bool) -> Result<(), Error> {
@@ -234,6 +249,9 @@ fn self_call(e: &Env, rule: u32, call: &ContractContext) -> Result<Factors, Erro
     let method = match rule {
         HEARTBEAT if call.args.is_empty() && call.fn_name == symbol_short!("heartbeat") => {
             return Ok(PULSE)
+        }
+        REVOKE if call.args.is_empty() && call.fn_name == symbol_short!("revoke") => {
+            return Ok(ADMIN)
         }
         PROPOSE => symbol_short!("propose"),
         CANCEL => symbol_short!("cancel"),
@@ -284,7 +302,7 @@ fn transfer(
         if to != config.merchant {
             return Err(Error::Route);
         }
-        if now >= config.agent_until {
+        if state.revoked || now >= config.agent_until {
             return Err(Error::Expired);
         }
         state.agent_spent = state.agent_spent.checked_add(amount).ok_or(Error::Limit)?;

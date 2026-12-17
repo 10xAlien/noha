@@ -2,18 +2,26 @@
 
 The [V2 account](../contracts/noha-guarded/src/lib.rs) requires an ES256
 WebAuthn assertion for the owner. Ed25519 keys have separate agent and guardian
-roles. Neither can substitute for the owner. This local experiment leaves the
-V1 testnet account unchanged.
+roles. Neither can substitute for the owner. The [Guarded testnet account](../contracts/noha-guarded/README.md)
+uses separate credentials from the V1 browser wallet.
 
 | Action | Required approvals |
 | --- | --- |
 | Transfer taking daily spending above the everyday limit | Fresh heartbeat, neural signature and owner passkey |
 | Delegated transfer above that same limit | All three plus the agent signature |
 | Propose, cancel or complete a neural signer change | Owner passkey and guardian signature on each call |
+| Permanently revoke the agent under rule 8 | Owner passkey and guardian signature on `revoke()` |
 
 The daily cap still applies. Crossing only the agent budget requires a fresh
 heartbeat, neural approval and the agent signature. The account rejects
 unexpected factors as well as missing ones.
+
+The [testnet exercise](../deployments/guarded.json) used a disposable software ES256 owner,
+a synthetic neural key and separate Ed25519 keys for the agent and guardian. The same
+agent authorization passed simulation before revocation and failed afterward. The
+owner and neural signer could still spend directly. Run `make verify-archive` to check
+the eight signed Guarded envelopes and their factors. The two simulation results are
+observations from the run and created no ledger entries.
 
 ## Run the verifier tests
 

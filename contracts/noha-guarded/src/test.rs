@@ -255,6 +255,32 @@ impl<'a> Wallet<'a> {
 }
 
 #[test]
+fn revocation_requires_both_admin_factors_and_survives_rollover() {
+    let e = Env::default();
+    let w = Wallet::new(&e);
+    let revoke = |roles, nonce| {
+        let auth = w.entry(&w.account.address, "revoke", vec![&e], REVOKE, roles, nonce);
+        w.account.set_auths(&[auth]).try_revoke().is_ok()
+    };
+    assert!(!revoke(DEVICE, 1));
+    assert!(!revoke(GUARDIAN, 2));
+    assert!(!revoke(BOT, 3));
+    assert!(w.spend(&w.merchant, 5, AGENT, BOT, 4));
+    assert!(w.pulse(NEURAL, 5));
+    assert!(revoke(BOTH, 6));
+    assert!(!revoke(BOTH, 7));
+    assert!(!w.spend(&w.merchant, 1, AGENT, BOT, 8));
+    assert!(!w.spend(&w.merchant, 30, ESCALATE, BOT | NEURAL, 9));
+    assert!(w.spend(&w.recipient, 10, EVERYDAY, NEURAL, 10));
+    assert_eq!(w.account.state().spent, 15);
+    assert_eq!(w.account.state().agent_spent, 5);
+    e.ledger().set_timestamp(START + DAY);
+    assert!(w.account.state().revoked);
+    assert!(!w.spend(&w.merchant, 1, AGENT, BOT, 11));
+    assert_eq!(w.asset.balance(&w.account.address), 485);
+}
+
+#[test]
 fn agent_budget_requires_fresh_cosign_and_preserves_balances() {
     let e = Env::default();
     let w = Wallet::new(&e);

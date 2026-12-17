@@ -1,6 +1,26 @@
 # Guarded account v2
 
-This unaudited prototype runs on a local Soroban host. It has no network deployment or access to the deployed [v1 accounts](../noha-account/README.md). Only the local issuer's setup mint uses mocked authorization. The account and the [ML-DSA verifier](../mldsa-verifier/src/lib.rs) run as optimized Wasm in the integration test and agent example.
+Guarded v2 enforces delegated spending, joint approvals, revocation and delayed recovery on Soroban. The [testnet account](https://stellar.expert/explorer/testnet/contract/CAFELZRAXMKS4PEJ46XBTH3B5XE42YBKNOD4JBHWWKVT6YOUIB2H7IUI) has its own keys and balance. It uses the same [ML-DSA verifier](../mldsa-verifier/src/lib.rs) as [v1](../noha-account/README.md). The local integration tests also run optimized Wasm. Only the local issuer’s setup mint uses mocked authorization.
+
+## Stellar testnet run
+
+On 17 December 2026, a disposable agent paid 0.10 test XLM against a 0.20 allowance. The next 0.50 payment brought total spending above the 0.50 everyday limit. The [escalated payment](https://stellar.expert/explorer/testnet/tx/c303ce9f6cd4c1296f157eaabd6e0e0db769769ebb25e9307f0a330f0f87c4c6) supplied three signatures from the agent, a synthetic ML-DSA-44 key and a software ES256 authenticator. The [owner and guardian revoked the agent](https://stellar.expert/explorer/testnet/tx/44018abb14325b7cf41e9b390db5ba9d7d761a2a351fbde20b6a997014696c5d). The owner and ML-DSA signer returned the remaining 0.40 to the fee payer and the account closed the run with a zero balance.
+
+The runner simulated the same signed 0.10 escalation before and after revocation. It passed at ledger 6297619 and failed at 6297621 with unchanged balance and counters. The [receipt](../../deployments/guarded.json) records this observation separately from the eight signed transaction envelopes. The [journal](../../docs/TRANSACTIONS.md#guarded-account-with-delegated-spending-and-revocation) also records the Friendbot transaction. This run used disposable software factors. The [Muse browser payment](../../deployments/muse-console.json) used public EEG with v1.
+
+From the repository root, use Node from `.node-version` to verify the signed envelopes and factors offline. The second command also checks ledger inclusion, fees and deployed code against Stellar RPC while transaction history is available.
+
+```sh
+node packages/sdk/src/guarded.mts --verify deployments/guarded.json
+node packages/sdk/src/guarded.mts --verify-rpc deployments/guarded.json
+```
+
+To run a **new public testnet exercise**, build the contract and explicitly submit nine transactions including Friendbot. This creates fresh keys in memory, publishes only public factors, and records progress in `deployments/transactions.local.md`. The runner writes public receipts to `deployments/guarded-<payer>.local.json`.
+
+```sh
+make contracts
+node packages/sdk/src/guarded.mts --submit-testnet
+```
 
 ## Authorization
 
@@ -20,6 +40,7 @@ All factors bind the [OpenZeppelin digest](../../docs/research/R2-accounts.md#au
 | 5 | Account `propose(next, revision)` | Owner and guardian |
 | 6 | Account `cancel(next, revision)` | Owner and guardian |
 | 7 | Account `recover(next, revision)` | Owner and guardian after the delay |
+| 8 | Account `revoke()` | Owner and guardian |
 
 Transfers must be `transfer(account, recipient, positive_i128)` on the configured asset. Use ordinary addresses. Both agent paths require the configured merchant and a ledger close time strictly before `agent_until`. Neural transfers require a heartbeat aged 0–90 ledger seconds inclusive. A signed heartbeat can be submitted until its authorization expires, so use short expiration ledgers.
 
@@ -33,9 +54,11 @@ The local profile pins RP ID `localhost` and origin `http://localhost:3000`. It 
 
 ## Shared state and recovery
 
-`state()` returns `spent`, `agent_spent`, `day`, `heartbeat`, `pending`, `ready_at` and `revision`. Every successful transfer consumes the shared daily total. Both agent routes consume the agent total. The contract checks cumulative spending including the proposed amount, which prevents splitting a large purchase within one day to evade a factor. No route can exceed `daily_limit`. Failed transfers roll back the counters. Fixed UTC day buckets use ledger timestamp divided by 86,400. Adjacent buckets permit spending near either side of midnight. Rollover neither extends agent access nor refreshes a heartbeat.
+`state()` returns `spent`, `agent_spent`, `day`, `heartbeat`, `pending`, `ready_at`, `revision` and `revoked`. Every successful transfer consumes the shared daily total. Both agent routes consume the agent total. The contract checks cumulative spending including the proposed amount, which prevents splitting a large purchase within one day to evade a factor. No route can exceed `daily_limit`. Failed transfers roll back the counters. Fixed UTC day buckets use ledger timestamp divided by 86,400. Adjacent buckets permit spending near either side of midnight.
 
-Recovery replaces only the neural commitment. `next` is a nonzero 32-byte commitment distinct from the current value and `revision` starts at zero. A proposal suspends spending and clears presence. Both signed resolution paths must name the same commitment and revision. Cancellation works immediately. Rotation requires at least 86,400 ledger seconds from proposal inclusion. Resolution advances the revision, preserving any same-day spending and leaving presence cleared. There is no proof of possession of the new key. An invalid replacement or unavailable administrative signer can strand funds. There is no arbitrary execution, upgrade, policy mutation or early agent revocation path.
+Rule 8 permanently disables both agent routes. It leaves the heartbeat, counters and owner routes in place. A repeated revocation fails. Midnight rollover and neural key recovery preserve revocation.
+
+Recovery replaces only the neural commitment. `next` is a nonzero 32-byte commitment distinct from the current value and `revision` starts at zero. A proposal suspends spending and clears presence. Both signed resolution paths must name the same commitment and revision. Cancellation works immediately. Rotation requires at least 86,400 ledger seconds from proposal inclusion. Resolution advances the revision, preserving any same-day spending and leaving presence cleared. There is no proof of possession of the new key. An invalid replacement or unavailable administrative signer can strand funds. The contract provides no arbitrary execution, upgrade or policy mutation path.
 
 ## Local checks
 
