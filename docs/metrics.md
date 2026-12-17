@@ -6,6 +6,11 @@ The [independent tests](../ml/INDEPENDENT.md) use a stricter cutoff set on a sep
 
 ## Muse 2 replay
 
+[Single-date v5](../ml/MUSE_V5.md) completed **13/20 visits**, including at least one for **9/12 wearers**, every available date for **6/12** and both dates for **4/8** with two returns. All five fresh issuances agreed. Each verified 26/40 owner readings and 0/440 other-person readings. The [full control sweep](../ml/metrics/muse-v5-stress.json) screened 33,562 overlapping HEROIC windows with and without their wearers enrolled and 1,366 Ahn windows. No wrong pair crossed the challenge threshold. All later HEROIC visits are development data.
+
+The [cohort transfer](../ml/metrics/muse-v5-transfer.json) enrolled 20/22 in UNIVERSE Lab and 21/22 for Wild. Two lab and four field visits passed both checks in every run. The wrong-wearer counts were 0/840 and 0/882 including signal refusals. A separate [one-person comparison](../ml/metrics/muse-portable.json) verified 1/840 usable wrong lab readings and 1/722 usable wrong field readings per run. Its [stricter follow-up](../ml/metrics/muse-quorum.json) recorded zero wrong signatures and zero complete owner visits. Both experiments remain outside the app’s signing routes.
+
+
 [Single-date v4.2](../ml/MUSE_V4_2.md) verified both steps on **11 of 20 return visits**, up from 7. **Eight of 12** completed at least one date, **four of 12** completed every available date and **three of eight** completed both dates. Across all five fresh credential sets, Visit 4 accounted for six successes and Visit 5 for five. The model used only Visit 2 for fit and enrollment. Candidate selection included analysis of these return recordings.
 
 The independent [UNIVERSE Muse S benchmark](../ml/WEARABLE_DATES.md) includes 22 people returning 3–16 days later. The [fixed window](../ml/metrics/muse-v4.2-universe.json) supported ten enrollments and two successful pairs, with 0/420 wrong signatures per run. The [longer window](../ml/metrics/muse-v4.2-universe-extended.json) supported 20 enrollments and two successful pairs, with 0/840 wrong signatures. An [exploratory alternating split](../ml/metrics/muse-v4.2-universe-interleaved.json) gave 4/22 complete pairs and 0/840 wrong signatures. All three tests used the same people. Use `make eval-muse-universe` for the chronological and exploratory splits.

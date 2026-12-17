@@ -58,3 +58,7 @@ uv sync --offline --frozen --group live --no-build --link-mode clone
 ```
 
 The HTTP fixtures write temporary `local.md` files under pytest’s test directories. A normal [live browser session](LIVE.md) journals its own requests separately in `.cache/live/transactions.md`.
+
+## Integrated checks
+
+After the two public recordings were downloaded and checked against their SHA-256 manifests, all eight slow awake tests passed, including both scored recordings. The [integrated journal](MUSE_V5_TRANSACTIONS.md) lists these additional HTTP request digests. The two scored tests validate sleep classification and simulated enrollment. Physical headset enrollment and the Mac Keychain still need a hardware session.

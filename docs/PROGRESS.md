@@ -4,6 +4,10 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 
 ## Wearable and wallet integration
 
+- [x] [Muse v5](../ml/MUSE_V5.md) completed 13 of 20 HEROIC visits for nine wearers. Six completed every available date. The [additional Muse S transfer](../ml/metrics/muse-v5-transfer.json) completed four field visits and two lab visits. The one-person experiment remains disabled.
+- [x] [Live enrollment](LIVE.md) supports opt-in encrypted storage, a fresh unlock after reconnecting and a separate awake, blink-bound proof for a local review. [Local checks](MUSE_V5_TRANSACTIONS.md) cover replay and synthetic streams. Physical Athena validation is open.
+
+
 - [x] [Muse v4.2](../ml/MUSE_V4_2.md) enrolled all twelve HEROIC wearers with Visit 2. Eight passed a later date, four passed every available date. [UNIVERSE](../ml/WEARABLE_DATES.md) supplies 22 additional Muse S wearers across dates. Local Authentication and Transparency select the profile saved in each credential. [Browser receipts](MUSE_V4_2_TRANSACTIONS.md) cover local authorization.
 
 - [x] [Muse v4.1](../ml/MUSE_V4_1.md) improved from two to four of 12 wearers completing every available return. Three of eight completed both dates. [Independent tests](../ml/MUSE_INDEPENDENT.md) cover two cross-day cap cohorts and one same-day headband cohort.
