@@ -43,19 +43,25 @@ const reports = {
   eeg: { funding: 1n, steps: standard },
 };
 const args = process.argv.slice(2);
-const offline = args[0] === "--offline";
+const browserReceipt =
+  args.length === 2 && (args[0] === "--receipt" || args[0] === "--receipt-rpc")
+    ? args[1]
+    : undefined;
+const offline = args[0] === "--offline" || args[0] === "--receipt";
 const capture = args[0] === "--capture";
 check(
-  args.length === 0 || (args.length === 1 && (offline || capture)),
-  "Use --offline or --capture",
+  args.length === 0 ||
+    (args.length === 1 && (args[0] === "--offline" || capture)) ||
+    browserReceipt,
+  "Use --offline, --capture, --receipt FILE or --receipt-rpc FILE",
 );
 const archivePath = "deployments/wallet-envelopes.json";
 const capturePath = "deployments/wallet-envelopes.local.json";
 const archivePin = "21d74d413ffebdc4e6e1070bb2fc726aebfaf05c2550a5b1fab10d9cc98d1937";
 const reportsPin = "101e2eb90e6c1871628ed0070b7571f1f86a9ece273e9223845d93b9f044fc88";
 const maxArchive = 128 * 1024;
-const expectedTransactions = 22;
-const expectedAuthorizations = 14;
+const expectedTransactions = browserReceipt ? 4 : 22;
+const expectedAuthorizations = browserReceipt ? 2 : 14;
 
 function readBounded(path: string, max: number) {
   const stat = lstatSync(path);
@@ -64,11 +70,14 @@ function readBounded(path: string, max: number) {
 }
 
 const manifest = readBounded("deployments/testnet.json", 16384);
-const snapshots = Object.entries(reports).map(([file, options]) => ({
-  file,
-  ...options,
-  raw: readBounded(`deployments/${file}.json`, 16384),
-}));
+const supplied = browserReceipt ? readBounded(browserReceipt, 64 * 1024) : undefined;
+const snapshots = supplied
+  ? [{ file: "console", funding: 1n, steps: standard, raw: supplied }]
+  : Object.entries(reports).map(([file, options]) => ({
+      file,
+      ...options,
+      raw: readBounded(`deployments/${file}.json`, 16384),
+    }));
 const deployment = JSON.parse(manifest.toString("utf8"));
 const { account, verifier, spending, presence } = deployment.contracts;
 const token = Asset.native().contractId(Networks.TESTNET);
@@ -239,7 +248,7 @@ function verifyOperation(
   return verifyAuthorization(report, step, entry, heartbeat ? 0 : 1, ledger);
 }
 
-if (offline || capture) {
+if (!supplied && (offline || capture)) {
   // Only the public manifest and these four exact reports may select archive transactions.
   check(
     hex(hash(Buffer.concat([manifest, ...snapshots.map((item) => item.raw)]))) === reportsPin,
@@ -252,7 +261,16 @@ const server = offline
   : new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 30000 });
 if (server)
   check((await server.getNetwork()).passphrase === Networks.TESTNET, "Unexpected network");
-const saved = offline ? loadArchive() : undefined;
+const saved: Record<string, string> | undefined = supplied
+  ? JSON.parse(supplied.toString("utf8")).envelopes
+  : offline
+    ? loadArchive()
+    : undefined;
+if (supplied)
+  check(
+    saved && Object.keys(saved).length === expectedTransactions,
+    "Expected four signed wallet envelopes",
+  );
 const envelopes: Record<string, string> = {};
 const proofs = [];
 for (const { file, steps, funding, raw } of snapshots) {
@@ -264,8 +282,12 @@ for (const { file, steps, funding, raw } of snapshots) {
       Object.keys(report.receipts).length === steps.length,
     `Unexpected ${file} report`,
   );
+  if (supplied && process.env.COMMITMENT !== undefined)
+    check(report.commitment === process.env.COMMITMENT, "Different enrollment commitment");
   const payer = Keypair.fromPublicKey(report.payer);
   let previous = 0;
+  let sequence: bigint | undefined;
+  let previousTime = 0;
   let lastHeartbeat = 0;
   for (const step of steps) {
     const receipt = report.receipts[step];
@@ -279,6 +301,7 @@ for (const { file, steps, funding, raw } of snapshots) {
         `RPC history unavailable for ${receipt.hash}. Check the testnet explorer or run a new integration test.`,
       );
     const encoded = result?.envelopeXdr.toXdr("base64") ?? saved?.[receipt.hash];
+    if (supplied) check(saved?.[receipt.hash] === encoded, "Supplied envelope differs from RPC");
     check(typeof encoded === "string" && encoded.length <= 8192, "Missing or oversized envelope");
     const envelope = xdr.TransactionEnvelope.fromXdr(encoded, "base64");
     check(envelope.toXdr("base64") === encoded, "Noncanonical envelope");
@@ -289,6 +312,9 @@ for (const { file, steps, funding, raw } of snapshots) {
     check(
       receipt.status === expected &&
         Number.isSafeInteger(timestamp) &&
+        timestamp > previousTime &&
+        (sequence === undefined || BigInt(tx.sequence) === sequence + 1n) &&
+        Number.isSafeInteger(receipt.ledger) &&
         receipt.ledger > previous &&
         receipt.envelopeBytes === envelope.toXdr().length &&
         hex(tx.hash()) === receipt.hash &&
@@ -311,6 +337,8 @@ for (const { file, steps, funding, raw } of snapshots) {
       );
     }
     previous = receipt.ledger;
+    sequence = BigInt(tx.sequence);
+    previousTime = timestamp;
     if (step === "heartbeat" || step === "renewal") lastHeartbeat = timestamp;
     const proof = verifyOperation(report, step, tx, receipt.ledger, funding);
     if (proof) {
@@ -349,6 +377,6 @@ if (capture) {
 }
 if (offline) {
   console.log(
-    "Verified 22 signed testnet envelopes offline. Inclusion, status and ledger metadata require RPC.",
+    `Verified ${expectedTransactions} signed testnet envelopes offline. Inclusion, status and ledger metadata require RPC.`,
   );
 }

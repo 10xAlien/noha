@@ -87,8 +87,11 @@ function fundingFee(body) {
   return body?.fee_charged ?? body?.feeCharged;
 }
 
-export function testnetJournal(mode, payer, file = journal) {
-  if (!["deploy", "synthetic", "replay"].includes(mode) || !StrKey.isValidEd25519PublicKey(payer))
+export function testnetJournal(mode, payer, file = journal, observe = undefined) {
+  if (
+    !["deploy", "synthetic", "replay", "console"].includes(mode) ||
+    !StrKey.isValidEd25519PublicKey(payer)
+  )
     throw Error("Invalid journal mode or payer");
 
   function record(action, hash, status, ledger, fee) {
@@ -111,6 +114,7 @@ export function testnetJournal(mode, payer, file = journal) {
       number(fee),
     ];
     append(file, `| ${fields.join(" | ")} |\n`);
+    observe?.({ action, hash: hash ?? null, status, ledger: number(ledger), fee: number(fee) });
   }
 
   function confirmed(action, hash, result) {

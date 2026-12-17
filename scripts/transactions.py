@@ -29,6 +29,10 @@ RUNS = {
         "EEG replay",
         "Public PhysioNet recordings and simulated blink responses. Independent 20-second EEG probes unlocked the heartbeat and payment signatures five seconds apart. The chain cannot attest to the sensor or wearer.",
     ),
+    "console": (
+        "Browser payment with cross-day EEG",
+        "The landing page opened enrollment for OpenNeuro participant 46. After backup recovery, minute 4 of the return visit unlocked the vault and signed the heartbeat. Minute 5 signed the payment. The browser downloaded the four signed wallet envelopes. The local balance stayed at 500 simulated XLM and the vault locked.",
+    ),
 }
 ACTIONS = {
     "verifierUpload": "Upload ML-DSA verifier Wasm",
@@ -136,7 +140,9 @@ def render(rpc: SorobanServer | None = None) -> str:
                 action = f"Friendbot creates payer with {info['startingTestXlm']} test XLM"
                 faucet += int(row["feeStroops"])
             elif step == "fund":
-                action = f"Payer funds wallet with {1 if name == 'eeg' else 2} test XLM"
+                action = (
+                    f"Payer funds wallet with {1 if name in ('eeg', 'console') else 2} test XLM"
+                )
             else:
                 action = ACTIONS[step]
             failed += int(status == "FAILED")
@@ -152,7 +158,7 @@ def render(rpc: SorobanServer | None = None) -> str:
             "",
             f"**{len(seen)} Stellar testnet transactions** across {len(RUNS)} disposable accounts. {len(seen) - failed} succeeded and {failed} failed as expected. All amounts are test assets. Failed transfers moved no XLM to the recipient and still incurred fees.",
             "",
-            f"The test payers incurred {fees - faucet:,} stroops. The five Friendbot creation transactions incurred another {faucet:,} stroops. Total fees were {fees:,} stroops.",
+            f"The test payers incurred {fees - faucet:,} stroops. The {len(RUNS)} Friendbot creation transactions incurred another {faucet:,} stroops. Total fees were {fees:,} stroops.",
             "",
             "Each section starts with the faucet transaction. All subsequent operations use the named test payer. The table includes ledger submissions, including the failed controls. Simulations, local denials, read-only checks and the idempotent deployment check produced no transactions.",
             "",

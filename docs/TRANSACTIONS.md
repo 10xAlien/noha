@@ -1,8 +1,8 @@
 # Noha test transactions
 
-**34 Stellar testnet transactions** across 5 disposable accounts. 30 succeeded and 4 failed as expected. All amounts are test assets. Failed transfers moved no XLM to the recipient and still incurred fees.
+**39 Stellar testnet transactions** across 6 disposable accounts. 35 succeeded and 4 failed as expected. All amounts are test assets. Failed transfers moved no XLM to the recipient and still incurred fees.
 
-The test payers incurred 195,260,937 stroops. The five Friendbot creation transactions incurred another 500 stroops. Total fees were 195,261,437 stroops.
+The test payers incurred 200,901,253 stroops. The 6 Friendbot creation transactions incurred another 600 stroops. Total fees were 200,901,853 stroops.
 
 Each section starts with the faucet transaction. All subsequent operations use the named test payer. The table includes ledger submissions, including the failed controls. Simulations, local denials, read-only checks and the idempotent deployment check produced no transactions.
 
@@ -97,3 +97,19 @@ Public PhysioNet recordings and simulated blink responses. Independent 20-second
 | 32 | 2026-12-17 00:48:34 | 6288252 | Payer funds wallet with 1 test XLM | SUCCESS | 458376 | [`06c08fe70b36a5b4758efa3acd205d275e7b19c24140a6b84da4ee6641b38f5b`](https://stellar.expert/explorer/testnet/tx/06c08fe70b36a5b4758efa3acd205d275e7b19c24140a6b84da4ee6641b38f5b) |
 | 33 | 2026-12-17 00:48:44 | 6288254 | Refresh presence for rule 1 | SUCCESS | 924806 | [`14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac`](https://stellar.expert/explorer/testnet/tx/14d3c3da9ea0786b5c411917b945a5daa57dbeee97cb97bac7533f19073536ac) |
 | 34 | 2026-12-17 00:48:49 | 6288255 | Wallet returns 1 test XLM to payer | SUCCESS | 2275399 | [`0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12`](https://stellar.expert/explorer/testnet/tx/0f7d8ca645328d93799b88c9613464ce5a3e3040a2737eff8645e64738195b12) |
+
+## Browser payment with cross-day EEG
+
+The landing page opened enrollment for OpenNeuro participant 46. After backup recovery, minute 4 of the return visit unlocked the vault and signed the heartbeat. Minute 5 signed the payment. The browser downloaded the four signed wallet envelopes. The local balance stayed at 500 simulated XLM and the vault locked.
+
+- Test payer `GALS53RZSHJAXFDNE474XCFAGF4G2JFF4ZAWZLFCKSX4J6PRNV2VMHHR`
+- Wallet `CDTJUCF7TBCRWH7QHHCMRYZEDLXQWGGCEH5UBMGKWC6OKZ245UP26NMV`
+- [Archived receipts](../deployments/console.json)
+
+| # | Lagos time (WAT) | Ledger | Operation | Result | Fee (stroops) | Transaction hash |
+| ---: | --- | ---: | --- | --- | ---: | --- |
+| 35 | 2026-12-17 09:21:24 | 6294406 | Friendbot creates payer with 10000 test XLM | SUCCESS | 100 | [`1b70aaa749b941cb768a8fdda24cb48fd78c28682a0bda2ccefd69a93efa4a47`](https://stellar.expert/explorer/testnet/tx/1b70aaa749b941cb768a8fdda24cb48fd78c28682a0bda2ccefd69a93efa4a47) |
+| 36 | 2026-12-17 09:21:29 | 6294407 | Create test wallet | SUCCESS | 1796021 | [`8300c53d960fb0aed6f3eb88f3607ac260bb07a66c25efd5dd1482830a5075dc`](https://stellar.expert/explorer/testnet/tx/8300c53d960fb0aed6f3eb88f3607ac260bb07a66c25efd5dd1482830a5075dc) |
+| 37 | 2026-12-17 09:21:34 | 6294408 | Payer funds wallet with 1 test XLM | SUCCESS | 481616 | [`8bc8c2549eabd2bea84d534755a506fffacc3f1f85fde256da0f86b644713b80`](https://stellar.expert/explorer/testnet/tx/8bc8c2549eabd2bea84d534755a506fffacc3f1f85fde256da0f86b644713b80) |
+| 38 | 2026-12-17 09:21:44 | 6294410 | Refresh presence for rule 1 | SUCCESS | 971459 | [`b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2`](https://stellar.expert/explorer/testnet/tx/b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2) |
+| 39 | 2026-12-17 09:21:49 | 6294411 | Wallet returns 1 test XLM to payer | SUCCESS | 2391220 | [`a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4`](https://stellar.expert/explorer/testnet/tx/a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4) |

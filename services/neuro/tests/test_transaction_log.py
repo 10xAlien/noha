@@ -12,10 +12,15 @@ def test_public_markdown_matches_all_receipts():
     report = log.render()
     assert log.OUT.read_text() == report
     hashes = re.findall(r"/testnet/tx/([0-9a-f]{64})", report)
-    assert len(hashes) == len(set(hashes)) == 34
+    assert len(hashes) == len(set(hashes)) == 39
     assert report.count("| FAILED |") == 4
-    assert report.count("| SUCCESS |") == 30
-    assert report.count("Friendbot creates payer") == 5
+    assert report.count("| SUCCESS |") == 35
+    assert report.count("Friendbot creates payer") == 6
+    console = log.read("console")
+    envelopes = set(console["envelopes"])
+    assert envelopes == {receipt["hash"] for receipt in console["receipts"].values()}
+    assert envelopes <= set(hashes)
+    assert console["wallet"] in report and console["payer"] in report
 
 
 def test_missing_or_duplicate_receipt_cannot_pass():

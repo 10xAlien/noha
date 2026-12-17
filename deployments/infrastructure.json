@@ -65,6 +65,19 @@
       "fundingSource": "GCMY2WFSZWEPDCDG7D7LDV4AOFOEBH642MDRVUZMLTRNDVY2UNDVY4GH",
       "startingTestXlm": "10000",
       "lastSequence": "27007806624235524"
+    },
+    "GALS53RZSHJAXFDNE474XCFAGF4G2JFF4ZAWZLFCKSX4J6PRNV2VMHHR": {
+      "funding": {
+        "createdAt": 1797495684,
+        "hash": "1b70aaa749b941cb768a8fdda24cb48fd78c28682a0bda2ccefd69a93efa4a47",
+        "status": "SUCCESS",
+        "ledger": 6294406,
+        "feeStroops": "100",
+        "envelopeBytes": 320
+      },
+      "fundingSource": "GDFHVCYTC4YJPPOY36EJ5I62GZ5RSC3AGVLD7VHNQJCZG3UDY3JQQUDV",
+      "startingTestXlm": "10000",
+      "lastSequence": "27034267917746180"
     }
   },
   "shared": {

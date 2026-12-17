@@ -9,7 +9,11 @@ The [shared manifest](../deployments/testnet.json) records the Wasm hashes, publ
 | Spending policy | [CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54](https://stellar.expert/explorer/testnet/contract/CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54) |
 | Noha account Wasm SHA-256 | `ebf11c0c034c4de5d46dc6b4b9ec071acc49f2efcc302a83b38ef42c42221d88` |
 
-The [complete test transaction log](TRANSACTIONS.md) includes all five faucet transactions, the seven shared uploads and deployments, and the transactions from four wallet runs. The [intermediate run](../deployments/intermediate.json) was recovered from ledger history. Its original signing input cannot be confirmed. Each new network test records public progress in `deployments/transactions.local.md`.
+The [complete test transaction log](TRANSACTIONS.md) includes all six faucet transactions, the seven shared uploads and deployments, and the transactions from five wallet runs. The [intermediate run](../deployments/intermediate.json) was recovered from ledger history. Its original signing input cannot be confirmed. Each new network test records public progress in `deployments/transactions.local.md`.
+
+## Browser payment
+
+The [browser wallet](https://stellar.expert/explorer/testnet/contract/CDTJUCF7TBCRWH7QHHCMRYZEDLXQWGGCEH5UBMGKWC6OKZ245UP26NMV) received one test XLM after cross-day enrollment and backup recovery. The [heartbeat `b8864e08…1291a2`](https://stellar.expert/explorer/testnet/tx/b8864e08fae43dc5af5733591d035586a3e73d5e6f4973d0be946cd62e1291a2) and [return payment `a738906f…ececf4`](https://stellar.expert/explorer/testnet/tx/a738906fff939f8465bda63bbeeacb6e4bf7519bdc837ec8e4fba970d3ececf4) closed five seconds apart. Both used the same ML-DSA commitment shown at enrollment. [Inspect all five receipts](TRANSACTIONS.md#browser-payment-with-cross-day-eeg) or run `make verify-console` against the [browser download](../deployments/console.json).
 
 ## EEG replay
 
@@ -34,7 +38,7 @@ For the invalid-signature test, the script budgets a valid call, then supplies a
 
 ## Reproduce
 
-- `make verify-testnet` queries the [Stellar RPC](https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction) for all four wallet runs and the full ledger. It recomputes each transaction hash and checks the payer, included ledger, outcome, charged fee, envelope length and recorded timestamps. The simulation instruction budget is a resource request, not a ledger measurement of CPU consumed.
+- `make verify-testnet` queries the [Stellar RPC](https://developers.stellar.org/docs/data/rpc/api-reference/methods/getTransaction) for all five wallet runs and the full ledger. It recomputes each transaction hash and checks the payer, included ledger, outcome, charged fee, envelope length and recorded timestamps. The simulation instruction budget is a resource request, not a ledger measurement of CPU consumed.
 - `make auth-testnet` runs a fresh disposable replay experiment and writes `deployments/eeg.local.json`. Never fund the disposable wallet.
 - `make smoke-testnet` runs a new test with fresh keys and writes `deployments/smoke.local.json`. Allow a few minutes. This command creates public testnet records. It needs no owner keys. Never fund a demo address. The keys are discarded when the process exits.
 - After a reset or expiry of the shared instances, run `make deploy-testnet` with the pinned Rust toolchain and a compatible Stellar CLI, inspect any manifest changes, then run a fresh test. An unchanged deployment rechecks code and instances without funding or submitting. Testnet history and explorer indexing have finite retention. An unavailable historical receipt must be reported as unavailable.

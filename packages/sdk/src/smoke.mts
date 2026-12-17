@@ -16,6 +16,7 @@ import {
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
+import { ConsoleSession } from "./console.mts";
 import { authorizeTestnet, type NeuralSigner } from "./index.ts";
 import { testnetJournal } from "./journal.mjs";
 
@@ -31,8 +32,14 @@ const receipts: Record<string, object> = {};
 let stage = "startup";
 let heartbeatTime = 0;
 const includeExpiry = process.argv.includes("--expiry");
-const eeg = process.argv.includes("--eeg");
-const journal = testnetJournal(eeg ? "replay" : "synthetic", sender);
+const pipe = process.argv.includes("--console") ? new ConsoleSession() : undefined;
+const eeg = pipe !== undefined || process.argv.includes("--eeg");
+const journal = testnetJournal(
+  pipe ? "console" : eeg ? "replay" : "synthetic",
+  sender,
+  undefined,
+  pipe ? (row) => pipe.send({ kind: "journal", ...row }) : undefined,
+);
 
 function ensure(pass: unknown, reason: string): asserts pass {
   if (!pass) throw new SmokeError(reason);
@@ -93,7 +100,14 @@ async function submit(label: string, op: xdr.Operation, control?: xdr.Operation)
   const result = await server.pollTransaction(hash, { attempts: 25, sleepStrategy: () => 2000 });
   journal.confirmed(label, hash, result);
   ensure(result.status !== "NOT_FOUND", "No inclusion confirmed");
-  console.log(label, result.status, hash);
+  if (!pipe) console.log(label, result.status, hash);
+  if (pipe) {
+    ensure(
+      result.envelopeXdr.toXdr("base64") === prepared.toEnvelope().toXdr("base64"),
+      "Unexpected signed envelope",
+    );
+    pipe.capture(hash, result.envelopeXdr.toXdr("base64"));
+  }
   ensure(
     result.status === (control || label === "expired" ? "FAILED" : "SUCCESS"),
     "Unexpected ledger result",
@@ -113,10 +127,13 @@ async function submit(label: string, op: xdr.Operation, control?: xdr.Operation)
 
 async function main() {
   ensure(!(eeg && includeExpiry), "Replay provides exactly two independent authorizations");
-  const simulation = eeg
-    ? "REPLAYED PhysioNet EEGMMIDB, separate enrollment and verification runs, simulated blink responses, disposable vault"
-    : "Disposable vault with synthetic embeddings, no EEG";
-  console.log(simulation);
+  const bound = await pipe?.start(sender);
+  const simulation = pipe
+    ? "REPLAYED cross-day EEG, two distinct return readings from the enrolled console vault"
+    : eeg
+      ? "REPLAYED PhysioNet EEGMMIDB, separate enrollment and verification runs, simulated blink responses, disposable vault"
+      : "Disposable vault with synthetic embeddings, no EEG";
+  if (!pipe) console.log(simulation);
   const initialBalance = eeg ? unit : 2n * unit;
   const manifest = JSON.parse(readFileSync("deployments/testnet.json", "utf8"));
   const { presence, spending, verifier, account } = manifest.contracts;
@@ -142,17 +159,20 @@ async function main() {
         signal: AbortSignal.timeout(45000),
         redirect: "error",
       }),
-    (hash) => server.getTransaction(hash),
+    (hash) => server.pollTransaction(hash, { attempts: 8, sleepStrategy: () => 1500 }),
   );
   ensure(funding.ok, `Friendbot returned ${funding.status}`);
   stage = "ephemeral signing key";
   const args = eeg ? ["scripts/eeg_signer.py", sender] : ["scripts/testnet_signer.py"];
-  const child = spawn(".venv/bin/python", args, {
-    env: { ...process.env, PYTHONPATH: "services/neuro:.", NUMBA_NUM_THREADS: "1" },
-    stdio: ["pipe", "pipe", "inherit"],
-  });
-  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  const child = pipe
+    ? null
+    : spawn(".venv/bin/python", args, {
+        env: { ...process.env, PYTHONPATH: "services/neuro:.", NUMBA_NUM_THREADS: "1" },
+        stdio: ["pipe", "pipe", "inherit"],
+      });
+  const lines = child ? createInterface({ input: child.stdout })[Symbol.asyncIterator]() : null;
   async function read(bytes: number) {
+    ensure(lines, "Missing local signer");
     const line = await lines.next();
     ensure(
       !line.done && line.value.length === bytes * 2 && /^[0-9a-f]+$/.test(line.value),
@@ -161,7 +181,7 @@ async function main() {
     return Buffer.from(line.value, "hex");
   }
   try {
-    const commitment = await read(32);
+    const commitment = bound ?? (await read(32));
     const fields: Record<string, xdr.ScVal> = {
       commitment: xdr.ScVal.scvBytes(commitment),
       limit: amount(5n * unit),
@@ -187,7 +207,7 @@ async function main() {
     );
     ensure(created, "Missing contract address");
     const wallet = Address.fromScVal(created).toString();
-    console.log("Wallet", wallet);
+    if (!pipe) console.log("Wallet", wallet);
     const invoke = Operation.invokeContractFunction;
     const balance = async () =>
       BigInt(
@@ -209,6 +229,7 @@ async function main() {
       }),
     );
     ensure((await balance()) === initialBalance, "Funding balance mismatch");
+    await pipe?.review(wallet);
     async function authorized(rule: number, label: string, negative = false) {
       stage = `${label} authorization`;
       const call =
@@ -249,19 +270,25 @@ async function main() {
         commitment,
         async sign(bytes) {
           const digest = Buffer.from(bytes).toString("hex");
-          const line = eeg
-            ? JSON.stringify({
-                wallet,
-                payer: sender,
-                rule,
-                nonce,
-                ledger: sim.latestLedger,
-                expires: until,
-                digest,
-              })
-            : digest;
-          child.stdin.write(`${line}\n`);
-          const raw = await read(1312 + 2420);
+          const request = {
+            wallet,
+            payer: sender,
+            rule,
+            nonce,
+            ledger: sim.latestLedger,
+            expires: until,
+            digest,
+          };
+          let raw: Buffer;
+          if (pipe) {
+            raw = await pipe.signature(request);
+            const latest = await server.getLatestLedger();
+            ensure(latest.sequence < until - 1, "Authorization expired");
+          } else {
+            ensure(child, "Missing signer");
+            child.stdin.write(`${eeg ? JSON.stringify(request) : digest}\n`);
+            raw = await read(1312 + 2420);
+          }
           return { publicKey: raw.subarray(0, 1312), signature: raw.subarray(1312) };
         },
       };
@@ -305,15 +332,20 @@ async function main() {
       simulation,
       receipts,
     };
-    writeFileSync(
-      eeg ? "deployments/eeg.local.json" : "deployments/smoke.local.json",
-      `${JSON.stringify(report, null, 2)}\n`,
-    );
+    if (pipe) pipe.finish(report);
+    else
+      writeFileSync(
+        eeg ? "deployments/eeg.local.json" : "deployments/smoke.local.json",
+        `${JSON.stringify(report, null, 2)}\n`,
+      );
   } finally {
-    child.stdin.end();
+    child?.stdin.end();
   }
 }
-main().catch((error) => {
-  console.error(stage, error instanceof SmokeError ? error.message : "Testnet run stopped");
-  process.exitCode = 1;
-});
+main()
+  .catch((error) => {
+    if (pipe) pipe.send({ kind: "failure", stage });
+    console.error(stage, error instanceof SmokeError ? error.message : "Testnet run stopped");
+    process.exitCode = 1;
+  })
+  .finally(() => pipe?.close());

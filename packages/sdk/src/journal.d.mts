@@ -1,9 +1,16 @@
 import type { rpc } from "@stellar/stellar-sdk";
 
 export function testnetJournal(
-  mode: "deploy" | "synthetic" | "replay",
+  mode: "deploy" | "synthetic" | "replay" | "console",
   payer: string,
   file?: string,
+  observe?: (row: {
+    action: string;
+    hash: string | null;
+    status: string;
+    ledger: string;
+    fee: string;
+  }) => void,
 ): {
   prepared(action: string, hash: string): void;
   submitted(action: string, hash: string, sent: { hash: string; status: string }): void;
