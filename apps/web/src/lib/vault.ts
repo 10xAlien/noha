@@ -1,0 +1,67 @@
+import type { VaultSnapshot } from "@noha/protocol";
+import { stroops } from "./amount";
+import type { Payment } from "./app";
+import { getAssertion, PASSKEY_LIMIT, type PublicKeyCredentialJSON } from "./passkey";
+
+export type { LocalProof, VaultSnapshot } from "@noha/protocol";
+
+const url = "http://127.0.0.1:8787/vault";
+export const receiptUrl = (id: string) => `${url}/receipts/${encodeURIComponent(id)}`;
+
+async function send(route: string, body?: object) {
+  const response = await fetch(url + route, {
+    method: body ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", "X-Noha-Vault": "1" },
+    body: body && JSON.stringify(body),
+    cache: "no-store",
+    signal: AbortSignal.timeout(180_000),
+  }).catch(() => {
+    throw Error("Check the engine connection and activity before trying again.");
+  });
+  const data = await response.json();
+  if (response.status === 404 && route === "") return undefined;
+  if (!response.ok)
+    throw Error(
+      typeof data?.detail === "string"
+        ? data.detail
+        : "Vault unavailable. Start make demo and retry.",
+    );
+  return data;
+}
+
+async function action(route: string, body?: object): Promise<VaultSnapshot> {
+  const data = await send(route, body);
+  if (data?.mode !== "replay" || typeof data.revision !== "string")
+    throw Error("Invalid replay response.");
+  return data;
+}
+
+export const vaultApi = {
+  state: (): Promise<VaultSnapshot | undefined> => send(""),
+  registration: (revision: string): Promise<PublicKeyCredentialCreationOptionsJSON> =>
+    send("/registration", { revision }),
+  register: (revision: string, credential: PublicKeyCredentialJSON) =>
+    action("/register", { revision, credential: JSON.stringify(credential) }),
+  enroll: (revision: string, person: number) => action("/enroll", { revision, person }),
+  unlock: (revision: string, person: number, minute: number) =>
+    action("/unlock", { revision, person, minute }),
+  lock: (revision: string) => action("/lock", { revision }),
+  restore: (revision: string) => action("/restore", { revision }),
+  reissue: (revision: string, minute: number) => action("/reissue", { revision, minute }),
+  sign: async (revision: string, person: number, minute: number, payment: Payment) => {
+    const draft = {
+      revision,
+      person,
+      minute,
+      amount: payment.amount,
+      recipient: payment.recipient,
+      agentId: payment.agent?.id,
+    };
+    const options: PublicKeyCredentialRequestOptionsJSON | null =
+      stroops(payment.amount) > PASSKEY_LIMIT ? await send("/challenge", draft) : null;
+    const assertion = options ? JSON.stringify(await getAssertion(options)) : undefined;
+    return action("/sign", { ...draft, assertion });
+  },
+  deny: (revision: string, requestId: string) => action("/deny", { revision, requestId }),
+  merchant: (revision: string, name: string) => action("/merchant", { revision, name }),
+};

@@ -33,7 +33,13 @@ export type Snapshot = {
   frames: Frame[];
 };
 
-const empty: Snapshot = { connection: "connecting", latest: {}, recent: [], beats: [], frames: [] };
+const empty: Snapshot = {
+  connection: "connecting",
+  latest: {},
+  recent: [],
+  beats: [],
+  frames: [],
+};
 
 /** Reset stale state if the local engine restarts or changes mode. */
 export function useEngine(retryKey = 0): Snapshot {
@@ -44,7 +50,7 @@ export function useEngine(retryKey = 0): Snapshot {
     let retry: ReturnType<typeof setTimeout>;
     let socket: WebSocket;
     function connect() {
-      socket = new WebSocket(`${base.replace("http:", "ws:")}/ws`);
+      socket = new WebSocket(`${base.replace("http:", "ws:")}/ws?history=1`);
       socket.onmessage = ({ data }) => {
         if (disposed) return;
         try {
