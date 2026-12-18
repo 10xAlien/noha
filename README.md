@@ -13,7 +13,7 @@
   <a href="#demo-video"><img alt="Demo video · coming soon" src="https://img.shields.io/badge/Demo_video-coming_soon-705139?style=for-the-badge"></a>
   <a href="#quick-start"><img alt="Run locally" src="https://img.shields.io/badge/Run_locally-17578D?style=for-the-badge&amp;logo=docker&amp;logoColor=white"></a>
 </p>
-<p align="center">An EEG match unlocks a local ML-DSA signer. A Stellar smart account limits spending and checks when the signer was last present.</p>
+<p align="center">An EEG match unlocks a signer on your device. A Stellar smart account limits spending and checks when the signer was last present.</p>
 <p align="center">
   <a href=".github/workflows/check.yml"><img alt="CI build and test" src="docs/assets/ci.svg"></a>
   <a href="LICENSE"><img alt="Apache-2.0" src="docs/assets/licence.svg"></a>
