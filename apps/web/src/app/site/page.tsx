@@ -81,7 +81,7 @@ function Hero() {
           </p>
           <div className="site-actions">
             <Start />
-            <Trailer length="0:52" />
+            <Trailer length="1:00" />
           </div>
         </div>
       </div>
