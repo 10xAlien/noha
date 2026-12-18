@@ -1,6 +1,18 @@
 # Security status
 
-**Use disposable test assets only.** The
+**Use disposable test assets only.**
+
+## Browser replay wallet
+
+The hosted app and default Docker wallet deploy a [Guarded smart account](../contracts/noha-guarded/README.md) for each new signer. A [public recording](datasets.md) gates browser access to the signer. Anyone with access to the same browser profile can replay it. The separate public wake recording cannot establish live consent. Trust the browser and its origin. A malicious script on that origin could use the device key or read unlocked secrets.
+
+The vault uses a non-extractable AES-GCM device key and separately wraps random signing and helper seeds. The device key and ciphertext live in IndexedDB. Docker mirrors ciphertext to a local volume. Export a backup after account setup. Store the recovery code separately. Together they permit ML-KEM-768 recovery in another browser. Clearing site storage can lose the wallet. Deleting local data leaves exported backups and public transactions intact.
+
+Each owner transfer requires a [fresh heartbeat](PRESENCE.md#docker-replay) and a separate authorization. An agent can pay the helper within its daily limit without a heartbeat. Agent, helper and admin keys share local storage. The demo uses software owner and guardian credentials for revocation. It provides no independent hardware factor. Use `NOHA_MOCK=1 make demo` for a network-free runtime after the simulator image is built.
+
+## Earlier V1 account
+
+The
 [account](../contracts/noha-account/README.md) has one immutable signer and no
 recovery, upgrade or key replacement route. A lost signer can strand the full
 balance. A compromised signer can authorize both heartbeats and transfers
@@ -8,10 +20,11 @@ subject to the spending cap. Retire the account after any suspected compromise.
 
 ## Safe local use
 
+These instructions apply to the native research engine and its separate testnet review.
+
 - Keep web and engine processes on loopback. Tabs share local state. Vault state and change requests require a permitted origin and custom header. Local clients can supply both. The host and browser must be trusted.
 - MOCK uses synthetic data, in-memory balances and a practice recovery code. REPLAYED uses the [cross-day vault](RECORDINGS.md) to sign local instructions. Both local wallets simulate transfers. The [receipt verifier](../services/neuro/noha/receipt.py) checks signatures independently. Supply the commitment copied at enrollment to pin the expected signer.
 - The separate [Stellar screen](INTENT.md#browser-approval) binds two reviews to the same 0.01–1.00 test XLM amount and recipient. Choose the fee payer or an existing testnet G address. Native Muse replay, imported files and persistent vaults default to local signing. `NOHA_TESTNET=1` enables the separate testnet review for public replay.
-- Docker starts with disposable testnet accounts for the wallet and [Attack Lab](CONTROLS.md). It stores payer keys and the active deployment in the gitignored `.noha/` directory. Keep it private. **Create and fund** allows [periodic heartbeats](PRESENCE.md#docker-replay) while the enrolled account is unlocked and the simulated wake control is Awake. Use `NOHA_MOCK=1 make demo` for a network-free runtime after the image is built.
 - Export, deletion and replacement require an unlocked vault. Replacement creates a new signer, backup and local wallet. It keeps the existing vault if the unlock expires during enrollment. Complete any active testnet review before deleting or replacing the vault.
 - The optional [browser passkey](../services/neuro/noha/passkey.py) requires an unlocked vault, user verification and `http://localhost:3000`. Once registered, payments over 100 XLM require the passkey and a separate EEG reading. The engine checks both against the same payment digest.
 - Keep private recordings, summaries, credentials, receipts and backups out of Git. The [local importer](RECORDINGS.md#privacy-and-file-integrity) creates unencrypted signal files. Use a private directory on a trusted device. Use a separate directory for encrypted wallet state.

@@ -237,6 +237,7 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
     muse.wallet,
     singleDate.wallet,
     guarded.wallet,
+    guarded.token,
     eeg.wallet,
     expiry.wallet,
     contracts.verifier.contractId,

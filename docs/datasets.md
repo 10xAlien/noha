@@ -4,15 +4,26 @@
 
 `make demo` uses Richard Sugden’s [HEROIC Muse 2 recordings](https://doi.org/10.5281/zenodo.11493897) (2024), released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [study](https://doi.org/10.1186/s12859-024-05865-9) describes the acquisition protocol. The [reader](../data/heroic.py) verifies the public ZIP before decoding any sessions. The archive contains 86,207,990 bytes and has SHA-256 `f2a54d6ee413aaf5b9ad8027c83f28a1c04384d5e3581c19cc9e4e1c3849be22`.
 
-The first run caches the file in the Compose recordings volume at `/noha/data/cache/heroic/`. The engine reorders four channels, converts microvolts to volts and selects [clean, disjoint intervals](../data/MUSE.md). The [replay protocol](../data/HEROIC.md) assigns participant numbers after excluding duplicate sessions. Participant 5 is the worked example. Identity verification uses recorded samples. Wake states and blink responses in this walkthrough are simulated.
+The [generator](../scripts/browser_replay.py) uses the [single-date reader](../data/muse_single.py) and [Muse v4.2 model](../ml/MUSE_V4_2.md). It selects the eight participants with at least one successful pair of return readings. Visit 2 supplies two enrollment embeddings. The browser checks a later visit's reading A for unlock and reading B for each signature. Each reading has at least 24 clean four-second epochs. The two sets are disjoint and interleaved. The browser requires cosine similarity of at least 0.85 to **each** enrollment embedding. This simplified gate differs from the BCH key-recovery experiment. The selected examples cannot estimate an error rate.
 
-The blink challenge uses a separate public hand-movement recording, `S001R03.edf` from Gerwin Schalk’s [EEG Motor Movement/Imagery v1.0.0](https://physionet.org/content/eegmmidb/1.0.0/) (2009), under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). The [loader](../data/eegmmidb.py) verifies its [SHA-256](../data/eegmmidb.sha256) and writes the four-channel recording under `/noha/data/cache/eegmmidb/`. The [simulator](../services/neuro/noha/blink_replay.py) arranges blink-like segments to match the prompt and runs the detector on them. These clips come from a different study and have no role in the Muse identity match.
+A separate replay uses the Bitbrain Open Access Sleep recording from participant 8, listed below. This participant contributed to wake calibration. The [screen](../ml/eval/awake.py) selected the first 80-second interval with waking labels and 11 eligible pairs of wake estimates, starting at second 422. The [browser](../apps/web/src/lib/browser/replay.ts) checks both margins of every pair against the original headband threshold. This recording demonstrates the wake rule independently of HEROIC. It provides no measurement of the HEROIC participant's current state.
+
+The [replay asset](../apps/web/public/evidence/replay-v1.json) includes derived features, credits and source digests. Both Vercel and Docker serve these same bytes. The browser checks the [manifest](../apps/web/src/lib/browser/replay-manifest.json) before enrollment and unlock. Rebuild with the development environment from `make setup` using the commands below. The readers verify the source files before processing.
+
+```sh
+.venv/bin/python -c 'from data import boas; [boas.verified(k, download=True) for k in boas.HASHES if k.startswith("sub-8_")]'
+PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.browser_replay
+```
+
+## Other walkthroughs
+
+The native replay engine uses a separate public hand-movement recording, `S001R03.edf` from Gerwin Schalk’s [EEG Motor Movement/Imagery v1.0.0](https://physionet.org/content/eegmmidb/1.0.0/) (2009), under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). The [loader](../data/eegmmidb.py) verifies its [SHA-256](../data/eegmmidb.sha256). The [simulator](../services/neuro/noha/blink_replay.py) arranges blink-like segments to match a prompt and runs the detector on them. The public browser wallet uses no simulated blink.
 
 The [static walkthrough](../scripts/site_replay.py) replays relative band powers averaged across the four channels from Visit 2 and both halves of Visit 4. Its payment controls are simulated. Regenerate the summaries after caching the verified HEROIC archive with `PYTHONPATH=services/neuro:. .venv/bin/python scripts/site_replay.py`.
 
 ## Additional experiments
 
-These studies run separately from the Docker walkthrough. Each dataset retains its own terms. Apache-2.0 covers the Noha code.
+Each dataset retains its own terms. Apache-2.0 covers the Noha code.
 
 | Source and credit | Licence | Use in Noha |
 | --- | --- | --- |

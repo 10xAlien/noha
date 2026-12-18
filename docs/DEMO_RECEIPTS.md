@@ -19,7 +19,7 @@ Account `CDNZ5N6STM3OTLKV3RAID2HQA4VSA2M7XEI2WJ3JYJX6JE5D5IQIY63L` returned 0.25
 
 Each row identifies the final attempted transfer on its own disposable account. The first six fixtures check local decisions, then submit transfers without wallet signatures. The remaining four exercise account authorization, nonce reuse, heartbeat expiry and a simulated compromised fee payer. The chain sees authorization data only. The edited-signal attempt timed out in the browser before the independent ledger check confirmed its refusal.
 
-The table omits disposable account setup and positive controls. To reproduce the entire browser sequence, run `make demo` and then `NOHA_EXPECT_MODE=REPLAYED make test-demo` from another terminal with the [test dependencies](../README.md#tests) installed.
+The table omits disposable account setup and positive controls. These receipts document the earlier disposable-account demo. Run `make demo` and then `BASE_URL=http://localhost:3000 make test-journey` from another terminal with the [test dependencies](../README.md#tests) to exercise the current Guarded wallet.
 
 | Action | UTC | Ledger | Status | Stellar Expert |
 | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Reading the signal matching charts
 
-Run `make demo`, open **Transparency** and choose a probe duration. The two curves compare the learned metric with a fixed-feature reference using the same 16 held-out participants from PhysioNet EEGMMIDB 1.0.0. They enrolled with 60 seconds of eyes-open rest and returned for eyes-closed rest during the same visit. Both models used AF7, AF8, T9 and T10 on a laboratory cap. The Muse and cross-day vault studies measure separate outcomes.
+Run `make demo-native`, open **Transparency** and choose a probe duration. The two curves compare the learned metric with a fixed-feature reference using the same 16 held-out participants from PhysioNet EEGMMIDB 1.0.0. They enrolled with 60 seconds of eyes-open rest and returned for eyes-closed rest during the same visit. Both models used AF7, AF8, T9 and T10 on a laboratory cap. The Muse and cross-day vault studies measure separate outcomes.
 
 At 20 seconds, the learned metric rejected 14 of 48 genuine comparisons and accepted 6 of 720 other-person comparisons. The reference rejected all 48 genuine comparisons and accepted none of the 720 other-person comparisons. Reporting both counts makes the cost of a strict cutoff visible.
 

@@ -46,9 +46,9 @@ The [experimental runner](../services/neuro/noha/authentication.py) binds each c
 
 ## Docker replay
 
-In `make demo`, **Create and fund** prepares a testnet wallet. While that wallet is funded, the enrolled signer is unlocked and the simulated wake state is **Awake**, the [testnet controller](../services/neuro/noha/testnet.py) requests a heartbeat every 30 seconds. The [vault](../services/neuro/noha/replay_vault.py) checks the current credential and return reading before signing. The engine reports confirmed heartbeats with their transaction hash.
+The browser wallet in Docker and on Vercel requests a [signed heartbeat](../apps/web/src/lib/browser/chain.ts) when the user approves a payment. It waits for confirmation before signing the transfer. [Guarded V2](../contracts/noha-guarded/src/lib.rs) enforces the inclusive 90-second window on ledger time. Idle tabs do not submit automatic renewals. A previously signed heartbeat can remain valid after sign out.
 
-Locking, losing the match or selecting **Drowsy** or **Asleep** stops renewal. Switching back to **Awake** requires a fresh unlock. An earlier ledger confirmation can remain valid for up to 90 seconds. The wake control simulates a gate for public replay. The [native headset path](LIVE.md) evaluates live sensor input locally during each review.
+The [replay check](../apps/web/src/lib/browser/replay.ts) uses disjoint HEROIC readings for unlock and signing. Both steps check all eleven pairs of wake margins from a separate BOAS interval. Reusing these public examples demonstrates the authorization path. Only the [native headset path](LIVE.md) evaluates live sensor input during a review.
 
 ## Mock controls
 

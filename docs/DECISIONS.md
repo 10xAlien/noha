@@ -171,3 +171,6 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Use Guarded V2 with a daily agent allowance set at creation and a dedicated helper as merchant and fee payer. Set owner limits above the native asset supply so the available balance bounds user payments.
 - Renew presence on demand before each reviewed payment. Idle tabs and stale-heartbeat controls must not spend fees or renew presence in the background.
 - Treat the recorded signal, software admin factors and simulated fee-payer compromise as demonstrations. Confirm ledger inclusion separately from local controls.
+- Use the stable Vercel production address in the walkthrough and keep the video link on its placeholder until a recording is available.
+- Link both browser runs to Stellar Expert and describe the local decision behind each submitted refusal so judges can distinguish the evidence.
+- Mark the educational headset toggles as MOCK and keep their two-minute research film separate from the upcoming wallet demo video.

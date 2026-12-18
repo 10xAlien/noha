@@ -174,6 +174,7 @@ export function PresenceToggle({ initial }: { initial: boolean }) {
   const [wearing, setWearing] = useState(initial);
   return (
     <div className="site-panel site-stack">
+      <span className="site-tag">MOCK · Presence example</span>
       <div className="site-between">
         <button
           type="button"

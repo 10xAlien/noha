@@ -42,6 +42,8 @@ jobs:
       - run: corepack pnpm exec playwright install --with-deps chromium
       - run: make test
       - run: make site
+      - run: corepack pnpm build:wallet
+      - run: node scripts/check-links.mjs
       - run: cd contracts/release && sha256sum --check SHA256SUMS
       - name: Record mock transfers in the run summary
         if: always()

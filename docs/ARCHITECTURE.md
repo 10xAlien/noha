@@ -1,5 +1,13 @@
 # Platform boundaries
 
+## Browser wallet
+
+`make demo` and the Vercel deployment serve a [static wallet](../apps/web/src/components/browser). It checks the [public replay features](datasets.md), matches recordings, signs with ML-DSA-44 and calls Stellar testnet from the browser. The [vault](../apps/web/src/lib/browser/vault.ts) stores an encrypted enrollment, wrapped signer, separate helper seed and account details in IndexedDB. [Docker](../scripts/serve-demo.mjs) also mirrors ciphertext to a volume using a per-browser cookie. The non-extractable device key stays in IndexedDB. A portable backup has its own ML-KEM recovery key.
+
+A [Guarded account](../contracts/noha-guarded/README.md) handles all owner payments and [Attack Lab](CONTROLS.md) attempts. A separate payer covers fees. Noha submits a [heartbeat](PRESENCE.md#docker-replay) before each owner transfer and reads public transfer events and receipts into an encrypted history cache. When testnet is unavailable the app reports the error and keeps the saved account.
+
+## Native research console
+
 The [protocol](../packages/protocol/README.md) uses Pydantic validation before WebSocket serialization. The web client imports generated declarations. CI rejects generated-file drift.
 
 ```mermaid
@@ -33,7 +41,7 @@ flowchart LR
   Account --> Asset[Native XLM contract]
 ```
 
-The browser connects to one loopback engine. `make dev` serves [mock wallet operations and local checks](../apps/mock/README.md). `make demo` starts [HEROIC Muse 2 replay](datasets.md), a local wallet and [Attack Lab](CONTROLS.md). If testnet or the archive is unavailable, the launcher switches to MOCK. The native OpenNeuro launch (`make demo-native`) also starts an independent PhysioNet signature trial with simulated blinks. Configuring private files skips that trial.
+The browser connects to one loopback engine. `make dev` serves [mock wallet operations and local checks](../apps/mock/README.md). `NOHA_MOCK=1 make demo` starts the same simulator in Docker. The native OpenNeuro launch (`make demo-native`) also starts an independent PhysioNet signature trial with simulated blinks. Configuring private files skips that trial.
 
 ## Paired local wallet
 
@@ -52,7 +60,7 @@ Session state stays in memory by default. Optional [encrypted snapshots](../serv
 
 ## Testnet boundary
 
-The [testnet controller](../services/neuro/noha/testnet.py) accepts only a setup review and a payment review pinned to the same amount and recipient. One SDK process sends public ledger events to the engine over private pipes. The engine reconstructs the [heartbeat and transfer intents](INTENT.md#browser-approval) and signs with different return readings. In the Docker demo the funded account can also receive [periodic heartbeats](PRESENCE.md#docker-replay). Refreshing the browser reads the same session without resubmitting. Testnet operations leave the local balance untouched.
+The native research [testnet controller](../services/neuro/noha/testnet.py) accepts only a setup review and a payment review pinned to the same amount and recipient. One SDK process sends public ledger events to the engine over private pipes. The engine reconstructs the [heartbeat and transfer intents](INTENT.md#browser-approval) and signs with different return readings. Refreshing the browser reads the same session without resubmitting. Testnet operations leave the local balance untouched.
 
 The [presence state machine](PRESENCE.md) consumes categorical evidence from the [experiment](AUTHENTICATION.md). The [live adapter](LIVE.md) only has access to a separate local proof path. The public replay signer independently builds [two testnet intents](INTENT.md). A production integration would require an independently validated identity model, detector, authenticated local session and confirmation of the actual intent before each unlock. The current code deliberately exposes no generic signing API.
 

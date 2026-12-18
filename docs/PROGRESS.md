@@ -9,8 +9,15 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 - [x] Check the static build and the local encrypted mirror. Verify the ten refusals and incoming payments.
 - [x] Publish [Noha on Vercel](https://noha-stellar.vercel.app) with no app environment variables or hosted functions. Verify the CSP and mobile layouts.
 - [x] Repeat the deposit in Chrome, send the complete 20 XLM to a second Guarded account and verify zero remaining stroops on testnet.
-- [ ] Exercise a fresh Docker checkout and the production URL with the same browser journey.
-- [ ] Check code, tests, links, secrets, transaction hashes and the final pushed revision.
+- [x] Run the production Playwright journey in Chrome. Confirm both deposits, the owner transfer, all ten failed attempts, agent payment and revocation, vault recovery and Judge Mode.
+- [x] Run the same journey on a fresh GitHub checkout with `make demo` in 4.8 minutes. The [receipt pairs](BROWSER_RECEIPTS.md) document both successful runs and all 20 refusals.
+- [x] Remove only the ciphertext record from a test browser and replace the container. Recover the record from the named volume with the original device key and unlock with a later recording.
+- [x] Recheck all 35 published transaction envelopes and wallet IDs against RPC. Confirm 15 successes, 20 refusals and final balances of 10.90, 10.90 and zero XLM.
+- [x] Verify the wrong-participant refusal, correct return, video placeholder and deck link on both builds. Check layouts at 375, 768 and 1,280 pixels, all five headers and the absence of third-party scripts.
+- [x] Run `make check`, lint, typecheck, static site and wallet builds. Check 1,321 local links and 394 web destinations. Nine DNS errors cleared on retry. Confirm Muse and Wiley separately after automated requests returned 429 and 403.
+- [x] Scan browser source, the static export and the staged changes with Gitleaks. Review twelve historical matches covering public identifiers, test expressions and a published checksum.
+- [x] Repeat the entire journey after labeling the educational presence switches. Vercel passed in 4.8 minutes and Docker in 5.0 minutes, including ten distinct failed receipts on each. Leave one healthy local Compose service.
+- [x] Pass the full test suite twice with 37 Rust tests, 40 JavaScript tests, 861 Python tests and 45 browser tests per run. GitHub CI also passed for the wallet implementation.
 
 ## Release verification · 17–18 December
 
