@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MarketingNav } from "./controls";
 import { LinkButton, Logo, type SitePage, Start, TestnetBadge } from "./kit";
-import { consoleLink, hosted } from "./links";
+import { consoleLink, demoVideo, hosted, pitchDeck } from "./links";
 import { Story } from "./Story";
 import "./site.css";
 import "./charts.css";
@@ -49,7 +49,19 @@ function Footer() {
         <div className="site-between">
           <span>© 2026 Noha</span>
           <span>Stellar testnet · unaudited</span>
-          <a href={consoleLink()}>Neural Console</a>
+          <a href={pitchDeck} target="_blank" rel="noreferrer">
+            Pitch deck
+          </a>
+          <a
+            href={
+              demoVideo === "#demo-video" && process.env.NEXT_PUBLIC_NOHA_SITE === "0"
+                ? `/${demoVideo}`
+                : demoVideo
+            }
+          >
+            Demo video{demoVideo === "#demo-video" && <span id="demo-video"> · Coming soon</span>}
+          </a>
+          <a href={consoleLink()}>Open Noha</a>
         </div>
       </div>
     </footer>
@@ -82,7 +94,7 @@ export function Site({
   title = "Your mind is the key.",
   lede = hosted
     ? "Replay public EEG summaries, try a simulated payment and inspect archived testnet receipts."
-    : "Open Authentication to enroll or unlock your vault with public EEG. Review a local payment and sign it with a separate recording.",
+    : "Use public EEG to enroll and unlock your wallet. Review a testnet payment and sign it with a separate recording.",
 }: {
   children: ReactNode;
   page?: SitePage;

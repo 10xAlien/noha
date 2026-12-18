@@ -6,7 +6,7 @@ const steps = [
   {
     label: "Learn your signal",
     title: "Noha learns how your signal looks.",
-    text: "Run make demo and open Authentication. Choose participant 5. Two sets of clean EEG from the same visit seal a signing key on your device.",
+    text: "Open the testnet wallet. Choose participant 5 and Visit 2, then select Enroll. The browser saves two sets of features from that recording.",
     illustration: (
       <div className="site-study">
         <div className="site-imprint">
@@ -23,12 +23,12 @@ const steps = [
         />
       </div>
     ),
-    outcome: "The local vault seals a random signing key with the day-one signal and a device key.",
+    outcome: "The local vault encrypts your enrollment and a random signing key.",
   },
   {
     label: "Unlock the key",
     title: "Your signal unlocks the key.",
-    text: "Choose Visit 4 A from the same participant. The engine uses this later recording and the device key to recover the signer and verify a fresh challenge.",
+    text: "Choose Visit 4 from the same participant. Noha checks reading A against both enrollment readings and checks wake evidence from a separate recording.",
     illustration: (
       <>
         <div className="site-imprint">
@@ -37,28 +37,28 @@ const steps = [
         <DefensePath steps={["Signal", "Identity", "Key"]} />
       </>
     ),
-    outcome: "Verifying the original signer opens a local 90-second window.",
+    outcome: "Unlocking restores access to the same signer until you sign out or reload.",
   },
   {
     label: "Create the account",
     title: "Create a testnet account.",
-    text: "Select Open Stellar testnet in the console. Choose Create and fund to deploy an account with your enrolled signer. The fee payer provides one test XLM.",
+    text: "Set your daily agent allowance. Choose Create and fund to deploy your smart account. Friendbot funds a helper that deposits 10 test XLM.",
     illustration: (
       <Rows
         items={[
           ["Network", "Stellar testnet"],
-          ["Initial transfer", "1 test XLM"],
+          ["Initial transfer", "10 test XLM"],
           ["Signing key", "ML-DSA-44"],
           ["Network fees", "Disposable Ed25519 account"],
         ]}
       />
     ),
-    outcome: "The console lists the account address and the funding receipt.",
+    outcome: "Receive shows the account address and QR code. History links to the funding receipt.",
   },
   {
     label: "Sign the payment",
     title: "The key signs the payment.",
-    text: "Review the amount and recipient. Choose Visit 4 B for payment approval. The engine signs a heartbeat, then the transfer. The example below comes from the testnet archive.",
+    text: "Choose Send, enter the recipient and amount, then review. Approve with EEG checks reading B and the wake evidence before signing a heartbeat and the transfer. Below is an archived testnet example.",
     illustration: (
       <div className="site-request">
         <h2>
@@ -88,14 +88,14 @@ const steps = [
   {
     label: "Stay present",
     title: "Heartbeats keep the account open.",
-    text: "A signed heartbeat starts a 90-second spending window on Stellar. The funded replay renews it every 30 seconds while unlocked and awake. Select Drowsy or Asleep in the simulated wake controls to stop renewal.",
+    text: "A signed heartbeat starts a 90-second spending window on Stellar. Each owner payment requests a new heartbeat. An idle wallet sends none. Try Stale heartbeat in Attack Lab to check expiry.",
     illustration: <HeartbeatPulse active />,
     outcome: "A valid signature alone cannot extend the window on a transfer.",
   },
   {
     label: "Recover",
     title: "Restore the local signer.",
-    text: "In Security, choose Restore backup. The local vault opens its ML-KEM-768 backup and binds the same signer to a fresh device key. The default backup lasts until the engine stops.",
+    text: "In Security, choose Export backup. Save the recovery code separately from the encrypted file. In an empty browser profile, select Restore backup and supply both.",
     illustration: (
       <div className="site-study">
         <div className="site-panel site-stack">
@@ -116,8 +116,8 @@ const steps = [
           <Notes>
             {[
               "The encrypted credential backup.",
-              "The local session’s recovery key.",
-              "The account’s public commitment.",
+              "The separate recovery code.",
+              "A later recording for unlock.",
             ]}
           </Notes>
         </div>

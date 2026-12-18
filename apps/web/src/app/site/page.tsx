@@ -60,8 +60,8 @@ function AttackLab() {
   return (
     <section className="site-stack">
       <SectionHeader number="08" eyebrow="Attack Lab" title="Try to break it.">
-        In the connected demo, each check submits a separate transfer on Stellar testnet. The
-        receipt shows whether the contract accepted it.
+        In the testnet wallet, each check submits a separate transaction. The receipt shows whether
+        the contract accepted it.
       </SectionHeader>
       <div className="site-lab">
         <div className="site-panel site-stack">
@@ -77,7 +77,7 @@ function AttackLab() {
           <div className="site-checks">
             {[
               ["user-cross", "Impostor", "Local"],
-              ["repeat", "Repeated timestamps", "Local"],
+              ["repeat", "Replayed enrollment", "Local"],
               ["soundwave", "Flat signal", "Local"],
               ["pulse", "Edited signal", "Local"],
               ["lock-keyhole-minimalistic", "Locked device", "Local"],
@@ -131,13 +131,13 @@ function AttackLab() {
 function Sources() {
   const facts = [
     ["EEG signal", "Replayed", "Public HEROIC Muse 2 recordings"],
-    ["Unlock", "Local", "Return EEG must recover the enrolled signer"],
-    ["Blink trial", "Simulated", "A separate PhysioNet trial supplies blink responses"],
-    ["Key and signature", "Local", "BCH recovery and ML-DSA-44 signing"],
-    ["Testnet payment", "Opt in", "A signed heartbeat and up to 1 test XLM"],
-    ["Attack Lab", "Controls", "Local checks and disposable testnet transfers"],
+    ["Unlock", "Local", "A later recording unlocks the enrolled signer"],
+    ["Wake check", "Replayed", "A separate BOAS recording supplies 11 pairs of wake estimates"],
+    ["Key and signature", "Local", "Encrypted vault and ML-DSA-44 signing"],
+    ["Owner payment", "Testnet", "A signed heartbeat and any amount up to the balance"],
+    ["Attack Lab", "Testnet", "Local checks and real testnet refusal receipts"],
     ["Quantum break", "Simulated", "The fee payer is assumed compromised"],
-    ["Passkey", "Optional", "Adds a second factor above 100 local XLM"],
+    ["Admin factors", "Simulated", "Software credentials authorize agent revocation"],
   ];
   return (
     <section className="site-stack site-sources">
@@ -282,7 +282,7 @@ export default function Home() {
               }
             >
               Noha signs with ML-DSA-44, a post-quantum signature scheme in FIPS 204. The Stellar
-              smart account checks that signature before it accepts a transfer.
+              smart account checks that signature before it accepts an owner transfer.
             </SectionHeader>
             <StatBlock
               value="2,420"
@@ -307,12 +307,12 @@ export default function Home() {
               <>
                 No more heartbeats.
                 <br />
-                Spending stops.
+                Owner payments stop.
               </>
             }
           >
-            The mock session locks on headset removal. On Stellar, the account checks for a
-            heartbeat within 90 seconds. Toggle either example to compare.
+            These mock examples show an owner’s spending window. On Stellar, the account checks for
+            a heartbeat within 90 seconds. Toggle either example to compare.
           </SectionHeader>
           <div className="site-grid">
             <PresenceToggle initial />
@@ -331,13 +331,13 @@ export default function Home() {
               </>
             }
           >
-            A spending cap lives in the account contract. The contract checks how much the account
-            has already spent in this period before every transfer.
+            Choose the daily agent allowance when you create the account. The contract checks the
+            merchant, expiry and amount already spent each day.
           </SectionHeader>
           <div className="site-panel site-stack">
             <div className="site-between">
               <div>
-                <small>Testnet receipt · 26</small>
+                <small>Archived testnet receipt · 26</small>
                 <h3>1 XLM requested</h3>
               </div>
               <TestnetBadge />
@@ -354,8 +354,8 @@ export default function Home() {
               <Notes>
                 {[
                   "The account contract checks every payment.",
-                  "Spending needs a fresh heartbeat.",
-                  "The testnet walkthrough sends up to 1 test XLM to the reviewed account.",
+                  "Owner payments need a fresh heartbeat.",
+                  "The payment shown here failed. No test XLM left the wallet.",
                 ]}
               </Notes>
             </div>
@@ -367,8 +367,8 @@ export default function Home() {
             eyebrow="Agents"
             title={<>Let an agent spend. Within reason.</>}
           >
-            Give an agent a small budget. A request above the budget waits for the account owner to
-            approve it.
+            Give the agent a daily budget for one merchant. Revoke the agent to stop delegated
+            payments permanently.
           </SectionHeader>
           <div className="site-panel site-stack">
             <div className="site-between">
@@ -376,25 +376,23 @@ export default function Home() {
                 <small>Guarded account</small>
                 <h3>Agent budget</h3>
               </div>
-              <span className="site-tag">Local ledger</span>
+              <span className="site-tag">Stellar testnet</span>
             </div>
             <div className="site-request">
-              <h3>Over budget</h3>
-              <p>The owner reviews the merchant and the amount.</p>
+              <h3>Try a delegated payment</h3>
+              <p>The demo agent can pay only your helper for 30 days.</p>
               <LinkButton icon="branching-paths-up" href={consoleLink("agents")} primary>
-                Review agent requests
+                Open agent guardrails
               </LinkButton>
             </div>
             <Rows
               items={[
                 ["Within allowance", "Agent can sign"],
-                ["Over budget", "Owner approval"],
+                ["Over budget", "Requires owner approval"],
                 ["Unknown merchant", "Refused"],
               ]}
             />
-            <small>
-              Enroll to see the sample order. Run make proof-agent to check the local contract.
-            </small>
+            <small>Create and fund your wallet to check the budget on chain.</small>
           </div>
         </section>
         <AttackLab />

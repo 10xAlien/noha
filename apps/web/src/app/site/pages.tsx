@@ -3,7 +3,7 @@ import v6 from "../../../../../ml/metrics/muse-v6.json";
 import { SignatureMatrix, StatBlock } from "./charts";
 import { CodeBlock, FAQItem } from "./controls";
 import { Features, LinkButton, Notes, Receipt, Rows, SectionHeader } from "./kit";
-import { consoleLink, hosted } from "./links";
+import { consoleLink } from "./links";
 
 export function About() {
   return (
@@ -23,19 +23,19 @@ export function About() {
             [
               "shield-check",
               "Your signal stays with you",
-              "The engine handles raw EEG locally. The Stellar account receives signed requests.",
+              "Noha processes EEG on your device. The Stellar account receives signed requests.",
               "On device",
             ],
             [
               "lock-keyhole-minimalistic",
               "Fail safe",
-              "Removing the headset locks the mock session. The spending window lasts 90 seconds after the last heartbeat.",
+              "The account checks for a signed heartbeat within 90 seconds before allowing an owner payment.",
               "Enforced by the account contract",
             ],
             [
               "atom",
-              "Quantum-safe from the start",
-              "The account checks an ML-DSA-44 signature for each payment.",
+              "Post-quantum owner signatures",
+              "The account checks an ML-DSA-44 signature for each owner payment.",
               "NIST FIPS 204",
             ],
           ]}
@@ -51,7 +51,7 @@ export function About() {
               "Stellar testnet only. No real funds.",
               "The software is unaudited.",
               "The month-apart study used public recordings from 16 people.",
-              "The guarded account tests passkey and guardian signers on a local ledger.",
+              "Guarded checks agent spending and revocation on testnet. Its admin factors use software credentials.",
             ]}
           </Notes>
           <small>
@@ -66,6 +66,17 @@ export function About() {
               CC BY 4.0
             </a>{" "}
             · Geist and Readex Pro · SIL Open Font License
+          </small>
+          <small>
+            Replay features adapted from{" "}
+            <a className="site-link" href="https://doi.org/10.5281/zenodo.11493897">
+              Richard Sugden’s HEROIC recordings
+            </a>{" "}
+            · CC BY 4.0 · Wake checks adapted from{" "}
+            <a className="site-link" href="https://doi.org/10.18112/openneuro.ds005555.v1.1.3">
+              Bitbrain Open Access Sleep by López-Larraz et al.
+            </a>{" "}
+            · CC0
           </small>
         </div>
       </section>
@@ -102,19 +113,19 @@ export function Security() {
             [
               "eye",
               "Check the instruction",
-              "The engine reconstructs the heartbeat and the reviewed amount and recipient. A changed instruction stops the request.",
+              "Check the full recipient and amount. Your signature binds both to this payment.",
               "On device · payment review",
             ],
             [
               "atom",
-              "A quantum-safe signature",
-              "The account verifies ML-DSA-44 before it accepts a request.",
+              "Verify the owner signature",
+              "The account verifies ML-DSA-44 before it accepts an owner payment.",
               "On chain · signature check",
             ],
             [
               "heart-pulse",
               "Present, and within limits",
-              "The contract requires a heartbeat within 90 seconds and room under the cap.",
+              "The account checks the owner’s heartbeat and enforces a separate daily limit for the agent.",
               "On chain · spending policy",
             ],
           ]}
@@ -153,7 +164,7 @@ export function Security() {
               ],
               [
                 "A backup is copied",
-                "The encrypted backup needs its ML-KEM key. Both live in the same local session.",
+                "The encrypted file needs its recovery code. Store them separately.",
               ],
             ]}
           />
@@ -190,11 +201,11 @@ const groups = [
     [
       [
         "Can Noha read my thoughts?",
-        "No. It measures features such as how strongly each frequency band appears in the signal. The engine processes EEG on your device.",
+        "No. It compares features such as the strength of different frequencies on your device.",
       ],
       [
         "Do I need a headset to try it?",
-        "No. Run make demo to replay public Muse 2 recordings. Enroll with participant 5 and Visit 2. Unlock with Visit 4 A and sign with Visit 4 B.",
+        "No. The testnet wallet uses public Muse 2 recordings. Enroll participant 5 with Visit 2. Unlock with Visit 4. Noha checks a second reading from that visit before signing.",
       ],
       ["Why the name?", "Noha is Arabic for mind or intellect."],
     ],
@@ -204,11 +215,11 @@ const groups = [
     [
       [
         "What happens if I take the headset off?",
-        "The mock session locks immediately. Live acquisition needs a usable signal for each proof. Spending stops when the last signed heartbeat is over 90 seconds old.",
+        "The local headset trial requires a usable signal. In browser replay, Noha checks public recordings. The contract refuses owner payments when the last signed heartbeat is over 90 seconds old.",
       ],
       [
         "How do I restore my vault?",
-        "Open Security and choose Restore backup. The local vault uses its ML-KEM key to restore the same signer. Unlock with a return recording. The default session ends when the engine stops, including the backup.",
+        "In Security, export a backup and keep the code separately. In a fresh browser profile, choose Restore backup, select the file and enter the code. Unlock with a later visit of the enrolled participant.",
       ],
       [
         "Is it safe against quantum computers?",
@@ -225,19 +236,19 @@ const groups = [
     [
       [
         "Can I use real money?",
-        "No. The local balance is simulated. The optional Stellar testnet flow sends 0.01–1.00 test XLM to the fee payer or an existing Stellar testnet account.",
+        "No. The wallet uses Stellar testnet only. You can send up to your available test XLM balance. The helper pays network fees.",
       ],
       [
         "How do I try a testnet payment?",
-        "Run make demo. After enrollment, unlock the vault, select Open Stellar testnet and choose Create and fund. Review the recipient and the amount before choosing Approve with your mind. The receipt lists the transaction hashes.",
+        "Enroll, unlock and choose Create and fund. In Send, enter a testnet G or C address and amount. Review the payment and choose Approve with EEG. Open History to inspect the receipt.",
       ],
       [
         "Can an AI agent spend for me?",
-        "The local guarded account allows one merchant within a budget. Larger payments need owner approval. Run make proof-agent to inspect the checks.",
+        "In Agent guardrails, the demo agent can pay only your helper. Its budget resets daily at midnight UTC. Revoking the agent permanently disables those payments.",
       ],
       [
         "Do I need a passkey?",
-        "You can add a passkey in Security after unlocking the replay vault. Once added, payments over 100 XLM need both a passkey and EEG. The testnet account uses ML-DSA alone.",
+        "No. Owner payments use ML-DSA-44 and a fresh heartbeat. Revoking the agent uses software admin credentials. A separate local experiment tests browser passkeys.",
       ],
     ],
   ],
@@ -309,28 +320,24 @@ export function Developers() {
           <div className="site-panel site-stack">
             <b>Three modes</b>
             <div className="site-mode">
-              <span className="site-tag">REPLAYED · Local</span>Two EEG visits and an optional
-              testnet payment.
+              <span className="site-tag">REPLAYED · Browser</span>Public EEG features and real
+              Stellar testnet transfers.
             </div>
             <div className="site-mode">
-              <span className="site-tag">MOCK · Local</span>Synthetic data and local controls when
-              replay or testnet is unavailable.
+              <span className="site-tag">MOCK · Local</span>Run NOHA_MOCK=1 make demo for offline
+              controls and simulated payments.
             </div>
             <div className="site-mode">
               <span className="site-tag">LIVE · Local</span>
-              <span>
-                Run make live on the host to open the{" "}
-                {hosted ? "headset console" : <a href="/live">headset console</a>} for Muse over
-                LSL.
-              </span>
+              <span>Run make live on the host for the Muse headset console over LSL.</span>
             </div>
           </div>
         </div>
       </section>
       <section id="protocol">
         <SectionHeader number="02" eyebrow="Event stream" title="One stream of events.">
-          The console listens on a local WebSocket. Each event carries its mode so the app can
-          identify the source.
+          The native research console listens on a local WebSocket. The hosted and Docker wallets
+          match recordings and sign directly in the browser.
         </SectionHeader>
         <div className="site-dev">
           <div className="site-panel">
@@ -353,7 +360,8 @@ export function Developers() {
       </section>
       <section id="contracts">
         <SectionHeader number="03" eyebrow="Where it runs" title="Device and chain.">
-          The engine handles EEG locally. Stellar receives signatures, heartbeats and payments.
+          The browser matches EEG features locally. Stellar receives signatures, heartbeats and
+          payments.
         </SectionHeader>
         <div className="site-grid">
           <div className="site-panel site-stack">
@@ -361,9 +369,9 @@ export function Developers() {
             <Notes>
               {[
                 "Signal comparison and payment review",
-                "BCH error correction",
+                "Encrypted storage in IndexedDB",
                 "ML-DSA-44 signing",
-                "Local processing of raw recordings",
+                "ML-KEM-768 backup and recovery",
               ]}
             </Notes>
           </div>
@@ -373,7 +381,7 @@ export function Developers() {
               {[
                 "ML-DSA-44 verification",
                 "A 90-second heartbeat window",
-                "A spending cap per period",
+                "A daily agent allowance",
                 "A separate Ed25519 fee payer",
               ]}
             </Notes>

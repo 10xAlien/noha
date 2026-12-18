@@ -101,7 +101,7 @@ export default function Demo() {
       <header>
         <Logo />
         <Chip tone="info" icon="test-tube">
-          REPLAYED · Public EEG
+          MOCK · Wallet · Replayed EEG
         </Chip>
       </header>
       <div className={s.heading}>

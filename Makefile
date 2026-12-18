@@ -401,3 +401,7 @@ proof-control: proof-build
 .PHONY: verify-receipt
 verify-receipt:
 	$(PY)/python -m noha.receipt "$$FILE" $(if $(filter undefined,$(origin COMMITMENT)),,--commitment "$$COMMITMENT")
+
+.PHONY: test-journey
+test-journey:
+	$(PNPM) exec playwright test --config=playwright.journey.config.ts

@@ -2,6 +2,16 @@
 
 See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decisions](DECISIONS.md).
 
+## Browser wallet · 18 December
+
+- [x] Verify testnet, GitHub and Vercel access. Stop eleven stale local Noha sessions.
+- [x] Run real public replay, wake screening, an encrypted vault and Guarded transactions in the browser.
+- [x] Check the static build and the local encrypted mirror. Verify the ten refusals and incoming payments.
+- [x] Publish [Noha on Vercel](https://noha-stellar.vercel.app) with no app environment variables or hosted functions. Verify the CSP and mobile layouts.
+- [x] Repeat the deposit in Chrome, send the complete 20 XLM to a second Guarded account and verify zero remaining stroops on testnet.
+- [ ] Exercise a fresh Docker checkout and the production URL with the same browser journey.
+- [ ] Check code, tests, links, secrets, transaction hashes and the final pushed revision.
+
 ## Release verification · 17–18 December
 
 - [x] Read the build and UI briefs from the private project archive, handoff, decisions and verification history. The awake addendum was absent.

@@ -13,7 +13,7 @@ const content = {
         <br />a signed payment.
       </>
     ),
-    lede: "Follow a public recording from day-one enrollment to a verified Stellar testnet payment. Your EEG stays on this device.",
+    lede: "Follow two public visits from enrollment to a verified Stellar testnet payment. Matching and signing run in your browser.",
     section: HowItWorks,
     action: "See it for yourself.",
   },
@@ -45,7 +45,7 @@ const content = {
         your machine.
       </>
     ),
-    lede: "Run the web app and EEG engine locally. Try public recordings, synthetic controls or a Muse S Athena over LSL.",
+    lede: "Run the wallet locally with Docker. Try public recordings, synthetic controls or the separate Muse S Athena trial over LSL.",
     section: Developers,
     action: "Start with a recording.",
     help: "Enroll with public EEG in replay mode. Switch to the mock server to test awake, drowsy and asleep states.",

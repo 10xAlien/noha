@@ -162,3 +162,12 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 
 - Build the Docker image and run its smoke test on a separate runner. Sharing the Rust runner exhausted its disk while compiling the release contracts.
 - Use a temporary roster and dated synthetic visits for offline Muse unit tests. Exercise the checksum-verified recordings in integration tests and the Docker walkthrough.
+
+## 2026-12-18 · Public testnet wallet
+
+- Ship one static browser wallet for Vercel and Docker, retaining the engine console for native research and explicit mock sessions.
+- Match disjoint HEROIC readings from selected successful returns and replay a separate BOAS wake sequence. Public replay cannot demonstrate the wearer's presence.
+- Keep the non-extractable device key in IndexedDB and mirror only ciphertext to a per-browser Docker volume entry. Use the backup and separate recovery code on another device.
+- Use Guarded V2 with a daily agent allowance set at creation and a dedicated helper as merchant and fee payer. Set owner limits above the native asset supply so the available balance bounds user payments.
+- Renew presence on demand before each reviewed payment. Idle tabs and stale-heartbeat controls must not spend fees or renew presence in the background.
+- Treat the recorded signal, software admin factors and simulated fee-payer compromise as demonstrations. Confirm ledger inclusion separately from local controls.

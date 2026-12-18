@@ -1,9 +1,10 @@
 services:
   noha:
-    image: noha-local:0.1.0
+    image: noha-local:0.2.0-${NOHA_MOCK:-0}
     pull_policy: build
     build:
       context: .
+      target: demo-${NOHA_MOCK:-0}
       args:
         NOHA_ENGINE_PORT: ${NOHA_ENGINE_PORT:-8787}
     init: true
@@ -11,17 +12,16 @@ services:
       - "127.0.0.1:${NOHA_PORT:-3000}:3000"
       - "127.0.0.1:${NOHA_ENGINE_PORT:-8787}:8787"
     volumes:
-      - ./.noha:/noha/.noha
-      - recordings:/noha/data/cache
+      - vaults:/noha/vaults
     environment:
       NOHA_PORT: ${NOHA_PORT:-3000}
       NOHA_ENGINE_PORT: ${NOHA_ENGINE_PORT:-8787}
       NOHA_MOCK: ${NOHA_MOCK:-0}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; [u.urlopen(url,timeout=3) for url in ('http://127.0.0.1:3000/','http://127.0.0.1:8787/health')]"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1))"]
       interval: 10s
       timeout: 8s
-      start_period: 15m
+      start_period: 60s
       retries: 5
 volumes:
-  recordings:
+  vaults:

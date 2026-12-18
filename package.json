@@ -8,15 +8,17 @@
   },
   "scripts": {
     "demo": "make demo",
+    "build:wallet": "node scripts/site.mjs --wallet",
     "check": "make check",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit && corepack pnpm --filter web typecheck",
-    "test": "vitest run --exclude '**/.cache/**' packages tests/evidence.test.ts",
+    "test": "vitest run --exclude '**/.cache/**' packages tests/evidence.test.ts apps/web/src/lib/browser",
     "protocol": "node scripts/protocol.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.66.0",
+    "@stellar/stellar-sdk": "17.5.0",
     "@types/node": "24.19.5",
     "json-schema-to-typescript": "16.0.0",
     "typescript": "6.0.3",

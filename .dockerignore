@@ -10,7 +10,7 @@
 !apps/
 !apps/web/**
 !apps/mock/**
-!packages/**
+!packages/
 !contracts/release/**
 !deployments/*.json
 !services/**
@@ -37,3 +37,4 @@
 !docs/metrics.md
 !docs/SCORE_CURVES.md
 !docs/TRANSACTIONS.md
+!vercel.json
