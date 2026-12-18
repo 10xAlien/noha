@@ -1,45 +1,210 @@
+/* /demo is not designed in Figma: it borrows the AppShell top bar, TopBar titles, filter chips,
+   GlassPanel cards, BandBars and RecipientField patterns. */
 .shell {
   min-height: 100dvh;
-  padding: var(--space-8) max(var(--space-5), (100% - 990px) / 2);
-  background: var(--atmosphere-neutral);
-  font:var(--text-body-l);
+  padding: 0 max(var(--space-5), (100% - 1136px) / 2) var(--space-10);
+  background:
+    radial-gradient(
+      78% 54% at 86% -10%,
+      color-mix(in srgb, var(--color-atmosphere-neutral-core) 58%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      77% 44% at 50% 105%,
+      color-mix(in srgb, var(--color-atmosphere-neutral-deep) 42%, transparent),
+      transparent
+    ),
+    var(--atmosphere-neutral);
+  background-attachment: fixed;
+  font: var(--text-body-m);
 }
-.shell header,.shell footer,.row,.shell nav,.shell label {
-  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-3);
-}
-.shell nav {justify-content:flex-start;margin-block:var(--space-6)}
-.heading {margin-top:var(--space-12)}
-.shell footer {margin-top:var(--space-8)}
-.shell p {color:var(--color-text-secondary);margin-top:var(--space-2)}
-.grid,.panel {display:grid;gap:var(--space-5);min-width:0}
-.grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-.panel strong {font:var(--text-number-xl);letter-spacing:var(--text-number-xl-tracking)}
-.panel :global(.marketing){min-height:0;--line:var(--glass-line)}
-.panel select {background:var(--color-bg-raised);border:var(--glass-line);padding:var(--space-2) var(--space-3);border-radius:var(--radius-md)}
-.panel input,.panel progress {width:100%;accent-color:var(--color-status-present-fg)}
-.panel a.row {padding-block:var(--space-2);border-bottom:var(--glass-line)}
-@media(max-width:740px) {
-  .grid {grid-template-columns:minmax(0,1fr)}
-  .shell nav {gap:var(--space-2)}
-  .shell nav button {flex:1 1 44%;padding:var(--space-2);white-space:normal}
-  .shell header {gap:var(--space-2)}
-  .heading {margin-top:var(--space-6)}
+.shell header,
+.shell footer,
+.row,
+.shell nav,
+.shell label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 .shell header {
-  position:sticky;
-  top:0;
-  z-index:2;
-  background:var(--color-glass-tint);
-  border-radius:var(--radius-md);
-  padding:var(--space-3);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 calc(-1 * var(--space-5));
+  padding: var(--space-5);
+  background: linear-gradient(var(--color-bg-canvas), transparent);
+}
+.heading {
+  margin-top: var(--space-8);
+  display: grid;
+  gap: var(--space-1);
+}
+.heading h1 {
+  font: var(--text-heading-h1);
+  letter-spacing: var(--text-heading-h1-tracking);
+}
+.shell p {
+  color: var(--color-text-secondary);
+  margin-top: var(--space-2);
+  max-width: 68ch;
+}
+.heading p {
+  font: var(--text-body-s);
+  margin-top: 0;
+}
+.shell nav {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  margin-block: var(--space-6);
+}
+.shell nav button {
+  min-height: var(--size-control-sm);
+  padding: 0 var(--radius-md);
+  font: var(--text-label-s);
+}
+.shell nav button[aria-pressed="false"] {
+  background: var(--color-status-neutral-bg);
+  border: var(--stroke-hairline) solid var(--color-glass-border-strong);
+  box-shadow: none;
+  color: var(--color-text-secondary);
+}
+.shell footer {
+  margin-top: var(--space-8);
+}
+.shell footer a {
+  font: var(--text-label-m);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  padding-block: var(--space-2);
+}
+.shell footer a:hover {
+  color: var(--color-text-primary);
+}
+.grid,
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  align-content: start;
+}
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--panel-gap);
+  align-items: start;
+}
+.panel > :global(.ui-button) {
+  justify-self: start;
+}
+.panel > :global(.ui-button.primary) {
+  justify-self: end;
+}
+.panel strong {
+  font: var(--text-number-xl);
+  letter-spacing: var(--text-number-xl-tracking);
+}
+.panel h2 {
+  font: var(--text-heading-h3);
+  letter-spacing: var(--text-heading-h3-tracking);
+}
+.panel :global(.marketing) {
+  min-height: 0;
+  --line: var(--glass-line);
+}
+.panel label {
+  color: var(--color-text-secondary);
+}
+.panel label b {
+  color: var(--color-text-primary);
+  font: var(--text-mono-m);
+}
+.panel select {
+  min-height: var(--size-control-md);
+  padding: 0 var(--space-10) 0 var(--space-4);
+  font: var(--text-label-m);
+  color: var(--color-text-primary);
+  background: var(--color-glass-sheen);
+  border: var(--stroke-hairline) solid var(--color-glass-border-strong);
+  border-radius: var(--radius-full);
+}
+.panel input,
+.panel progress {
+  width: 100%;
+  accent-color: var(--color-status-present-fg);
+}
+.panel progress {
+  appearance: none;
+  height: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-chart-track);
+  overflow: hidden;
+}
+.panel progress::-webkit-progress-bar {
+  background: var(--color-chart-track);
+}
+.panel progress::-webkit-progress-value {
+  background: var(--color-status-present-fg);
+  border-radius: var(--radius-full);
+}
+.panel progress::-moz-progress-bar {
+  background: var(--color-status-present-fg);
+  border-radius: var(--radius-full);
+}
+.bands progress::-webkit-progress-value {
+  background: var(--color-accent-primary);
+}
+.bands progress::-moz-progress-bar {
+  background: var(--color-accent-primary);
+}
+.panel a.row {
+  padding-block: var(--space-3);
+  border-bottom: var(--glass-line);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font: var(--text-label-m);
+}
+.panel a.row code {
+  font: var(--text-mono-s);
+  color: var(--color-text-tertiary);
+}
+.panel a.row:hover code {
+  color: var(--color-text-primary);
+}
+.panel [role="status"] {
+  font: var(--text-body-s);
+  color: var(--color-status-challenge-text);
 }
 .bands > div {
-  display:grid;
-  grid-template-columns:1fr 2fr 1fr;
-  gap:var(--space-3);
-  align-items:center;
-  font:var(--text-body-m);
-  font-variant-numeric:tabular-nums;
-  margin-bottom:var(--space-2);
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  font: var(--text-body-s);
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: var(--space-3);
 }
-.bands > div span:last-child { text-align:right }
+.bands > div span:last-child {
+  text-align: right;
+  font: var(--text-mono-s);
+  color: var(--color-text-primary);
+}
+@media (max-width: 740px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell nav button {
+    flex: 1 1 44%;
+    white-space: normal;
+  }
+  .shell header {
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+  .heading {
+    margin-top: var(--space-4);
+  }
+}
