@@ -20,8 +20,8 @@ export function Create({
   const plan = session.data?.plan;
   const [limit, set] = useState(plan ? decimal(BigInt(plan.agentLimit)) : "2.00");
   return (
-    <div className="columns">
-      <GlassPanel>
+    <div className="columns create">
+      <GlassPanel className="setup">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -53,7 +53,7 @@ export function Create({
           </Button>
         </form>
       </GlassPanel>
-      <GlassPanel>
+      <GlassPanel className="visual">
         <Chip tone="present" icon="check-circle">
           EEG matched
         </Chip>
@@ -79,7 +79,7 @@ export function Create({
 
 export function Receive({ wallet, fund }: { wallet: string; fund: () => void }) {
   return (
-    <div className="columns">
+    <div className="columns receive">
       <GlassPanel className="qr">
         <QRCodeSVG
           value={wallet}
@@ -92,7 +92,7 @@ export function Receive({ wallet, fund }: { wallet: string; fund: () => void }) 
         <code data-testid="wallet-address">{wallet}</code>
         <Copy value={wallet} />
       </GlassPanel>
-      <GlassPanel>
+      <GlassPanel className="guide">
         <h2>Send from another wallet</h2>
         <p>
           Switch to Stellar testnet. In a wallet that supports contract addresses, send native XLM
@@ -141,32 +141,36 @@ export function Send({
   const [error, fail] = useState("");
   if (review)
     return (
-      <GlassPanel className="narrow">
+      <GlassPanel className="narrow review">
         <h2>Review payment</h2>
-        <strong className="amount">{decimal(review.value)} XLM</strong>
-        <h3>To</h3>
-        <code>{review.address}</code>
+        <div className="ticket">
+          <strong className="amount">{decimal(review.value)} XLM</strong>
+          <h3>To</h3>
+          <code>{review.address}</code>
+        </div>
         <p>
           Visit {session.visit} · Reading B. Noha will recheck the EEG match and wake evidence,
           submit a heartbeat and sign this transfer. The helper pays the fees.
         </p>
-        <Button
-          variant="primary"
-          icon="fingerprint"
-          onClick={() =>
-            run("Checking presence", async () => {
-              await net.send(review.address, review.value);
-              go("history");
-            })
-          }
-        >
-          Approve with EEG
-        </Button>
-        <Button onClick={() => confirm(undefined)}>Edit payment</Button>
+        <div className="actions">
+          <Button
+            variant="primary"
+            icon="fingerprint"
+            onClick={() =>
+              run("Checking presence", async () => {
+                await net.send(review.address, review.value);
+                go("history");
+              })
+            }
+          >
+            Approve with EEG
+          </Button>
+          <Button onClick={() => confirm(undefined)}>Edit payment</Button>
+        </div>
       </GlassPanel>
     );
   return (
-    <GlassPanel className="narrow">
+    <GlassPanel className="narrow send">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -204,7 +208,7 @@ export function Send({
           Use a funded Stellar testnet account or a contract that accepts XLM. Check the destination
           before signing.
         </p>
-        <label>
+        <label className="amount-field">
           Amount in XLM
           <input
             inputMode="decimal"

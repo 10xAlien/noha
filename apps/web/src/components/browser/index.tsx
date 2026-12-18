@@ -165,7 +165,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
   function screen() {
     if (view === "security")
       return (
-        <div className="columns">
+        <div className="columns security">
           <Evidence session={session} plan={plan} />
           <Backup session={session} run={run} reset={reset} />
         </div>
@@ -193,7 +193,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
         return <Transparency session={session} plan={plan} />;
       case "history":
         return (
-          <GlassPanel>
+          <GlassPanel className="history">
             <h2>Account activity</h2>
             {history ? <Activity entries={history.entries} /> : <p>Reading Stellar events…</p>}
           </GlassPanel>
@@ -201,7 +201,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
       case "wallet":
         return (
           <>
-            <div className="columns">
+            <div className="columns hero-row">
               <GlassPanel className="balance">
                 <h2>Available balance</h2>
                 <div className="amount">
@@ -227,7 +227,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
                   <Copy value={plan.wallet} />
                 </div>
               </GlassPanel>
-              <GlassPanel>
+              <GlassPanel className="presence">
                 <div className="between">
                   <h2>Presence</h2>
                   <Chip icon="heart-pulse" tone="present">
@@ -260,7 +260,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
                 </Button>
               </GlassPanel>
             </div>
-            <GlassPanel>
+            <GlassPanel className="recent">
               <div className="between">
                 <h2>Recent activity</h2>
                 <Button variant="ghost" onClick={() => go("history")}>

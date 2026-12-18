@@ -8,7 +8,7 @@ import { type Active, Copy, type Run, type Scenario, Tx, time } from "./shared";
 export function Backup({ session, run, reset }: { session: Active; run: Run; reset: () => void }) {
   const [code, reveal] = useState("");
   return (
-    <GlassPanel>
+    <GlassPanel className="backup">
       <h2>Recovery</h2>
       <p>
         Keep your encrypted ML-KEM-768 backup and recovery code separately. You’ll need both to
@@ -55,7 +55,7 @@ export function Backup({ session, run, reset }: { session: Active; run: Run; res
 
 export function Evidence({ session, plan }: { session: Active; plan?: AccountPlan }) {
   return (
-    <GlassPanel>
+    <GlassPanel className="evidence">
       <Chip tone="present" icon="fingerprint">
         EEG matched
       </Chip>
@@ -81,9 +81,9 @@ export function Evidence({ session, plan }: { session: Active; plan?: AccountPla
 
 export function Transparency({ session, plan }: { session: Active; plan: AccountPlan }) {
   return (
-    <div className="columns">
+    <div className="columns transparency">
       <Evidence session={session} plan={plan} />
-      <GlassPanel>
+      <GlassPanel className="verify">
         <h2>Verify the result</h2>
         <p>
           The browser compares two sets of HEROIC features against enrollment and checks eleven
@@ -132,8 +132,8 @@ export function Agents({
   const expired = plan.agentUntil * 1000 <= Date.now();
   const disabled = !guard || guard.revoked || expired;
   return (
-    <div className="columns">
-      <GlassPanel>
+    <div className="columns agents">
+      <GlassPanel className="allowance">
         <h2>Daily agent allowance</h2>
         <strong className="amount">
           {guard ? decimal(BigInt(guard.agentSpent)) : "…"} / {decimal(BigInt(plan.agentLimit))} XLM
@@ -149,7 +149,7 @@ export function Agents({
           {guard?.revoked ? "Revoked" : expired ? "Expired" : guard ? "Active" : "Checking ledger…"}
         </p>
       </GlassPanel>
-      <GlassPanel>
+      <GlassPanel className="delegate">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -228,7 +228,7 @@ export function Lab({ session, net, run }: { session: Active; net: Testnet; run:
   const result = session.data?.attempts[scenario];
   const local = Object.keys(cases).indexOf(scenario) < 6;
   return (
-    <div className="columns">
+    <div className="columns lab">
       <GlassPanel className="cases">
         {(Object.keys(cases) as Scenario[]).map((key) => (
           <button
@@ -243,7 +243,7 @@ export function Lab({ session, net, run }: { session: Active; net: Testnet; run:
           </button>
         ))}
       </GlassPanel>
-      <GlassPanel>
+      <GlassPanel className="lab-detail">
         <h2>{cases[scenario][0]}</h2>
         {scenario === "fee_payer" && <Chip tone="challenge">MOCK · Compromised payer</Chip>}
         <p>{cases[scenario][1]}</p>

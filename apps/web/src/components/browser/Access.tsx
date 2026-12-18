@@ -45,6 +45,7 @@ export function Access({
       <GlassPanel raised>
         {restoring ? (
           <form
+            className="restore"
             onSubmit={(e) => {
               e.preventDefault();
               run("Restoring encrypted vault", async () => {
@@ -94,6 +95,7 @@ export function Access({
           </form>
         ) : (
           <form
+            className="enroll"
             onSubmit={(e) => {
               e.preventDefault();
               if (saved)
