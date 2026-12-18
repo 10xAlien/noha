@@ -6,7 +6,13 @@ import "../../../../packages/ui/tokens.css";
 import "@/styles/ui.css";
 
 export const metadata = {
-  icons: { icon: "/ui/brand/logo-mark.svg" },
+  icons: {
+    icon: [
+      { url: "/ui/brand/logo-mark.svg", type: "image/svg+xml" },
+      { url: "/ui/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: "/ui/brand/apple-touch-icon.png",
+  },
   title: "Noha · Neural Console",
   description: "Explore EEG authentication and a Stellar testnet smart account.",
 };

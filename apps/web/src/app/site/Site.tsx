@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MarketingNav } from "./controls";
 import { LinkButton, Logo, type SitePage, Start, TestnetBadge } from "./kit";
-import { consoleLink, demoVideo, hosted, pitchDeck } from "./links";
+import { consoleLink, demoHref, demoVideo, hosted, pitchDeck } from "./links";
 import { Story } from "./Story";
 import "./site.css";
 import "./charts.css";
@@ -46,19 +46,25 @@ function Footer() {
             </div>
           ))}
         </div>
+        <div className="site-signoff">
+          <span lang="ar" dir="rtl" className="site-wordmark">
+            نُهى
+          </span>
+          <small>
+            Noha (
+            <span lang="ar" dir="rtl">
+              نُهى
+            </span>
+            ) is Arabic for ‘mind’.
+          </small>
+        </div>
         <div className="site-between">
           <span>© 2026 Noha</span>
           <span>Stellar testnet · unaudited</span>
           <a href={pitchDeck} target="_blank" rel="noreferrer">
             Pitch deck
           </a>
-          <a
-            href={
-              demoVideo === "#demo-video" && process.env.NEXT_PUBLIC_NOHA_SITE === "0"
-                ? `/${demoVideo}`
-                : demoVideo
-            }
-          >
+          <a href={demoHref}>
             Demo video{demoVideo === "#demo-video" && <span id="demo-video"> · Coming soon</span>}
           </a>
           <a href={consoleLink()}>Open Noha</a>
@@ -107,14 +113,6 @@ export function Site({
       <main>
         {children}
         <section className="site-wrap site-cta">
-          {(!page || page === "about") && (
-            <div>
-              <span lang="ar" className="site-wordmark">
-                نُهى
-              </span>
-              <small>Noha · Arabic for mind, intellect</small>
-            </div>
-          )}
           <h2>{title}</h2>
           <p>{lede}</p>
           <Actions page={page} />

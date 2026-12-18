@@ -174,3 +174,11 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Use the stable Vercel production address in the walkthrough and keep the video link on its placeholder until a recording is available.
 - Link both browser runs to Stellar Expert and describe the local decision behind each submitted refusal so judges can distinguish the evidence.
 - Mark the educational headset toggles as MOCK and keep their two-minute research film separate from the upcoming wallet demo video.
+
+## 2026-12-18 · Neural Glass pass
+
+- Change only presentation in the wallet, console and demo. Keep every label, control, test hook and handler; where a design would need new state, get as close as styling allows.
+- Show wallet toasts at the bottom right of the dashboard and at the top right of the access card, so they never cover a control the walkthrough uses.
+- Load three.js only on the landing, after the page is idle, and skip it for reduced motion or a software GPU. A static poster takes its place and the headline renders first.
+- Replay the 2,420 bytes of a real ML-DSA-44 signature from journal entry 13 on the landing. Label the wake-state and signal shapes as illustrations, never as readings.
+- Load the Arabic typeface only where the footer wordmark renders.
