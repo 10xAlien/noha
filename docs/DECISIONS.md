@@ -182,3 +182,4 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Load three.js only on the landing, after the page is idle, and skip it for reduced motion or a software GPU. A static poster takes its place and the headline renders first.
 - Replay the 2,420 bytes of a real ML-DSA-44 signature from journal entry 13 on the landing. Label the wake-state and signal shapes as illustrations, never as readings.
 - Load the Arabic typeface only where the footer wordmark renders.
+- Use secondary rather than tertiary text for the ledger label in the wallet header. It sits on the blue wash, where tertiary text falls below 4.5:1.

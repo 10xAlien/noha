@@ -509,6 +509,7 @@
   }
   .screen > .between small {
     font: var(--text-mono-s);
+    color: var(--color-text-secondary);
   }
   .screen > [role="alert"] {
     font: var(--text-body-s);
