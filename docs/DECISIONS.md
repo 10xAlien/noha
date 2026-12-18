@@ -149,7 +149,7 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 
 ## 2026-12-17 · Reproducible demo
 
-- Use the project archive for the two briefs removed in commit 4627c0a and the supplied requirements plus [wake evidence](../ml/AWAKE.md) for the missing awake-to-sign addendum.
+- Use the project archive for the two briefs removed in commit 094986a and the supplied requirements plus [wake evidence](../ml/AWAKE.md) for the missing awake-to-sign addendum.
 - Reuse the existing one-file HEROIC replay and participant 5 for the Docker wallet. Label simulated cues and wake inputs and keep the measured Athena gate native.
 - Cover all ten named Attack Lab controls in the handoff, which also specifies six display states.
 - Keep the website local. The static walkthrough replays public EEG summaries and archived receipts without opening a signing session.
