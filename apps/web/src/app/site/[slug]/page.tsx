@@ -51,13 +51,8 @@ const content = {
     help: "Enroll with public EEG in replay mode. Switch to the mock server to test awake, drowsy and asleep states.",
   },
   about: {
-    title: "Noha means mind.",
-    lede: (
-      <>
-        Noha (<span lang="ar">نُهى</span>) is Arabic for mind or intellect. We started with one
-        question. What if a payment needed you, present, right now?
-      </>
-    ),
+    title: "A wallet that needs you.",
+    lede: "We started with one question. What if a payment needed you, present, right now?",
     section: About,
   },
   faq: {
@@ -92,7 +87,7 @@ export default async function Page(props: Params) {
       lede={"help" in page ? page.help : undefined}
     >
       <div className="site-wrap site-inner">
-        <SectionHeader eyebrow={nav[slug]} title={page.title}>
+        <SectionHeader page eyebrow={nav[slug]} title={page.title}>
           {page.lede}
         </SectionHeader>
         <Section />

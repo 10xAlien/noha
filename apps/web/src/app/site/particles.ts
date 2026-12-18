@@ -126,13 +126,13 @@ function seeds(count: number, seed = 11) {
   return Float32Array.from({ length: count * 4 }, rand);
 }
 
-// Story position: 0 at the hero; chapter n holds stage n from when its centre is 60% down the screen.
+// Story position: 0 at the hero. Each chapter pins its text for a while, so the field morphs
+// into stage n while chapter n rises from 75% to 15% down the screen, then holds.
 function storyStage(marks: HTMLElement[]) {
   let stage = 0;
   for (const mark of marks.slice(1)) {
-    const box = mark.getBoundingClientRect();
-    const centre = box.top + box.height / 2;
-    stage += Math.min(1, Math.max(0, (innerHeight - centre) / (innerHeight * 0.4)));
+    const top = mark.getBoundingClientRect().top;
+    stage += Math.min(1, Math.max(0, (innerHeight * 0.75 - top) / (innerHeight * 0.6)));
   }
   return stage;
 }

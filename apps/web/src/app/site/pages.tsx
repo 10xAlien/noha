@@ -9,13 +9,13 @@ export function About() {
   return (
     <>
       <section>
-        <SectionHeader number="01" eyebrow="Principles" title="What we hold to.">
+        <SectionHeader eyebrow="Principles" title="What we hold to.">
           Four rules guide the product.
         </SectionHeader>
         <Features
           items={[
             [
-              "info-circle",
+              "info",
               "Honest by default",
               "The console identifies the source of each session and labels simulated responses.",
               "LIVE · REPLAYED · MOCK",
@@ -27,22 +27,22 @@ export function About() {
               "On device",
             ],
             [
-              "lock-keyhole-minimalistic",
+              "lock",
               "Fail safe",
               "The account checks for a signed heartbeat within 90 seconds before allowing an owner payment.",
               "Enforced by the account contract",
             ],
             [
-              "atom",
-              "Post-quantum owner signatures",
-              "The account checks an ML-DSA-44 signature for each owner payment.",
-              "NIST FIPS 204",
+              "robot",
+              "Your rules, on chain",
+              "The account contract enforces the agent’s daily allowance, merchant and expiry.",
+              "Enforced by the account contract",
             ],
           ]}
         />
       </section>
       <section id="credits">
-        <SectionHeader number="02" eyebrow="Status" title="Where it stands.">
+        <SectionHeader eyebrow="Status" title="Where it stands.">
           What you can run today.
         </SectionHeader>
         <div className="site-panel">
@@ -65,7 +65,11 @@ export function About() {
             <a className="site-link" href="https://creativecommons.org/licenses/by/4.0/">
               CC BY 4.0
             </a>{" "}
-            · Geist and Readex Pro · SIL Open Font License
+            ·{" "}
+            <a className="site-link" href="https://phosphoricons.com">
+              Phosphor icons
+            </a>{" "}
+            · MIT · Geist and Readex Pro · SIL Open Font License
           </small>
           <small>
             Replay features adapted from{" "}
@@ -89,7 +93,6 @@ export function Security() {
     <>
       <section>
         <SectionHeader
-          number="01"
           eyebrow="Four checks"
           title={
             <>
@@ -105,7 +108,7 @@ export function Security() {
         <Features
           items={[
             [
-              "user-check-rounded",
+              "user-check",
               "Recover the signer",
               "The return recording and device key must recover the signer from enrollment.",
               "On device · EEG match",
@@ -117,13 +120,13 @@ export function Security() {
               "On device · payment review",
             ],
             [
-              "atom",
+              "signature",
               "Verify the owner signature",
-              "The account verifies ML-DSA-44 before it accepts an owner payment.",
-              "On chain · signature check",
+              "The account verifies the owner’s signature before it accepts a payment.",
+              "On chain · ML-DSA-44",
             ],
             [
-              "heart-pulse",
+              "heartbeat",
               "Present, and within limits",
               "The account checks the owner’s heartbeat and enforces a separate daily limit for the agent.",
               "On chain · spending policy",
@@ -132,7 +135,7 @@ export function Security() {
         />
       </section>
       <section id="threats">
-        <SectionHeader number="02" eyebrow="Threats" title="What we defend against.">
+        <SectionHeader eyebrow="Threats" title="What we defend against.">
           Follow a threat through the checks, then inspect two refused testnet payments.
         </SectionHeader>
         <div className="site-panel">
@@ -169,12 +172,12 @@ export function Security() {
             ]}
           />
         </div>
-        <LinkButton href={consoleLink("attacks")} icon="test-tube">
+        <LinkButton href={consoleLink("attacks")} icon="flask">
           Open the Attack Lab
         </LinkButton>
       </section>
       <section id="limits">
-        <SectionHeader number="03" eyebrow="Limitations" title="What the tests show.">
+        <SectionHeader eyebrow="Limitations" title="What the tests show.">
           Read the observations alongside the setup that produced them.
         </SectionHeader>
         <div className="site-panel">
@@ -207,7 +210,6 @@ const groups = [
         "Do I need a headset to try it?",
         "No. The testnet wallet uses public Muse 2 recordings. Enroll participant 5 with Visit 2. Unlock with Visit 4. Noha checks a second reading from that visit before signing.",
       ],
-      ["Why the name?", "Noha is Arabic for mind or intellect."],
     ],
   ],
   [
@@ -259,7 +261,7 @@ export function FAQ() {
       <aside className="site-stack">
         <h3>Still unsure?</h3>
         <p>See the recordings, comparisons and observed results.</p>
-        <LinkButton href="/site/research" icon="chart-2">
+        <LinkButton href="/site/research" icon="chart">
           Read the research
         </LinkButton>
       </aside>
@@ -305,7 +307,7 @@ export function Developers() {
   return (
     <>
       <section>
-        <SectionHeader number="01" eyebrow="Quick start" title="One command.">
+        <SectionHeader eyebrow="Quick start" title="One command.">
           Start Docker with Compose, then run this from the repository root. Open the local URL
           printed in the terminal.
         </SectionHeader>
@@ -335,7 +337,7 @@ export function Developers() {
         </div>
       </section>
       <section id="protocol">
-        <SectionHeader number="02" eyebrow="Event stream" title="One stream of events.">
+        <SectionHeader eyebrow="Event stream" title="One stream of events.">
           The native research console listens on a local WebSocket. The hosted and Docker wallets
           match recordings and sign directly in the browser.
         </SectionHeader>
@@ -359,7 +361,7 @@ export function Developers() {
         </div>
       </section>
       <section id="contracts">
-        <SectionHeader number="03" eyebrow="Where it runs" title="Device and chain.">
+        <SectionHeader eyebrow="Where it runs" title="Device and chain.">
           The browser matches EEG features locally. Stellar receives signatures, heartbeats and
           payments.
         </SectionHeader>
@@ -441,7 +443,6 @@ export function Research() {
       </div>
       <section>
         <SectionHeader
-          number="02"
           eyebrow="Evidence"
           title={
             <>
@@ -526,7 +527,7 @@ export function Research() {
         </div>
       </section>
       <section>
-        <SectionHeader number="03" eyebrow="Method" title="How we measured it.">
+        <SectionHeader eyebrow="Method" title="How we measured it.">
           Run <code>make eval-weighted</code> for the public lab-cap model. Compare the same
           enrollment with <code>make eval-extended</code> and a shorter one with{" "}
           <code>make eval-margin</code>.
@@ -546,7 +547,7 @@ export function Research() {
               "One return visit",
             ],
             [
-              "info-circle",
+              "info",
               "Verify signatures",
               "Each run issues fresh keys and tests each enrolled signer against the owner and everyone else. We reused this cohort to compare models.",
               "ML-DSA-44 · lab recordings",
@@ -555,11 +556,7 @@ export function Research() {
         />
       </section>
       <section>
-        <SectionHeader
-          number="04"
-          eyebrow="Independent recordings"
-          title="How well does it travel?"
-        >
+        <SectionHeader eyebrow="Independent recordings" title="How well does it travel?">
           All four tests use the same cutoff of 1.35, chosen on a separate group of 16 people.
           Extended and Weighted use the same 24 new participants. Each result covers three runs. The
           original headset transfer recorded false acceptances in every run.
@@ -629,11 +626,7 @@ export function Research() {
         </div>
       </section>
       <section>
-        <SectionHeader
-          number="05"
-          eyebrow="Muse 2 replay"
-          title="Returning home with the headband."
-        >
+        <SectionHeader eyebrow="Muse 2 replay" title="Returning home with the headband.">
           Twelve people enrolled on Visit 2. Two separate recordings tested unlock and approval on
           each return date, seven to nine days later. Both studies repeated the checks with five
           fresh sets of credentials.

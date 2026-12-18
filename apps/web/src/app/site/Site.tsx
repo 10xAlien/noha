@@ -1,74 +1,53 @@
 import type { ReactNode } from "react";
 import { MarketingNav } from "./controls";
-import { LinkButton, Logo, type SitePage, Start, TestnetBadge } from "./kit";
-import { consoleLink, demoHref, demoVideo, hosted, pitchDeck } from "./links";
+import { Icon, LinkButton, Logo, type SitePage, Start } from "./kit";
+import { consoleLink, hosted, pitchDeck } from "./links";
 import { Story } from "./Story";
 import "./site.css";
 import "./charts.css";
 
-const sections = {
-  Product: {
-    "How it works": "/site/how-it-works",
-    Security: "/site/security",
-    "Attack Lab": consoleLink("attacks"),
-    "Agent guardrails": consoleLink("agents"),
-  },
-  Research: {
-    Evidence: "/site/research",
-    "Threat model": "/site/security#threats",
-    Limitations: "/site/security#limits",
-  },
-  Developers: {
-    "Run it locally": "/site/developers",
-    Protocol: "/site/developers#protocol",
-    Contracts: "/site/developers#contracts",
-  },
-  Noha: { About: "/site/about", FAQ: "/site/faq", Credits: "/site/about#credits" },
-};
 function Footer() {
+  const links: [string, string, boolean?][] = [
+    ["How it works", "/site/how-it-works"],
+    ["Security", "/site/security"],
+    ["Research", "/site/research"],
+    ["Developers", "/site/developers"],
+    ["About", "/site/about"],
+    ["FAQ", "/site/faq"],
+    ["Attack Lab", consoleLink("attacks")],
+    ...(hosted ? [] : ([["Authentication", consoleLink("authentication")]] as [string, string][])),
+    ["Pitch deck", pitchDeck, true],
+  ];
   return (
-    <footer>
+    <footer className="site-footer">
       <div className="site-wrap">
-        <div className="site-footer">
+        <div className="site-footer-top">
           <div>
             <Logo />
-            <p>A Stellar account you unlock with your brain signal.</p>
-            <TestnetBadge />
+            <p>A Stellar wallet you unlock with your brain signal.</p>
           </div>
-          {Object.entries(sections).map(([category, links]) => (
-            <div key={category}>
-              <span>{category}</span>
-              {Object.entries(links).map(([label, url]) => (
-                <a href={url} key={label}>
-                  {label}
-                </a>
-              ))}
-            </div>
-          ))}
+          <nav aria-label="Footer">
+            {links.map(([label, href, external]) => (
+              <a
+                key={label}
+                href={href}
+                {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
         </div>
-        <div className="site-signoff">
-          <span lang="ar" dir="rtl" className="site-wordmark">
-            نُهى
-          </span>
-          <small>
-            Noha (
-            <span lang="ar" dir="rtl">
-              نُهى
-            </span>
-            ) is Arabic for ‘mind’.
-          </small>
-        </div>
-        <div className="site-between">
+        <div className="site-footer-base">
           <span>© 2026 Noha</span>
-          <span>Stellar testnet · unaudited</span>
-          <a href={pitchDeck} target="_blank" rel="noreferrer">
-            Pitch deck
+          <span>Stellar testnet · unaudited · no real funds</span>
+          <a href={consoleLink()}>
+            Open Noha <Icon name="arrow-right" />
           </a>
-          <a href={demoHref}>
-            Demo video{demoVideo === "#demo-video" && <span id="demo-video"> · Coming soon</span>}
-          </a>
-          <a href={consoleLink()}>Open Noha</a>
         </div>
+      </div>
+      <div className="site-footer-mark" aria-hidden="true">
+        noha
       </div>
     </footer>
   );
@@ -84,7 +63,7 @@ export function Actions({ page }: { page?: SitePage }) {
   return (
     <div className="site-actions">
       {next ? (
-        <LinkButton href={next[0]} primary icon="alt-arrow-right">
+        <LinkButton href={next[0]} primary icon="arrow-right">
           {next[1]}
         </LinkButton>
       ) : (

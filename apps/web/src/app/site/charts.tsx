@@ -108,7 +108,7 @@ export function HeartbeatPulse({ active }: { active: boolean }) {
     <div className="site-stack">
       <div className="site-beat">
         <span className="site-orb">
-          <Icon name="heart-pulse" />
+          <Icon name="heartbeat" />
         </span>
         <div>
           <small>Presence window</small>
@@ -136,9 +136,9 @@ export function HeartbeatPulse({ active }: { active: boolean }) {
         </div>
       ) : (
         <div className="site-between">
-          <Icon name="plain-3" />
+          <Icon name="send" />
           Refused · no heartbeat <Receipt kind="expired" />
-          <Icon name="arrow-right-up" />
+          <Icon name="arrow-up-right" />
         </div>
       )}
     </div>
@@ -150,13 +150,13 @@ export function DefensePath({
   steps?: string[];
 }) {
   const icons: Record<string, string> = {
-    Sensor: "headphones-round",
-    Signal: "headphones-round",
-    You: "face-scan-circle",
-    Identity: "face-scan-circle",
+    Sensor: "headset",
+    Signal: "headset",
+    You: "brain",
+    Identity: "brain",
     Blink: "eye",
     Liveness: "eye",
-    Key: "pen-new-square",
+    Key: "signature",
     Account: "shield-check",
   };
   return (

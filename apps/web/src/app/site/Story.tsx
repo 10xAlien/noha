@@ -309,14 +309,14 @@ function Film({ close }: { close: () => void }) {
               aria-label={muted ? "Unmute" : "Mute"}
               onClick={() => setMuted(!muted)}
             >
-              <Icon name={muted ? "volume-cross" : "volume-loud"} />
+              <Icon name={muted ? "mute" : "sound"} />
             </button>
             <button
               type="button"
               aria-label={expanded ? "Exit full screen" : "Full screen"}
               onClick={() => void full()}
             >
-              <Icon name="full-screen" />
+              <Icon name="fullscreen" />
             </button>
           </div>
         )}

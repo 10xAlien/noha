@@ -15,7 +15,7 @@ const attacks: {
   receipt?: "invalid" | "expired";
 }[] = [
   {
-    icon: "user-cross",
+    icon: "user-minus",
     name: "Impostor",
     kind: "Local",
     body: "Another participant’s recording tries to open the vault. The match fails.",
@@ -29,7 +29,7 @@ const attacks: {
     stop: "Identity",
   },
   {
-    icon: "soundwave",
+    icon: "waveform",
     name: "Synthetic EEG",
     kind: "Local",
     body: "A zero feature vector stands in for a brain signal. The browser rejects it.",
@@ -43,7 +43,7 @@ const attacks: {
     stop: "Sensor",
   },
   {
-    icon: "lock-keyhole-minimalistic",
+    icon: "lock",
     name: "Locked device",
     kind: "Local",
     body: "A payment arrives after the vault locks. The vault refuses to sign.",
@@ -57,7 +57,7 @@ const attacks: {
     stop: "Key",
   },
   {
-    icon: "pen-new-square",
+    icon: "signature",
     name: "Forged signature",
     kind: "Testnet",
     body: "An altered ML-DSA signature reaches Stellar. The verifier rejects it.",
@@ -72,7 +72,7 @@ const attacks: {
     stop: "Account",
   },
   {
-    icon: "stopwatch",
+    icon: "timer",
     name: "Stale heartbeat",
     kind: "Testnet",
     body: "A signed transfer arrives outside the 90-second window. The contract refuses it.",

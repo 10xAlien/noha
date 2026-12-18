@@ -1,15 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useInteractive } from "./controls";
 import { Icon } from "./kit";
 import { signature, signatureTx } from "./signature";
 
 // Replays a real ML-DSA-44 signature from Stellar testnet as lattice glyphs.
-// It never signs anything: the bytes come from a recorded transaction.
+// It never signs anything: the bytes come from a recorded transaction, and it plays on its own.
 const bytes = Uint8Array.from(atob(signature), (c) => c.charCodeAt(0));
 const columns = 55;
 const rows = bytes.length / columns;
-const duration = 1800;
+const duration = 2400;
 const format = new Intl.NumberFormat("en-US");
 
 function paint(canvas: HTMLCanvasElement, count: number) {
@@ -58,52 +57,58 @@ function paint(canvas: HTMLCanvasElement, count: number) {
 }
 
 export function SignStream() {
-  const ready = useInteractive();
   const canvas = useRef<HTMLCanvasElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
   const shown = useRef(0);
-  const frame = useRef(0);
   const [done, setDone] = useState(false);
+  // Streams the bytes each time the panel comes into view; reduced motion shows them at once.
   useEffect(() => {
     const element = canvas.current;
     if (!element) return;
-    const redraw = () => paint(element, shown.current);
-    const sizes = new ResizeObserver(redraw);
-    sizes.observe(element);
-    return () => {
-      sizes.disconnect();
-      cancelAnimationFrame(frame.current);
-    };
-  }, []);
-  function sign() {
-    const element = canvas.current;
-    if (!element) return;
-    cancelAnimationFrame(frame.current);
-    setDone(false);
+    let frame = 0;
+    let armed = true;
     const update = (count: number) => {
       shown.current = count;
       paint(element, count);
       if (counter.current) counter.current.textContent = format.format(count);
-      if (count === bytes.length) setDone(true);
+      setDone(count === bytes.length);
     };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return update(bytes.length);
-    const start = performance.now();
-    const step = (now: number) => {
-      const count = Math.min(bytes.length, Math.round(((now - start) / duration) * bytes.length));
-      update(count);
-      if (count < bytes.length) frame.current = requestAnimationFrame(step);
+    function play() {
+      cancelAnimationFrame(frame);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return update(bytes.length);
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / duration);
+        update(Math.round((1 - (1 - t) ** 3) * bytes.length));
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }
+    const sizes = new ResizeObserver(() => paint(element, shown.current));
+    sizes.observe(element);
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        if (entry.intersectionRatio >= 0.5 && armed) {
+          armed = false;
+          play();
+        } else if (!entry.isIntersecting) armed = true;
+      },
+      { threshold: [0, 0.5] },
+    );
+    watcher.observe(element);
+    return () => {
+      sizes.disconnect();
+      watcher.disconnect();
+      cancelAnimationFrame(frame);
     };
-    frame.current = requestAnimationFrame(step);
-  }
+  }, []);
   return (
-    <div className="site-panel nx-sign-panel">
+    <div className="nx-sign" data-done={done}>
       <div className="site-between">
-        <div>
-          <small>Replay of a real signature</small>
-          <h3>ML-DSA-44 · 2,420 bytes</h3>
-        </div>
+        <small>A real signature from Stellar testnet</small>
         <code className="nx-count">
-          <span ref={counter}>0</span> / {format.format(bytes.length)}
+          <span ref={counter}>0</span> / {format.format(bytes.length)} bytes
         </code>
       </div>
       <canvas
@@ -113,25 +118,20 @@ export function SignStream() {
         aria-label={`The ${format.format(bytes.length)} bytes of an ML-DSA-44 signature drawn as lattice glyphs`}
       />
       <div className="site-between">
-        <button type="button" className="ui-button primary" disabled={!ready} onClick={sign}>
-          <Icon name="pen-new-square" />
-          {done ? "Sign again" : "Sign"}
-        </button>
+        <span className="nx-verified" aria-live="polite">
+          <Icon name={done ? "check-circle" : "signature"} />
+          {done ? "Accepted by the account’s ML-DSA verifier" : "Streaming the signature"}
+        </span>
         <a
           className="site-link"
           href={`https://stellar.expert/explorer/testnet/tx/${signatureTx}`}
           rel="noreferrer"
           target="_blank"
         >
-          From testnet tx {signatureTx.slice(0, 4)}…{signatureTx.slice(-4)}
-          <Icon name="arrow-right-up" />
+          Testnet tx {signatureTx.slice(0, 4)}…{signatureTx.slice(-4)}
+          <Icon name="arrow-up-right" />
         </a>
       </div>
-      <p className="nx-note" aria-live="polite">
-        {done
-          ? "Streamed all 2,420 bytes. The account's ML-DSA verifier accepted this signature on Stellar testnet."
-          : "Sign replays the signature from a 1 XLM testnet payment. Nothing is signed here."}
-      </p>
     </div>
   );
 }

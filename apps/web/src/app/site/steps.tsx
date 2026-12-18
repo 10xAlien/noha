@@ -100,7 +100,7 @@ const steps = [
       <div className="site-study">
         <div className="site-panel site-stack">
           <span className="site-orb">
-            <Icon name="shield-keyhole" />
+            <Icon name="vault" />
           </span>
           <h3>Encrypted backup</h3>
           <Rows
@@ -133,9 +133,7 @@ export function HowItWorks() {
       <div>
         {steps.map(({ label, title, text, illustration, outcome }, i) => (
           <section className="site-step" id={`step-${i + 1}`} key={label}>
-            <small>
-              0{i + 1} · {label}
-            </small>
+            <small>{label}</small>
             <h2>{title}</h2>
             <p>{text}</p>
             <div className="site-panel site-stack">{illustration}</div>

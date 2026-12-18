@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { demoVideo, pitchDeck } from "@/app/site/links";
+import { pitchDeck } from "@/app/site/links";
 import { Button, Chip, GlassPanel, Icon, Logo, useClock } from "@/components/ui";
 import { decimal } from "@/lib/amount";
 import { type AccountPlan, planAccount, type Receipt, Testnet } from "@/lib/browser/chain";
@@ -446,17 +446,6 @@ export default function BrowserWallet() {
           <span>Test funds only · Unaudited</span>
           <a href={pitchDeck} target="_blank" rel="noreferrer">
             Pitch deck ↗
-          </a>
-          <a
-            href={demoVideo}
-            onClick={(e) => {
-              if (demoVideo === "#demo-video") {
-                e.preventDefault();
-                show("video");
-              }
-            }}
-          >
-            Demo video{demoVideo === "#demo-video" ? " · Coming soon" : " ↗"}
           </a>
           <a href="/site/about#credits">Credits</a>
           <a href="/site">About Noha</a>

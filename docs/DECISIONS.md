@@ -181,5 +181,14 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Show wallet toasts at the bottom right of the dashboard and at the top right of the access card, so they never cover a control the walkthrough uses.
 - Load three.js only on the landing, after the page is idle, and skip it for reduced motion or a software GPU. A static poster takes its place and the headline renders first.
 - Replay the 2,420 bytes of a real ML-DSA-44 signature from journal entry 13 on the landing. Label the wake-state and signal shapes as illustrations, never as readings.
-- Load the Arabic typeface only where the footer wordmark renders.
 - Use secondary rather than tertiary text for the ledger label in the wallet header. It sits on the blue wash, where tertiary text falls below 4.5:1.
+
+## 2026-12-18 · Website, second pass
+
+- Lead the website with the brain-signal unlock. Mention post-quantum signatures in one landing section and as facts on the technical pages, not in the hero, the header or the metadata.
+- Keep the header to the logo, five pages and Get started. Move Authentication to the footer, where the local builds still link it, and drop the testnet badge from the header. The footer and the closing section keep the testnet notice.
+- Remove the Arabic name from the logo, onboarding, footer and About page.
+- Draw the website's icons from Phosphor (MIT) in `public/ui/icons/site`. The wallet and console keep Solar.
+- Hold each landing chapter on screen while the particle field morphs, then stack the sections so each one covers the last. Both stay in plain document flow for reduced motion.
+- Play the signature replay on its own when it scrolls into view. It never signs anything.
+- Keep the demo video notice in the README only.

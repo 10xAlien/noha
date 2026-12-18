@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { HeartbeatPulse } from "./charts";
-import { Icon, Logo, nav, type SitePage, Start, TestnetBadge } from "./kit";
-import { consoleLink, hosted } from "./links";
+import { Icon, Logo, nav, type SitePage, Start } from "./kit";
 
 // Disable JS-only actions until their event handlers are attached.
 export function useInteractive() {
@@ -16,36 +14,25 @@ export function MarketingNav({ page }: { page?: SitePage }) {
   const popup = useRef<HTMLDialogElement>(null);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const check = () => setScrolled(window.scrollY > 24);
+    const check = () => setScrolled(window.scrollY > 8);
     check();
-    window.addEventListener("scroll", check);
+    window.addEventListener("scroll", check, { passive: true });
     return () => window.removeEventListener("scroll", check);
   }, []);
-  const links = (
-    <>
-      {Object.entries(nav)
-        .filter(([href]) => href !== "faq")
-        .map(([href, label]) => (
-          <a key={href} href={`/site/${href}`} aria-current={page === href ? "page" : undefined}>
-            {label}
-            <Icon name="alt-arrow-right" />
-          </a>
-        ))}
-      {!hosted && (
-        <a href={consoleLink("authentication")}>
-          Authentication
-          <Icon name="alt-arrow-right" />
-        </a>
-      )}
-    </>
-  );
+  const links = Object.entries(nav)
+    .filter(([href]) => href !== "faq")
+    .map(([href, label]) => (
+      <a key={href} href={`/site/${href}`} aria-current={page === href ? "page" : undefined}>
+        {label}
+        <Icon name="arrow-right" />
+      </a>
+    ));
   return (
-    <div className="site-nav-wrap">
-      <nav aria-label="Main" className={scrolled ? "site-nav scrolled" : "site-nav"}>
+    <header className={scrolled ? "site-nav-wrap scrolled" : "site-nav-wrap"}>
+      <nav aria-label="Main" className="site-nav">
         <Logo />
         <div className="site-links">{links}</div>
         <div className="site-actions">
-          <TestnetBadge />
           <Start />
           <button
             type="button"
@@ -56,7 +43,7 @@ export function MarketingNav({ page }: { page?: SitePage }) {
               popup.current?.querySelector<HTMLAnchorElement>("nav a")?.focus();
             }}
           >
-            <Icon name="hamburger-menu" />
+            <Icon name="menu" />
           </button>
         </div>
       </nav>
@@ -68,12 +55,10 @@ export function MarketingNav({ page }: { page?: SitePage }) {
           </button>
         </div>
         <nav aria-label="Mobile">{links}</nav>
-        <small>
-          <TestnetBadge /> Stellar testnet · no real funds
-        </small>
+        <small>Stellar testnet · no real funds</small>
         <Start />
       </dialog>
-    </div>
+    </header>
   );
 }
 
@@ -128,7 +113,7 @@ export function FAQItem({
           onClick={() => setOpen(!open)}
         >
           {question}
-          <Icon name="alt-arrow-down" />
+          <Icon name="caret-down" />
         </button>
       </h3>
       <p id={id} hidden={!open}>
@@ -162,48 +147,9 @@ export function StoryRail({ labels }: { labels: string[] }) {
       <small>On this page</small>
       {labels.map((label, i) => (
         <a href={`#step-${i + 1}`} key={label} aria-current={current === i ? "step" : undefined}>
-          <small>{i < current ? "✓" : `0${i + 1}`}</small>
           {label}
         </a>
       ))}
     </nav>
-  );
-}
-export function PresenceToggle({ initial }: { initial: boolean }) {
-  const ready = useInteractive();
-  const [wearing, setWearing] = useState(initial);
-  return (
-    <div className="site-panel site-stack">
-      <span className="site-tag">MOCK · Presence example</span>
-      <div className="site-between">
-        <button
-          type="button"
-          role="switch"
-          disabled={!ready}
-          aria-checked={wearing}
-          onClick={() => setWearing(!wearing)}
-        >
-          <i aria-hidden="true" />
-          Wearing headset
-        </button>
-        <div className="site-pill" data-wearing={wearing}>
-          <span className="site-orb">
-            <Icon
-              name={wearing ? "lock-keyhole-minimalistic-unlocked" : "lock-keyhole-minimalistic"}
-            />
-          </span>
-          <span>
-            {wearing ? "Present" : "Locked"}
-            <span>{wearing ? "Heartbeat active" : "Headset removed"}</span>
-          </span>
-        </div>
-      </div>
-      <HeartbeatPulse active={wearing} />
-      <p>
-        {wearing
-          ? "A heartbeat five seconds ago leaves 85 seconds in the spending window. A new heartbeat extends it."
-          : "After 90 seconds without a heartbeat, the contract refuses the transfer. Only a fresh signed heartbeat can reopen the window."}
-      </p>
-    </div>
   );
 }

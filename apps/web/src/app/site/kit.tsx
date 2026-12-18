@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Icon, Logo } from "@/components/ui";
+import type { CSSProperties, ReactNode } from "react";
+import { Logo } from "@/components/ui";
 import { consoleLink, hosted } from "./links";
 
 export const nav = {
@@ -12,7 +12,17 @@ export const nav = {
 } as const;
 export type SitePage = keyof typeof nav;
 
-export { Icon, Logo };
+export { Logo };
+// The website's icons: Phosphor (MIT), drawn on a 256 grid and served from /ui/icons/site.
+export function Icon({ name }: { name: string }) {
+  return (
+    <i
+      aria-hidden
+      className="noha-icon"
+      style={{ "--asset": `url(/ui/icons/site/${name}.svg)` } as CSSProperties}
+    />
+  );
+}
 export function TestnetBadge() {
   return <span className="site-badge">Testnet</span>;
 }
@@ -27,45 +37,40 @@ export function LinkButton({
   icon: string;
   primary?: boolean;
 }) {
+  // Arrows point onward, so they follow the label; other icons lead it.
+  const onward = icon.startsWith("arrow");
   return (
     <a className={primary ? "site-button ui-button primary" : "site-button ui-button"} href={href}>
-      <Icon name={icon} />
+      {!onward && <Icon name={icon} />}
       {children}
+      {onward && <Icon name={icon} />}
     </a>
   );
 }
 export function Start({ primary = true }: { primary?: boolean }) {
   return (
-    <LinkButton href={consoleLink("onboarding")} primary={primary} icon="alt-arrow-right">
+    <LinkButton href={consoleLink("onboarding")} primary={primary} icon="arrow-right">
       {hosted ? "Try the demo" : "Get started"}
     </LinkButton>
   );
 }
 export function SectionHeader({
-  number,
   eyebrow,
   title,
   children,
   center = false,
+  page = false,
 }: {
-  number?: string;
   eyebrow: string;
   title: ReactNode;
   children?: ReactNode;
   center?: boolean;
+  page?: boolean;
 }) {
   return (
     <header className={center ? "site-heading center" : "site-heading"}>
-      <small>
-        {number && (
-          <>
-            <span>{number}</span>
-            <span aria-hidden="true" className="site-rule" />
-          </>
-        )}
-        {eyebrow}
-      </small>
-      {number ? <h2>{title}</h2> : <h1>{title}</h1>}
+      <small>{eyebrow}</small>
+      {page ? <h1>{title}</h1> : <h2>{title}</h2>}
       {children && <p>{children}</p>}
     </header>
   );
@@ -95,7 +100,7 @@ export function Notes({ children }: { children: ReactNode[] }) {
     <ul className="site-notes">
       {children.map((body, i) => (
         <li key={typeof body === "string" ? body : `note-${i}`}>
-          <Icon name="info-circle" />
+          <Icon name="info" />
           <span>{body}</span>
         </li>
       ))}

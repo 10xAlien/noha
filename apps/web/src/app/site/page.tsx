@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
-import { Alertness } from "./Alertness";
+import type { ReactNode } from "react";
 import { Attacks } from "./Attacks";
 import { StatBlock } from "./charts";
-import { PresenceToggle } from "./controls";
+import { Deck } from "./Deck";
 import { Field } from "./Field";
-import { Hero3D } from "./Hero3D";
-import { Icon, LinkButton, Notes, Rows, SectionHeader, Start, TestnetBadge } from "./kit";
-import { consoleLink, demoHref, hosted } from "./links";
+import { Icon, LinkButton, Rows, SectionHeader, Start, TestnetBadge } from "./kit";
+import { consoleLink, hosted } from "./links";
+import { Match } from "./Match";
 import { Poster } from "./Poster";
+import { Presence as PresenceMonitor } from "./Presence";
 import { SignStream } from "./SignStream";
 import { Site } from "./Site";
 import { Trailer } from "./Trailer";
 import "./home.css";
 
 const description =
-  "Noha unlocks a Stellar smart account with an EEG reading and signs each owner payment with post-quantum ML-DSA-44. Try it on testnet without a headset.";
+  "Noha is a Stellar wallet you unlock with your brain signal. Try it on testnet with public recordings, no headset needed.";
 export const metadata: Metadata = {
   metadataBase: new URL("https://noha-stellar.vercel.app"),
   title: "Noha · Keys get copied. Minds don’t.",
@@ -50,9 +51,9 @@ const chapters = [
   },
   {
     label: "Sign",
-    title: "Lattices, not curves.",
-    body: "The vault signs each owner payment with ML-DSA-44, the lattice-based scheme in FIPS 204. It is designed to hold up against quantum computers.",
-    proof: "2,420 bytes per signature",
+    title: "Signed on your device.",
+    body: "Once the vault opens, it signs the payment on your device. You review the recipient and the amount first.",
+    proof: "Local signer · encrypted vault",
   },
   {
     label: "Settle",
@@ -67,43 +68,22 @@ function Hero() {
     <section className="nx-hero" data-stage="0">
       <div className="site-wrap">
         <div className="nx-lead">
-          <small className="nx-kicker">
-            <span className="site-tag">
-              <Icon name="atom" /> Post-quantum <code>ML-DSA-44</code>
-            </span>
-            Smart account on Stellar testnet
-          </small>
           <h1>
             Keys get copied.
             <br />
             Minds don’t.
           </h1>
           <p>
-            Noha unlocks a Stellar smart account with an EEG reading and signs every owner payment
-            with ML-DSA-44.{" "}
+            Noha is a Stellar wallet you unlock with your brain signal.{" "}
             {hosted
-              ? "Replay recorded band power with simulated payments in your browser."
-              : "Try it on testnet with public recordings. No headset needed."}
+              ? "Replay public recordings and simulated payments in your browser."
+              : "Try it with public recordings, no headset needed."}
           </p>
           <div className="site-actions">
             <Start />
             <Trailer length="0:52" />
           </div>
-          <a className="nx-soon" href={demoHref}>
-            Full demo <span>· coming soon</span>
-          </a>
         </div>
-        <ul className="nx-facts">
-          <li>
-            <Icon name="pen-new-square" /> ML-DSA-44 · FIPS 204
-          </li>
-          <li>
-            <Icon name="heart-pulse" /> 90-second presence window
-          </li>
-          <li>
-            <Icon name="lock-keyhole-minimalistic" /> Raw EEG stays on your device
-          </li>
-        </ul>
       </div>
     </section>
   );
@@ -116,94 +96,85 @@ function Story() {
         <small>How it works</small>
         <h2 id="how-title">From brain signal to ledger.</h2>
         <a href="/site/how-it-works" className="site-link">
-          Read the walkthrough
+          Read the walkthrough <Icon name="arrow-right" />
         </a>
       </header>
       {chapters.map(({ label, title, body, proof }, i) => (
         <article key={label} className="nx-chapter" data-stage={i + 1}>
-          <small>
-            <span>0{i + 1}</span>
-            {label}
-          </small>
-          <h3>{title}</h3>
-          <p>{body}</p>
-          <code>{proof}</code>
+          <div className="nx-chapter-body">
+            <small>{label}</small>
+            <h3>{title}</h3>
+            <p>{body}</p>
+            <code>{proof}</code>
+          </div>
         </article>
       ))}
     </section>
   );
 }
 
+function Scene({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <section className="nx-scene" id={id}>
+      <div className="site-wrap nx-scene-body">{children}</div>
+    </section>
+  );
+}
+
 function Identity() {
   return (
-    <section className="nx-band" id="signal">
+    <Scene id="signal">
       <div className="nx-split">
-        <div className="nx-object">
-          <Hero3D interactive />
-          <small>Illustration · the four channels as rings</small>
-        </div>
         <div className="site-stack">
-          <SectionHeader number="01" eyebrow="Identity" title="Your signal, not your face.">
-            Faces and voices can be cloned. Noha matches your brain signal against the one you
-            enrolled, then checks each payment with a separate reading.
+          <SectionHeader eyebrow="Identity" title="Only your mind opens it.">
+            Faces and voices can be copied. Noha compares a fresh reading with the brain signal you
+            enrolled, on your device. Anyone else stays locked out.
           </SectionHeader>
-          <div className="site-panel nx-score">
-            <div className="site-score">
-              <strong>13–14/15</strong>Passed both
+          <div className="nx-figures">
+            <div className="nx-figure site-score">
+              <strong>13–14/15</strong>
+              <span>owners passed both readings a month later</span>
             </div>
-            <div>
-              <small>Weighted model · a month later</small>
-              <h3>Is it you?</h3>
-              <p>
-                13 to 14 of 15 enrolled owners passed both final readings. The range spans three
-                runs on the same recordings.{" "}
-                <a href="/site/research" className="site-link">
-                  Compare all studies
-                </a>
-                .
-              </p>
+            <div className="nx-figure">
+              <strong>0/1,125</strong>
+              <span>attempts by other people got in</span>
             </div>
           </div>
-          <Notes>
-            {[
-              "The raw signal stays on your device.",
-              "Use a local LSL stream or replay a public recording.",
-            ]}
-          </Notes>
+          <small>
+            Weighted model · 16 people · three runs ·{" "}
+            <a href="/site/research" className="site-link">
+              Compare all studies
+            </a>
+          </small>
         </div>
+        <Match />
       </div>
-    </section>
+    </Scene>
   );
 }
 
 function Presence() {
   return (
-    <section className="nx-band" id="presence">
-      <SectionHeader number="02" eyebrow="Presence" title="Asleep? Locked.">
-        Noha signs only while its wake check reads awake. Drowsy or asleep, the vault refuses to
-        unlock or sign. On chain, owner payments also need a signed heartbeat from the last 90
-        seconds.
-      </SectionHeader>
-      <div className="nx-pair">
-        <PresenceToggle initial />
-        <Alertness />
+    <Scene id="presence">
+      <div className="nx-split">
+        <SectionHeader eyebrow="Presence" title="Asleep? Locked.">
+          Noha signs only while its wake check reads awake. Take the headset off, and the account
+          refuses owner payments after 90 seconds.
+        </SectionHeader>
+        <PresenceMonitor />
       </div>
-    </section>
+    </Scene>
   );
 }
 
 function Quantum() {
   return (
-    <section className="nx-band" id="quantum">
-      <div className="nx-split reverse">
+    <Scene id="quantum">
+      <div className="nx-split">
         <div className="site-stack">
-          <SectionHeader
-            number="03"
-            eyebrow="Quantum-safe"
-            title="Post-quantum from the first signature."
-          >
-            Every owner payment carries an ML-DSA-44 signature. The Stellar smart account verifies
-            it before it accepts the transfer.
+          <SectionHeader eyebrow="Quantum-safe" title="Post-quantum from the first signature.">
+            Every owner payment carries an ML-DSA-44 signature, the lattice scheme in FIPS 204. The
+            smart account verifies it before it accepts the transfer.
           </SectionHeader>
           <div className="nx-stats">
             <StatBlock
@@ -221,15 +192,15 @@ function Quantum() {
         </div>
         <SignStream />
       </div>
-    </section>
+    </Scene>
   );
 }
 
 function Rules() {
   return (
-    <section className="nx-band" id="rules">
+    <Scene id="rules">
       <div className="nx-split">
-        <SectionHeader number="04" eyebrow="Limits" title="Your rules, enforced on chain.">
+        <SectionHeader eyebrow="Limits" title="Your rules, enforced on chain.">
           Choose a daily allowance for one agent and one merchant when you create the account. The
           contract checks the merchant, the expiry and what the agent already spent that day.
         </SectionHeader>
@@ -251,30 +222,30 @@ function Rules() {
           />
           <div className="site-between">
             <small>Your own payments can use the full balance.</small>
-            <LinkButton icon="branching-paths-up" href={consoleLink("agents")}>
+            <LinkButton icon="robot" href={consoleLink("agents")}>
               Open agent guardrails
             </LinkButton>
           </div>
         </div>
       </div>
-    </section>
+    </Scene>
   );
 }
 
 function AttackLab() {
   return (
-    <section className="nx-band" id="attack-lab">
+    <Scene id="attack-lab">
       <div className="nx-band-head">
-        <SectionHeader number="05" eyebrow="Attack Lab" title="Don’t trust us. Attack it.">
+        <SectionHeader eyebrow="Attack Lab" title="Don’t trust us. Attack it.">
           In the testnet wallet, each attack submits a transaction against your own account. The
           receipt shows the refusal.
         </SectionHeader>
-        <LinkButton href={consoleLink("attacks")} icon="test-tube">
+        <LinkButton href={consoleLink("attacks")} icon="flask">
           Open the lab
         </LinkButton>
       </div>
       <Attacks />
-    </section>
+    </Scene>
   );
 }
 
@@ -290,20 +261,16 @@ function Sources() {
     ["Admin factors", "Simulated", "Software credentials authorize agent revocation"],
   ];
   return (
-    <section className="nx-band" id="sources">
+    <Scene id="sources">
       <div className="nx-split">
         <div className="site-stack">
-          <SectionHeader
-            number="06"
-            eyebrow="Honest by default"
-            title="What’s real, what’s replayed."
-          >
+          <SectionHeader eyebrow="Honest by default" title="What’s real, what’s replayed.">
             The wallet labels every source. Brain sensors are leaving the lab, but the demo replays
             public recordings. A native mode reads a Muse S Athena over a local LSL stream; physical
             headset validation is still open.
           </SectionHeader>
           <a className="site-ghost" href={consoleLink("transparency")}>
-            <Icon name="chart-2" /> See the evidence
+            <Icon name="chart" /> See the evidence
           </a>
         </div>
         <div className="site-panel nx-sources">
@@ -311,7 +278,7 @@ function Sources() {
             <div key={name}>
               <b>{name}</b>
               <span data-kind={kind}>
-                <Icon name={kind === "Simulated" ? "test-tube" : "check-circle"} />
+                <Icon name={kind === "Simulated" ? "flask" : "check-circle"} />
                 {kind}
               </span>
               <p>{detail}</p>
@@ -319,7 +286,7 @@ function Sources() {
           ))}
         </div>
       </div>
-    </section>
+    </Scene>
   );
 }
 
@@ -333,14 +300,14 @@ export default function Home() {
         <Hero />
         <Story />
       </div>
-      <div className="site-wrap site-sections nx-sections">
+      <Deck>
         <Identity />
         <Presence />
         <Quantum />
         <Rules />
         <AttackLab />
         <Sources />
-      </div>
+      </Deck>
     </Site>
   );
 }

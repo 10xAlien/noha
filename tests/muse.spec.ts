@@ -201,7 +201,9 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   const auth = page.getByRole("main", { name: "Authentication" });
   await page.goto(`${localUrl}/site`);
   const menu = page.getByRole("navigation", { name: "Main" });
-  await expect(menu.getByRole("link", { name: "Authentication" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Authentication" }),
+  ).toBeVisible();
   await capture("landing");
   await menu.getByRole("link", { name: "Get started" }).click();
   await expect(auth).toBeVisible();
@@ -546,9 +548,8 @@ test("Public Muse replay rejects another participant and signs locally with sepa
   await button("Delete vault").click();
   await expect(button("Import encrypted backup")).toBeVisible();
   await page.goto(`${localUrl}/site`);
-  await button("Open menu").click();
   await page
-    .getByRole("dialog", { name: "Menu" })
+    .getByRole("navigation", { name: "Footer" })
     .getByRole("link", { name: "Authentication" })
     .click();
   await button("Restore account").click();

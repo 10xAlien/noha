@@ -12,11 +12,12 @@ test("Authentication leads to the active local engine from the site and the phon
 }) => {
   test.setTimeout(90_000);
   const navigation = page.getByRole("navigation", { name: "Main" });
+  const footer = page.getByRole("navigation", { name: "Footer" });
   await page.goto(site);
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1440, 1024, 981]) {
     await page.setViewportSize({ width, height: 900 });
-    const link = navigation.getByRole("link", { name: "Authentication" });
+    const link = footer.getByRole("link", { name: "Authentication" });
     await expect(link).toBeVisible();
     expect(
       await navigation.evaluate((bar) =>
@@ -29,7 +30,7 @@ test("Authentication leads to the active local engine from the site and the phon
     if (process.env.NOHA_SCREENSHOTS === "1")
       await page.screenshot({ path: `.cache/ui/auth-landing-${width}.png` });
   }
-  await navigation.getByRole("link", { name: "Authentication" }).click();
+  await footer.getByRole("link", { name: "Authentication" }).click();
   await expect(page).toHaveURL(`${webUrl}/?view=authentication`);
   const auth = page.getByRole("main", { name: "Authentication" });
   await expect(auth).toContainText("MOCK");
