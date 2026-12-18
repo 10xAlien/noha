@@ -142,15 +142,6 @@ body:has(dialog[open]) {
   aspect-ratio: 1;
   background: url(/ui/brand/logo-mark.svg) center / contain no-repeat;
 }
-.logo-mark small {
-  display: block;
-  font: var(--text-brand-meaning);
-  letter-spacing: normal;
-  color: var(--color-text-tertiary);
-}
-.logo-mark [lang="ar"] {
-  font-family: var(--font-brand);
-}
 .ui-button,
 .orb,
 .tag {

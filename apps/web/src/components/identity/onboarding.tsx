@@ -64,12 +64,8 @@ function Setup() {
           label: "Noha",
           meta: "Testnet",
           visual: <Visual />,
-          caption: (
-            <span className="id-word" lang="ar" dir="rtl">
-              نُهى
-            </span>
-          ),
-          note: "Noha · Arabic for mind, intellect",
+          caption: <span className="id-word">noha</span>,
+          note: "Unlocked by your brain signal",
         }}
         footer={
           <>

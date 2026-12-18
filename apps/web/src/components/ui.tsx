@@ -19,15 +19,7 @@ export function Logo() {
   return (
     <a className="logo-mark" href="/site" title="Noha home">
       <i />
-      <span>
-        noha{" "}
-        <small>
-          mind ·{" "}
-          <span lang="ar" dir="rtl">
-            نُهى
-          </span>
-        </small>
-      </span>
+      <span>noha</span>
     </a>
   );
 }
