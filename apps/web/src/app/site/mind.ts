@@ -1,6 +1,7 @@
-// Seeded shapes for the website: the particle mind and its lattice for the WebGL field, the
-// static poster, the hero's signal traces and the match prints. Every shape is drawn from seeds;
-// none of it is a reading. The Open Graph script imports this file directly, so it has no imports.
+// Seeded shapes for the website: the particle mind, its lattice and the ear for the WebGL field,
+// the static poster, the hero's signal traces and the match prints. Every shape is drawn from
+// seeds or fixed paths; none of it is a reading. The Open Graph script imports this file
+// directly, so it has no imports.
 export function random(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -230,6 +231,144 @@ export function heroTraces() {
         .join(""),
     };
   });
+}
+
+// The ear the traces bend into: a left ear seen from the side, facing left, with an earbud in
+// its bowl. Paths in a 1,000-unit box with y down; earForm turns them into evenly spaced points
+// in world units around the ear's centre, for the field to stream particles along.
+const earPaths = {
+  // The rim, from where it meets the head, over the top and down the back, round the lobe.
+  helix:
+    "M406 356C388 292 396 214 452 176C500 144 578 140 636 164C704 192 746 258 744 342C742 422 714 488 686 546C662 596 650 632 644 676C638 724 622 790 590 826C566 852 528 858 512 832C500 812 500 778 508 748",
+  // The inner ridge, up the back from above the lobe, curling forward under the rim.
+  antihelix:
+    "M566 650C596 640 632 600 656 540C680 478 684 400 664 336C646 280 600 240 540 232C506 228 476 236 456 250",
+  // The rim's root, running back into the bowl above the earbud.
+  root: "M406 356C430 374 462 390 498 400C522 406 544 412 560 420",
+  tragus: "M442 446C416 462 406 500 414 532C420 556 434 570 452 578",
+};
+const earCentre = [575, 500] as const;
+const earUnit = 470;
+type Flat = [number, number];
+const toWorld = ([x, y]: Flat): Flat => [
+  (x - earCentre[0]) / earUnit,
+  -(y - earCentre[1]) / earUnit,
+];
+
+// Absolute cubic paths only: M x y, then C x1 y1 x2 y2 x y as often as needed.
+function cubics(d: string) {
+  const n = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  let x = n[0] ?? 0;
+  let y = n[1] ?? 0;
+  const out: Flat[] = [[x, y]];
+  for (let i = 2; i + 6 <= n.length; i += 6) {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0, x3 = 0, y3 = 0] = n.slice(i, i + 6);
+    for (let k = 1; k <= 40; k++) {
+      const t = k / 40;
+      const m = 1 - t;
+      out.push([
+        m * m * m * x + 3 * m * m * t * x1 + 3 * m * t * t * x2 + t * t * t * x3,
+        m * m * m * y + 3 * m * m * t * y1 + 3 * m * t * t * y2 + t * t * t * y3,
+      ]);
+    }
+    x = x3;
+    y = y3;
+  }
+  return out;
+}
+
+function ellipse(cx: number, cy: number, rx: number, ry: number, turn: number) {
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  return Array.from({ length: 121 }, (_, i): Flat => {
+    const a = (i / 120) * TAU;
+    const x = rx * Math.cos(a);
+    const y = ry * Math.sin(a);
+    return [cx + x * c - y * s, cy + x * s + y * c];
+  });
+}
+
+// A closed outline round the segment from (x0, y0) to (x1, y1) with rounded ends.
+function capsule(x0: number, y0: number, x1: number, y1: number, r: number) {
+  const a = Math.atan2(y1 - y0, x1 - x0);
+  const arc = (x: number, y: number, from: number) =>
+    Array.from({ length: 25 }, (_, i): Flat => {
+      const t = from - (i / 24) * Math.PI;
+      return [x + Math.cos(t) * r, y + Math.sin(t) * r];
+    });
+  const out = [...arc(x1, y1, a + Math.PI / 2), ...arc(x0, y0, a - Math.PI / 2)];
+  out.push(out[0] as Flat);
+  return out;
+}
+
+// Resample a polyline to points `spacing` apart along its length.
+function even(points: Flat[], spacing: number) {
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) {
+    const [ax = 0, ay = 0] = points[i - 1] ?? [];
+    const [bx = 0, by = 0] = points[i] ?? [];
+    lengths.push((lengths[i - 1] ?? 0) + Math.hypot(bx - ax, by - ay));
+  }
+  const total = lengths[lengths.length - 1] ?? 0;
+  const count = Math.max(2, Math.round(total / spacing) + 1);
+  const out: Flat[] = [];
+  let j = 1;
+  for (let k = 0; k < count; k++) {
+    const at = (k / (count - 1)) * total;
+    while (j < lengths.length - 1 && (lengths[j] ?? 0) < at) j++;
+    const from = lengths[j - 1] ?? 0;
+    const f = Math.min(1, Math.max(0, (at - from) / ((lengths[j] ?? 0) - from || 1)));
+    const [ax = 0, ay = 0] = points[j - 1] ?? [];
+    const [bx = 0, by = 0] = points[j] ?? [];
+    out.push([ax + (bx - ax) * f, ay + (by - ay) * f]);
+  }
+  return out;
+}
+
+/**
+ * The ear form for the field, in world units around the ear's centre (y up). `points` holds
+ * every outline as x, y pairs, two to a vec4 for the shader; each part is its first point and
+ * its point count. The earbud's head, eartip electrodes and the outlet the signal leaves from
+ * are given for the parts the shader draws itself.
+ */
+export function earForm(spacing = 0.035) {
+  const head = { cx: 506, cy: 516, rx: 64, ry: 54, turn: (-12 * Math.PI) / 180 };
+  const outlines = {
+    helix: cubics(earPaths.helix),
+    antihelix: cubics(earPaths.antihelix),
+    root: cubics(earPaths.root),
+    tragus: cubics(earPaths.tragus),
+    head: ellipse(head.cx, head.cy, head.rx, head.ry, head.turn),
+    tip: ellipse(452, 508, 20, 26, 0),
+    stem: capsule(474, 556, 446, 776, 16),
+  };
+  const flat: number[] = [];
+  const parts = {} as Record<keyof typeof outlines, [start: number, count: number]>;
+  for (const [name, outline] of Object.entries(outlines) as [keyof typeof outlines, Flat[]][]) {
+    const points = even(outline.map(toWorld), spacing);
+    parts[name] = [flat.length / 2, points.length];
+    for (const [x, y] of points) flat.push(x, y);
+  }
+  while (flat.length % 4) flat.push(0);
+  return {
+    points: Float32Array.from(flat),
+    slots: flat.length / 4,
+    parts,
+    head: {
+      centre: toWorld([head.cx, head.cy]),
+      radii: [head.rx / earUnit, head.ry / earUnit] as Flat,
+      // World y points up, so the turn flips.
+      turn: -head.turn,
+    },
+    electrodes: (
+      [
+        [438, 492],
+        [434, 510],
+        [438, 528],
+      ] as Flat[]
+    ).map(toWorld),
+    outlet: toWorld([570, 504]),
+  };
 }
 
 /** The enrollment card's small traces, 300 × 40. */

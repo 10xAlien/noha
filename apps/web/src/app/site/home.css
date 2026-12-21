@@ -247,9 +247,16 @@
     align-self: end;
     justify-self: start;
   }
+  & .beat--ear .beat__inner,
   & .beat--unlock .beat__inner {
     align-self: center;
     justify-self: start;
+  }
+  /* Portrait screens draw the ear in the upper half, as the field's narrow placements do. */
+  @media (max-aspect-ratio: 23/20) {
+    & .beat--ear .beat__inner {
+      align-self: end;
+    }
   }
   & .beat--sign .beat__inner {
     align-self: center;
@@ -282,6 +289,23 @@
   }
   & .beat__proof {
     margin-top: 20px;
+    color: var(--quiet);
+  }
+  & .beat__proof a {
+    color: var(--fg);
+  }
+  /* Inline, so a wrapped label keeps the arrow after its last word. */
+  & .beat__proof a .noha-icon {
+    margin-left: 6px;
+  }
+  & .beat__proof a:hover .noha-icon {
+    transform: translate(2px, -2px);
+  }
+  & .beat__note {
+    max-width: 40ch;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.5;
     color: var(--quiet);
   }
   & .manifesto {

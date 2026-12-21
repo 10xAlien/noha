@@ -9,13 +9,15 @@ export const HALF = Math.tan(FOV / 2) * 5.2;
 export type Place = [shift: number, lift: number, scale: number];
 export type Word = { top: number; size: number } | null;
 
-// The form at each stage, in world units. Wide screens centre the mind behind the display type,
-// then move each later form away from the copy that describes it. Narrow screens keep every
-// form in the upper part of the screen.
+// The form at each stage, in world units: the mind, the traces, the ear, the lattice, the seal
+// and the ledger. Wide screens centre the mind behind the display type, then move each later
+// form away from the copy that describes it; the ear sits right of its copy, so its signal runs
+// out towards the edge. Narrow screens keep every form in the upper part of the screen.
 export const placements: Record<"wide" | "narrow", Place[]> = {
   wide: [
     [0, 0.04, 1.24],
     [-0.36, 0.5, 0.72],
+    [0.62, 0.02, 1.05],
     [1.2, 0.02, 1.12],
     [-1.18, 0.02, 1.34],
     [0, 0.18, 1],
@@ -23,6 +25,7 @@ export const placements: Record<"wide" | "narrow", Place[]> = {
   narrow: [
     [0, 0.7, 0.88],
     [-0.28, 0.48, 0.56],
+    [-0.32, 0.62, 0.62],
     [0, 0.56, 0.78],
     [0, 0.58, 0.9],
     [0, 0.98, 0.62],

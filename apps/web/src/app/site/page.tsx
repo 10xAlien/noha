@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { HeroTraces } from "./art";
 import { Field } from "./Field";
 import { Icon, Start } from "./kit";
@@ -10,13 +11,34 @@ import "./home.css";
 
 export const metadata = pageMetadata("home");
 
-const beats = [
+const beats: {
+  key: string;
+  label: string;
+  title: string;
+  body: string;
+  proof: ReactNode;
+  note?: string;
+}[] = [
   {
     key: "read",
     label: "Read",
     title: "Four channels, one\u00a0signal.",
     body: "A headband reads two channels over your forehead and two behind your ears. Noha compares each new reading with your enrolled signal on your device.",
     proof: "AF7 · AF8 · TP9 · TP10",
+  },
+  {
+    // A look ahead, not a step: the field's traces curl into an ear with an earbud.
+    key: "ear",
+    label: "Ahead",
+    title: "EEG is coming to the\u00a0ear.",
+    body: "Consumer EEG is already here. Ear-worn sensing points toward a future that fits into everyday life.",
+    proof: (
+      <a href="https://patents.google.com/patent/US20230225659A1/en">
+        Apple patent application {"US\u00a02023/0225659\u00a0A1"}
+        <Icon name="arrow-up-right" />
+      </a>
+    ),
+    note: "An application, not a shipped product. Noha has no partnership with Apple and has not been tested with ear-worn sensors.",
   },
   {
     key: "unlock",
@@ -83,13 +105,19 @@ function Stage() {
         <h2 className="sr-only" id="beats-title">
           From brain signal to ledger
         </h2>
-        {beats.map(({ key, label, title, body, proof }) => (
-          <article className={`beat beat--${key}`} data-stage key={key}>
+        {beats.map(({ key, label, title, body, proof, note }) => (
+          <article
+            className={`beat beat--${key}`}
+            id={key === "ear" ? "ear-eeg" : undefined}
+            data-stage
+            key={key}
+          >
             <div className="beat__inner">
               <p className="beat__label mono">{label}</p>
               <h3 className="beat__title">{title}</h3>
               <p className="beat__body">{body}</p>
               <p className="beat__proof mono">{proof}</p>
+              {note && <p className="beat__note">{note}</p>}
             </div>
           </article>
         ))}

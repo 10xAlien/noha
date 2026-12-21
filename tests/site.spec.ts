@@ -416,3 +416,30 @@ test("the landing signal runs only when motion is allowed", async ({ page }) => 
   await expect(page.locator(".field__poster")).toHaveCSS("opacity", "1");
   await expect(page.locator(".field canvas")).toHaveCount(0);
 });
+
+test("the ear beat follows Read as a stage and presents the patent as an application", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(site);
+  // A stage of its own between Read and Unlock: the field's traces curl into the ear.
+  expect(
+    await page.locator("[data-stage]").evaluateAll((beats) => beats.map((beat) => beat.className)),
+  ).toEqual([
+    "beat beat--read",
+    "beat beat--ear",
+    "beat beat--unlock",
+    "beat beat--sign",
+    "beat beat--settle",
+  ]);
+  const ear = page.locator(".beat--ear");
+  await expect(ear.getByRole("heading", { level: 3 })).toHaveText("EEG is coming to the ear.");
+  await expect(
+    ear.getByRole("link", { name: /^Apple patent application US\s2023\/0225659\sA1$/ }),
+  ).toHaveAttribute("href", "https://patents.google.com/patent/US20230225659A1/en");
+  await expect(ear.locator(".beat__note")).toHaveText(
+    "An application, not a shipped product. Noha has no partnership with Apple and has not been tested with ear-worn sensors.",
+  );
+  await page.evaluate(() => document.fonts.ready);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

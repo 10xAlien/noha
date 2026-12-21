@@ -1,9 +1,10 @@
 // The landing's particle field. Decorative only: nothing here is a reading.
-// The particles form a mind, stream along four EEG traces, lock into a lattice, collapse into
-// one signature and land on a ledger line as the story scrolls. The mind is lit by a warm key
-// light, an electric rim from behind and a slow wave of activity that crosses the form. Before
-// the particles, an occluder pass draws a soft dark body from the mind's own points, so the
-// display type set behind the canvas is masked by the form itself.
+// The particles form a mind, stream along four EEG traces, curl into an ear with an earbud that
+// sends a signal out, lock into a lattice, collapse into one signature and land on a ledger
+// line as the story scrolls. The mind is lit by a warm key light, an electric rim from behind
+// and a slow wave of activity that crosses the form. Before the particles, an occluder pass
+// draws a soft dark body from the mind's own points, so the display type set behind the canvas
+// is masked by the form itself.
 import {
   AddEquation,
   BufferAttribute,
@@ -20,7 +21,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { latticePoints, mindPoints, START_PITCH, START_YAW, seeds } from "./mind";
+import { earForm, latticePoints, mindPoints, START_PITCH, START_YAW, seeds } from "./mind";
 import {
   FOV,
   HALF,
@@ -33,11 +34,18 @@ import {
   wide,
 } from "./placement";
 
+const EAR = earForm();
+// GLSL ES 1.0 needs a decimal point in every float literal.
+const float = (n: number) => n.toFixed(4);
+const vec2 = ([x = 0, y = 0]: readonly number[]) => `vec2(${float(x)}, ${float(y)})`;
+const LAST = float(placements.wide.length - 1);
+
 const vertex = /* glsl */ `
 precision highp float;
 attribute vec3 aMind;
 attribute vec3 aLattice;
 attribute vec4 aSeed;
+uniform vec4 uEar[${EAR.slots}];
 uniform float uTime;
 uniform float uStage;
 uniform float uSize;
@@ -89,24 +97,155 @@ vec3 ledger(vec4 s) {
   return vec3((s.y - 0.5) * 0.62, -0.88 + s.w * 0.28, (s.z - 0.5) * 0.04);
 }
 
+// The ear's outlines, as the first point and the point count of each in uEar.
+const vec2 HELIX = ${vec2(EAR.parts.helix)};
+const vec2 ANTIHELIX = ${vec2(EAR.parts.antihelix)};
+const vec2 ROOT = ${vec2(EAR.parts.root)};
+const vec2 TRAGUS = ${vec2(EAR.parts.tragus)};
+const vec2 HEAD = ${vec2(EAR.parts.head)};
+const vec2 TIP = ${vec2(EAR.parts.tip)};
+const vec2 STEM = ${vec2(EAR.parts.stem)};
+const vec2 HEAD_CENTRE = ${vec2(EAR.head.centre)};
+const vec2 HEAD_RADII = ${vec2(EAR.head.radii)};
+const float HEAD_TURN = ${float(EAR.head.turn)};
+const vec2 E0 = ${vec2(EAR.electrodes[0] ?? [])};
+const vec2 E1 = ${vec2(EAR.electrodes[1] ?? [])};
+const vec2 E2 = ${vec2(EAR.electrodes[2] ?? [])};
+const vec2 OUTLET = ${vec2(EAR.outlet)};
+// The signal runs this far from the outlet; it stays flat while it crosses the ear.
+const float SIGNAL = 1.95;
+const float LEAD = 0.42;
+
+vec2 earPoint(float i) {
+  vec4 pair = uEar[int(i * 0.5)];
+  return mod(i, 2.0) < 0.5 ? pair.xy : pair.zw;
+}
+
+vec2 along(vec2 part, float u) {
+  float x = clamp(u, 0.0, 1.0) * (part.y - 1.0);
+  float i = min(floor(x), part.y - 2.0);
+  return mix(earPoint(part.x + i), earPoint(part.x + i + 1.0), x - i);
+}
+
+// The signal's height at distance x from the outlet: an EEG-like wave with sharp spikes that
+// streams outward once it has left the ear, and fades before its end.
+float signal(float x, float t, out float peak) {
+  float q = x - t * 0.16;
+  float w = 0.085 * sin(q * 8.5 + 1.3) + 0.04 * sin(q * 21.0 - t * 0.7) + 0.018 * sin(q * 47.0 + 0.7);
+  float d = (fract(q * 1.3 + 0.3) - 0.5) / 0.05;
+  peak = exp(-0.5 * d * d);
+  w -= 0.13 * d * 1.6487 * peak;
+  float grow = smoothstep(LEAD, LEAD + 0.3, x) * (1.0 - smoothstep(SIGNAL - 0.5, SIGNAL, x));
+  peak *= grow;
+  return w * grow;
+}
+
+// Each trace bends into a part of the ear at the same place along its length, so the lanes curl
+// into the ear and keep streaming along it: the forehead channels draw the ear, TP9 the earbud
+// and TP10 the signal it sends out, over a fainter echo. Glow is the accent, bright scales the
+// alpha and grain the point size.
+vec3 ear(vec4 s, float t, out float glow, out float bright, out float grain) {
+  float lane = floor(s.x * 4.0);
+  float u = fract(s.y + t * (0.03 + 0.008 * lane));
+  float pick = fract(s.z * 7.31 + s.w * 3.17);
+  glow = 0.0;
+  bright = 1.0;
+  grain = 1.0;
+  vec3 p;
+  if (lane < 1.5) {
+    vec2 part = HELIX;
+    float depth = 0.02;
+    float strength = 1.0;
+    if (lane > 0.5 && pick > 0.34) {
+      // The inner folds sit a step behind the rim.
+      part = pick < 0.78 ? ANTIHELIX : (pick < 0.9 ? ROOT : TRAGUS);
+      depth = pick < 0.78 ? 0.05 : (pick < 0.9 ? -0.03 : 0.04);
+      strength = 0.72;
+    }
+    p = vec3(along(part, u), depth);
+    // The open ends fade, so particles slip in and out of view as they stream.
+    bright = strength * smoothstep(0.0, 0.06, u) * smoothstep(1.0, 0.94, u);
+    glow = step(0.96, pick) * 0.85;
+  } else if (lane < 2.5) {
+    if (pick < 0.62) {
+      // The earbud's outline: head, stem and eartip.
+      vec2 part = pick < 0.34 ? HEAD : (pick < 0.54 ? STEM : TIP);
+      p = vec3(along(part, u), pick < 0.54 ? 0.12 : 0.08);
+      bright = 1.3;
+    } else if (pick < 0.86) {
+      // A soft fill, so the head reads as a solid shell.
+      float r = 0.9 * sqrt(fract(s.y * 5.7 + s.w * 1.3));
+      float a = u * 6.2832;
+      vec2 q = vec2(cos(a) * HEAD_RADII.x, sin(a) * HEAD_RADII.y) * r;
+      float c = cos(HEAD_TURN);
+      float n = sin(HEAD_TURN);
+      p = vec3(HEAD_CENTRE + vec2(q.x * c - q.y * n, q.x * n + q.y * c), 0.11);
+      bright = 0.4;
+      grain = 0.8;
+    } else {
+      // Three electrodes on the eartip, pulsing in turn.
+      float k = floor(fract(s.y * 3.3 + s.w * 1.7) * 3.0);
+      vec2 e = k < 0.5 ? E0 : (k < 1.5 ? E1 : E2);
+      float a = s.w * 6.2832;
+      p = vec3(e + vec2(cos(a), sin(a)) * 0.008 * sqrt(s.y), 0.13);
+      float beat = 0.5 + 0.5 * sin(t * 2.4 - k * 1.3);
+      glow = 1.0;
+      bright = 0.45 + 0.45 * beat;
+      grain = 1.2 + 0.5 * beat;
+    }
+  } else {
+    float echo = step(0.7, pick);
+    float x = mix(u * SIGNAL, LEAD + u * (SIGNAL - LEAD), echo);
+    float peak;
+    float y = signal(x - echo * 0.08, t, peak);
+    p = vec3(OUTLET.x + x, OUTLET.y + mix(y, 0.55 * y - 0.26, echo), -0.02 * echo);
+    float tail = 1.0 - smoothstep(SIGNAL - 0.45, SIGNAL, x);
+    bright = tail * mix(1.15 * smoothstep(0.0, 0.05, x), 0.4 * smoothstep(LEAD, LEAD + 0.25, x), echo);
+    glow = (1.0 - echo) * clamp(0.5 + peak, 0.0, 1.0);
+    grain = mix(1.0 + 0.5 * peak, 1.25, echo);
+  }
+  p += vec3(vec2(s.w, fract(s.z * 3.7)) - 0.5, s.z - 0.5) * vec3(0.008, 0.008, 0.03);
+  // The ear and earbud sway a little about the outlet, so the signal never leaves its source.
+  if (lane < 2.5) {
+    vec3 o = vec3(OUTLET, 0.0);
+    p = o + yaw(0.12 * sin(t * 0.31)) * (p - o);
+  }
+  return p;
+}
+
 void main() {
   float t = uTime;
-  // Each particle leaves a little later than the last, and every one has arrived by the next stage.
+  // Each particle leaves a little later than the last, and every one has arrived by the next
+  // stage. The traces wind into the ear in order along their length, so each reads as one
+  // thread drawn into it, and the ear lets go signal first, so the signal carries on into the
+  // lattice. Every other change staggers its particles at random.
   float k = floor(uStage);
-  float f = clamp((uStage - k - aSeed.z * 0.35) / 0.65, 0.0, 1.0);
-  float s = min(k + f, 4.0);
+  float strand = floor(aSeed.x * 4.0);
+  bool winding = k == 1.0;
+  bool leaving = k == 2.0;
+  float order = winding
+    ? fract(aSeed.y + t * (0.03 + 0.008 * strand))
+    : (leaving ? (3.0 - strand + aSeed.z) * 0.25 : aSeed.z);
+  float spread = winding || leaving ? 0.5 : 0.35;
+  float f = clamp((uStage - k - order * spread) / (1.0 - spread), 0.0, 1.0);
+  float s = min(k + f, ${LAST});
   mat3 turn = yaw(t * 0.07) * pitch(${START_PITCH.toFixed(2)});
   vec3 mind = turn * aMind * (1.0 + 0.016 * sin(t * 0.9));
   vec3 d = uPointer - mind;
   mind += d * 0.24 * uPull * exp(-dot(d.xy, d.xy) * 2.4);
   vec3 lattice = yaw(t * 0.1) * pitch(0.55) * aLattice;
   vec3 lane = trace(aSeed, t);
+  float glow;
+  float bright;
+  float grain;
+  vec3 heard = ear(aSeed, t, glow, bright, grain);
   vec3 p = mind;
   p = mix(p, lane, smoothstep(0.0, 1.0, s));
-  p = mix(p, lattice, smoothstep(1.0, 2.0, s));
-  p = mix(p, seal(aSeed, t), smoothstep(2.0, 3.0, s));
-  p = mix(p, ledger(aSeed), smoothstep(3.0, 4.0, s));
-  p += (aSeed.xyz - 0.5) * 0.18 * sin(f * 3.1416);
+  p = mix(p, heard, smoothstep(1.0, 2.0, s));
+  p = mix(p, lattice, smoothstep(2.0, 3.0, s));
+  p = mix(p, seal(aSeed, t), smoothstep(3.0, 4.0, s));
+  p = mix(p, ledger(aSeed), smoothstep(4.0, 5.0, s));
+  p += (aSeed.xyz - 0.5) * (winding ? 0.06 : 0.18) * sin(f * 3.1416);
   p *= uPlace.z;
   p.x += uPlace.x;
   p.y += uPlace.y;
@@ -136,17 +275,20 @@ void main() {
   float streaming = smoothstep(0.0, 1.0, s) * (1.0 - smoothstep(1.0, 2.0, s));
   float ends = smoothstep(-1.6, -1.1, lane.x) * smoothstep(2.6, 2.2, lane.x);
   float events = spike(aSeed, t) * streaming;
+  float hearing = smoothstep(1.0, 2.0, s) * (1.0 - smoothstep(2.0, 3.0, s));
 
   float depth = smoothstep(-2.4, 0.8, p.z);
   float alpha = (0.34 + 0.52 * aSeed.y) * depth * mix(1.0, ends, streaming);
-  alpha *= mix(1.0, 0.55 + 0.75 * key, held) * (1.0 + 0.9 * pulse);
+  alpha *= mix(1.0, 0.55 + 0.75 * key, held) * (1.0 + 0.9 * pulse) * mix(1.0, bright, hearing);
 
   float tint = step(0.93, aSeed.x);
   float charge = clamp(rim * 0.6 * held + pulse * 0.85 + events * 0.9 + tint * 0.8, 0.0, 1.0);
+  charge = mix(charge, glow, hearing);
   vec3 light = uInk * mix(1.0, 0.62 + 0.5 * key, held);
   vec3 color = mix(light, uAccent, charge);
 
-  gl_PointSize = uSize * (0.55 + aSeed.w * 0.9) * (1.0 + 0.7 * pulse + 0.5 * events) / -view.z;
+  gl_PointSize = uSize * (0.55 + aSeed.w * 0.9) * (1.0 + 0.7 * pulse + 0.5 * events)
+    * mix(1.0, grain, hearing) / -view.z;
   vColor = vec4(color * alpha, alpha);
   vBody = 0.0;
 }
@@ -228,6 +370,7 @@ export function mount(host: HTMLElement, { stages, anchor, onReady, onFail }: Op
     uAccent: { value: color("--field-accent", "#5b6eff") },
     uBg: { value: color("--field-bg", "#0b0a09") },
     uOcclude: { value: 0.97 },
+    uEar: { value: EAR.points },
   };
   const material = (pass: number) =>
     new RawShaderMaterial({
