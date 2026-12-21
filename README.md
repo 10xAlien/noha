@@ -23,7 +23,7 @@
 ## 30-second judge path
 
 > [!TIP]
-> [Open Noha](https://noha.network) and select **Judge Mode** for a guided tour. For a real transaction, follow [Try it in 5 minutes](#try-it-in-5-minutes). No headset or existing wallet is required.
+> [Open Noha](https://noha.network/?view=onboarding) and select **Judge Mode** for a guided tour. For a real transaction, follow [Try it in 5 minutes](#try-it-in-5-minutes). No headset or existing wallet is required.
 
 > [!IMPORTANT]
 > Stellar testnet only. Noha is unaudited. Use free test XLM and keep your recovery code private. Anyone with access to your browser can replay the same public recordings.

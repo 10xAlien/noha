@@ -1,4 +1,4 @@
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { expect, type Locator, test } from "@playwright/test";
 import { webUrl } from "./loopback";
 import { recordedRates } from "./recorded-rates";
@@ -109,7 +109,7 @@ test("mobile navigation, FAQ and article links work without horizontal page scro
   await question.click();
   await expect(question).toHaveAttribute("aria-expanded", "true");
   const action = page.locator(".site-cta .site-button.primary");
-  await expect(action).toHaveAttribute("href", "/");
+  await expect(action).toHaveAttribute("href", "/?view=console");
   for (const slug of ["research", "about", "security", "developers", "how-it-works"]) {
     const response = await page.goto(`${site}/${slug}`);
     expect(response?.status()).toBe(200);
@@ -235,6 +235,46 @@ test("the wallet and console share the home card under their own title", async (
     await expect(page.locator('meta[property="og:url"]'), path).toHaveCount(0);
     await expect(page, path).toHaveTitle("Noha · Neural Console");
   }
+});
+
+test("website links into the app always name a view", async ({ page }) => {
+  // noha.network sends its bare root to the website, so a bare / link would loop back here.
+  for (const path of ["", "/how-it-works", "/security", "/research", "/developers", "/about"]) {
+    await page.goto(`${site}${path}`);
+    await expect(page.locator('a[href="/"]'), path).toHaveCount(0);
+  }
+  await page.goto(`${site}/faq`);
+  await expect(page.locator('a[href="/"]')).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open console" })).toHaveAttribute(
+    "href",
+    "/?view=console",
+  );
+  await expect(
+    page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Open Noha" }),
+  ).toHaveAttribute("href", "/?view=console");
+});
+
+test("only the bare root of noha.network redirects to the website", async () => {
+  const { redirects } = JSON.parse(await readFile("vercel.json", "utf8"));
+  expect(redirects).toEqual([
+    {
+      source: "/:path*",
+      has: [{ type: "host", value: "www.noha.network" }],
+      destination: "https://noha.network/:path*",
+      permanent: true,
+    },
+    {
+      source: "/",
+      has: [{ type: "host", value: "noha.network" }],
+      // The wallet's own entries keep working: links name a view, and the testnet guard reads network.
+      missing: [
+        { type: "query", key: "view" },
+        { type: "query", key: "network" },
+      ],
+      destination: "/site/",
+      permanent: false,
+    },
+  ]);
 });
 
 test("marketing links reach each page, section and onboarding", async ({ page }) => {

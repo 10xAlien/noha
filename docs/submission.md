@@ -6,7 +6,7 @@ Noha uses a brain recording to unlock a signing key on your device. A Stellar sm
 
 ## Try the demo
 
-Open the [browser wallet](https://noha.network) or run `make demo` with Docker and open [localhost](http://localhost:3000). **Judge Mode** provides a guided tour without submitting transactions.
+Open the [browser wallet](https://noha.network/?view=onboarding) or run `make demo` with Docker and open [localhost](http://localhost:3000). **Judge Mode** provides a guided tour without submitting transactions.
 
 1. Enroll participant 5 with Visit 2 of the [public Muse recordings](datasets.md#docker-replay). Unlock with Visit 4.
 2. Select **Create and fund**. The helper deposits 10 test XLM. **Receive** shows the smart account address. Send 1 XLM there from a second testnet wallet.

@@ -50,7 +50,7 @@ test("The same replay wallet can receive, pay, reopen, enforce policies and reco
     await page.getByLabel("Return visit").selectOption(visit);
     await button("Unlock").click();
   }
-  const response = await page.goto("/");
+  const response = await page.goto("/?view=onboarding");
   expect(response?.headers()["content-security-policy"]).toContain("script-src 'self';");
   await expect(page.getByText("Replayed EEG · public dataset", { exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Participant", exact: true }).selectOption("5");

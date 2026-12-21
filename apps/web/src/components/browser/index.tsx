@@ -424,7 +424,7 @@ export default function BrowserWallet() {
             {fatal ? (
               <GlassPanel>
                 <p role="alert">{fatal}</p>
-                <a href="/">Open testnet</a>
+                <a href="/?view=wallet">Open testnet</a>
               </GlassPanel>
             ) : !vault ? (
               <p role="status">Opening local vault…</p>
