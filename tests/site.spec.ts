@@ -57,12 +57,8 @@ async function expectPlayback(video: Locator) {
     .toEqual({ error: null, playing: true, decoded: true });
 }
 
-test("present-to-pay examples and the chaptered story stay local", async ({ page }) => {
+test("the chaptered story stays local", async ({ page }) => {
   await page.goto(site);
-  const toggle = page.getByRole("switch").first();
-  await expect(toggle).toBeChecked();
-  await toggle.click();
-  await expect(toggle).not.toBeChecked();
   const trigger = page.getByRole("button", { name: /play video/i }).first();
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "The story" });
@@ -105,12 +101,9 @@ test("mobile navigation, FAQ and article links work without horizontal page scro
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(site);
-  const trigger = page.getByRole("button", { name: "Open menu" });
-  await trigger.click();
-  const menu = page.getByRole("dialog", { name: "Menu" });
-  await expect(menu.getByRole("link", { name: "How it works" })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(trigger).toBeFocused();
+  const navigation = page.getByRole("navigation", { name: "Main" });
+  for (const name of ["How it works", "Security", "Get started"])
+    await expect(navigation.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
   await page.getByRole("link", { name: "FAQ", exact: true }).click();
   const question = page.getByRole("button", { name: "Do I need a headset to try it?" });
   await question.click();
@@ -203,6 +196,36 @@ test("story recovers from failed media and restores its controls on a phone", as
   await expect(page.locator("video")).toHaveCount(0);
 });
 
+test("every page shares its own card, title and canonical address", async ({ page, request }) => {
+  const seen = new Set<string>();
+  for (const path of [
+    "",
+    "/how-it-works",
+    "/security",
+    "/research",
+    "/developers",
+    "/about",
+    "/faq",
+  ]) {
+    await page.goto(`${site}${path}`);
+    const meta = (selector: string) => page.locator(selector).getAttribute("content");
+    const card = (await meta('meta[property="og:image"]')) ?? "";
+    expect(card, path).toMatch(/^https:\/\/noha-stellar\.vercel\.app\/ui\/brand\/og[a-z-]*\.png$/);
+    expect(await meta('meta[property="og:url"]')).toBe(
+      `https://noha-stellar.vercel.app/site${path}`,
+    );
+    expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
+    expect(await meta('meta[property="og:image:width"]')).toBe("1200");
+    expect(await meta('meta[property="og:image:height"]')).toBe("630");
+    const image = await request.get(`${webUrl}${new URL(card).pathname}`);
+    expect(image.ok(), card).toBe(true);
+    expect(image.headers()["content-type"]).toBe("image/png");
+    seen.add(card);
+    seen.add(await page.title());
+  }
+  expect(seen.size).toBe(14);
+});
+
 test("marketing links reach each page, section and onboarding", async ({ page }) => {
   await page.goto(site);
   const headings = page.getByRole("heading", { level: 1 });
@@ -223,9 +246,8 @@ test("marketing links reach each page, section and onboarding", async ({ page })
       await expect(start).toHaveAttribute("href", "/?view=onboarding");
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Open menu" }).click();
   await page
-    .getByRole("dialog", { name: "Menu" })
+    .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Get started" })
     .click();
   await expect(page).toHaveURL(`${webUrl}/?view=onboarding`);
@@ -329,26 +351,16 @@ test("browser-only demo locks on drowsiness, exposes receipts and never calls th
   expect(connections).toEqual([]);
 });
 
-test.describe("touch motion", () => {
-  test.use({ hasTouch: true });
-  test("the four landing planes move on touch screens and stop for reduced motion", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto(site);
-    const hero = page.locator(".site-object").first();
-    await hero.scrollIntoViewIfNeeded();
-    const planes = hero.locator("g[data-depth]:has(text)");
-    const transforms = () =>
-      planes.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("transform")));
-    await expect(planes).toHaveCount(4);
-    await expect.poll(async () => new Set((await transforms()).filter(Boolean)).size).toBe(4);
-    const previous = await transforms();
-    await expect
-      .poll(async () => (await transforms()).every((value, i) => value !== previous[i]))
-      .toBe(true);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect.poll(transforms).toEqual([null, null, null, null]);
-  });
+test("the landing signal runs only when motion is allowed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(site);
+  const trace = page.locator(".hero .trace__svg").first();
+  const animation = () => trace.evaluate((el) => getComputedStyle(el).animationName);
+  await expect.poll(animation).toBe("site-trace-run");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(animation).toBe("none");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The signal is the key.");
+  await expect(page.locator(".field__poster")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".field canvas")).toHaveCount(0);
 });

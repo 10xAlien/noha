@@ -1,104 +1,151 @@
 import type { ReactNode } from "react";
-import { MarketingNav } from "./controls";
-import { Icon, LinkButton, Logo, type SitePage, Start } from "./kit";
+// The display face with its width axis (HEXP), for the oversized type. Same family name as the
+// layout's weight-only file, so the console keeps its smaller font.
+import "@fontsource-variable/readex-pro/full.css";
+import { Reveal } from "./controls";
+import { Icon, LinkButton, Mark, nav, type SitePage, Start, startLabel } from "./kit";
 import { consoleLink, hosted, pitchDeck } from "./links";
 import { Story } from "./Story";
 import "./site.css";
 import "./charts.css";
 
+export function Masthead({ page }: { page?: SitePage }) {
+  return (
+    <header className="masthead">
+      <div className="capsule capsule--brand">
+        <a className="wordmark" href="/site" aria-label="Noha home">
+          <Mark />
+          <span className="wordmark__name" aria-hidden="true">
+            noha
+          </span>
+        </a>
+        <span className="status">
+          <span className="status__dot" aria-hidden="true" />
+          Testnet
+        </span>
+      </div>
+      <nav className="capsule capsule--nav" aria-label="Main">
+        {(["how-it-works", "security"] as const).map((slug) => (
+          <a
+            key={slug}
+            className="nav-link"
+            href={`/site/${slug}`}
+            aria-current={page === slug ? "page" : undefined}
+          >
+            {nav[slug]}
+          </a>
+        ))}
+        <a className="nav-cta" href={consoleLink("onboarding")}>
+          <span className="nav-cta__long">{startLabel}</span>
+          <span className="nav-cta__short" aria-hidden="true">
+            {hosted ? "Demo" : "Start"}
+          </span>
+          <Icon name="arrow-right" />
+        </a>
+      </nav>
+    </header>
+  );
+}
+
 function Footer() {
   const links: [string, string, boolean?][] = [
-    ["How it works", "/site/how-it-works"],
-    ["Security", "/site/security"],
-    ["Research", "/site/research"],
-    ["Developers", "/site/developers"],
-    ["About", "/site/about"],
-    ["FAQ", "/site/faq"],
+    ...Object.entries(nav).map(([slug, label]): [string, string] => [label, `/site/${slug}`]),
     ["Attack Lab", consoleLink("attacks")],
     ...(hosted ? [] : ([["Authentication", consoleLink("authentication")]] as [string, string][])),
     ["Pitch deck", pitchDeck, true],
+    ["Open Noha", consoleLink()],
   ];
   return (
-    <footer className="site-footer">
-      <div className="site-wrap">
-        <div className="site-footer-top">
-          <div>
-            <Logo />
-            <p>A Stellar wallet you unlock with your brain signal.</p>
-          </div>
-          <nav aria-label="Footer">
-            {links.map(([label, href, external]) => (
-              <a
-                key={label}
-                href={href}
-                {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-              >
-                {label}
-              </a>
-            ))}
-          </nav>
-        </div>
-        <div className="site-footer-base">
-          <span>© 2026 Noha</span>
-          <span>Stellar testnet · unaudited · no real funds</span>
-          <a href={consoleLink()}>
-            Open Noha <Icon name="arrow-right" />
-          </a>
-        </div>
+    <footer className="footer theme-dark">
+      <div className="wrap footer__grid">
+        <p className="footer__line">A Stellar wallet you unlock with your brain signal.</p>
+        <nav className="footer__nav mono" aria-label="Footer">
+          {links.map(([label, href, external]) => (
+            <a
+              key={label}
+              href={href}
+              {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+            >
+              {label}
+            </a>
+          ))}
+        </nav>
+        <p className="footer__legal mono">
+          <span>© 2026 Noha</span> · <span>Stellar testnet</span> · <span>unaudited</span> ·{" "}
+          <span>no real funds</span>
+        </p>
       </div>
-      <div className="site-footer-mark" aria-hidden="true">
+      <p className="footer__mark" aria-hidden="true">
         noha
-      </div>
+      </p>
     </footer>
   );
 }
+
 const destinations: Partial<Record<SitePage, [string, string]>> = {
   security: [consoleLink("attacks"), "Open Attack Lab"],
   research: [consoleLink("transparency"), "View results"],
   faq: [consoleLink(), "Open console"],
 };
 
-export function Actions({ page }: { page?: SitePage }) {
-  const next = page && destinations[page];
-  return (
-    <div className="site-actions">
-      {next ? (
-        <LinkButton href={next[0]} primary icon="arrow-right">
-          {next[1]}
-        </LinkButton>
-      ) : (
-        <Start />
-      )}
-      <Story />
-    </div>
-  );
-}
 export function Site({
   children,
   page,
-  title = "Your mind is the key.",
+  title = "See it for yourself.",
   lede = hosted
     ? "Replay public EEG summaries, try a simulated payment and inspect archived testnet receipts."
     : "Use public EEG to enroll and unlock your wallet. Review a testnet payment and sign it with a separate recording.",
+  more,
 }: {
   children: ReactNode;
   page?: SitePage;
-  title?: string;
+  title?: ReactNode;
   lede?: string;
+  /** A second link under the main action. */
+  more?: [href: string, label: string];
 }) {
+  const next = page && destinations[page];
   return (
-    <div className={page ? "marketing" : "marketing site-home"}>
-      <MarketingNav page={page} />
-      <main>
+    <div className={page ? `marketing page-${page}` : "marketing home"}>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <Masthead page={page} />
+      <main id="main" tabIndex={-1}>
         {children}
-        <section className="site-wrap site-cta">
-          <h2>{title}</h2>
-          <p>{lede}</p>
-          <Actions page={page} />
-          <small>Stellar testnet · no real funds</small>
+        <section className="closing site-cta theme-dark" aria-labelledby="closing-title">
+          <div className="wrap">
+            <div className="closing__head">
+              <h2 className="closing__title" id="closing-title" data-reveal>
+                {title}
+              </h2>
+            </div>
+            <div className="closing__body" data-reveal>
+              <p>{lede}</p>
+              <div className="actions">
+                {next ? (
+                  <LinkButton href={next[0]} primary icon="arrow-right">
+                    {next[1]}
+                  </LinkButton>
+                ) : (
+                  <Start />
+                )}
+                {more && (
+                  <LinkButton href={more[0]} icon="arrow-right">
+                    {more[1]}
+                  </LinkButton>
+                )}
+                <Story />
+              </div>
+              <p className="mono closing__status">
+                <span>Stellar testnet</span> · <span>unaudited</span> · <span>no real funds</span>
+              </p>
+            </div>
+          </div>
         </section>
       </main>
       <Footer />
+      <Reveal />
     </div>
   );
 }

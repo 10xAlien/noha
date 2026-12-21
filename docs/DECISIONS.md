@@ -192,3 +192,13 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Hold each landing chapter on screen while the particle field morphs, then stack the sections so each one covers the last. Both stay in plain document flow for reduced motion.
 - Play the signature replay on its own when it scrolls into view. It never signs anything.
 - Keep the demo video notice in the README only.
+
+## 2026-12-21 · Website, signal pass
+
+- Rebuild the website around the line The signal is the key. The landing pairs a still particle mind with four running EEG channels, and each page head runs one channel. Three.js keeps its guards: it loads after idle and never for reduced motion or a software GPU, and the poster paints first.
+- Scope the night, paper and volt palette and Readex Pro's width axis to the website. The wallet, console and demo keep Neural Glass.
+- Keep the header to the wordmark, a Testnet badge, How it works, Security and Get started. This replaces the header rule of the second pass. Every page stays in the footer, and Authentication stays local-only.
+- Size the hero word and the footer wordmark with container query units rather than script.
+- Give each website page its own 1,200 × 630 share card. `node scripts/og.mjs` draws them from the page's headline and channel; set `NOHA_BROWSER=chrome` to use the installed Chrome. Cards and canonical links keep noha-stellar.vercel.app. The early briefs name noha.network, which did not resolve on 17 December, so the switch waits for the owner.
+- Name illustrated screens and prints as illustrations in their accessible labels. The visible captions were dropped at the owner's request.
+- Darken the header glass so its labels keep 4.5:1 contrast over the light sections.

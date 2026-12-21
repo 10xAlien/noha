@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { Icon, Logo, nav, type SitePage, Start } from "./kit";
+import { Icon } from "./kit";
 
 // Disable JS-only actions until their event handlers are attached.
 export function useInteractive() {
@@ -9,57 +9,38 @@ export function useInteractive() {
   return ready;
 }
 
-export function MarketingNav({ page }: { page?: SitePage }) {
-  const ready = useInteractive();
-  const popup = useRef<HTMLDialogElement>(null);
-  const [scrolled, setScrolled] = useState(false);
+// Rises sections into view as they scroll in. Only what starts below the fold waits, so
+// nothing on screen hides after the page loads; reduced motion skips it.
+export function Reveal() {
   useEffect(() => {
-    const check = () => setScrolled(window.scrollY > 8);
-    check();
-    window.addEventListener("scroll", check, { passive: true });
-    return () => window.removeEventListener("scroll", check);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!("IntersectionObserver" in window)) return;
+    const below = (el: Element) => el.getBoundingClientRect().top > innerHeight;
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          target.classList.add("is-in");
+          target.classList.remove("pending");
+          watcher.unobserve(target);
+        }
+      },
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.08 },
+    );
+    for (const el of document.querySelectorAll("[data-reveal]")) {
+      if (!below(el)) continue;
+      el.classList.add("reveal");
+      watcher.observe(el);
+    }
+    // The manifesto's echo opens once the title is in view.
+    for (const el of document.querySelectorAll("[data-echoes]")) {
+      if (!below(el)) continue;
+      el.classList.add("pending");
+      watcher.observe(el);
+    }
+    return () => watcher.disconnect();
   }, []);
-  const links = Object.entries(nav)
-    .filter(([href]) => href !== "faq")
-    .map(([href, label]) => (
-      <a key={href} href={`/site/${href}`} aria-current={page === href ? "page" : undefined}>
-        {label}
-        <Icon name="arrow-right" />
-      </a>
-    ));
-  return (
-    <header className={scrolled ? "site-nav-wrap scrolled" : "site-nav-wrap"}>
-      <nav aria-label="Main" className="site-nav">
-        <Logo />
-        <div className="site-links">{links}</div>
-        <div className="site-actions">
-          <Start />
-          <button
-            type="button"
-            aria-label="Open menu"
-            disabled={!ready}
-            onClick={() => {
-              popup.current?.showModal();
-              popup.current?.querySelector<HTMLAnchorElement>("nav a")?.focus();
-            }}
-          >
-            <Icon name="menu" />
-          </button>
-        </div>
-      </nav>
-      <dialog ref={popup} aria-label="Menu" className="site-menu">
-        <div className="site-between">
-          <Logo />
-          <button type="button" aria-label="Close menu" onClick={() => popup.current?.close()}>
-            <Icon name="close" />
-          </button>
-        </div>
-        <nav aria-label="Mobile">{links}</nav>
-        <small>Stellar testnet · no real funds</small>
-        <Start />
-      </dialog>
-    </header>
-  );
+  return null;
 }
 
 export function CodeBlock({ language, code }: { language: string; code: string }) {
@@ -126,7 +107,7 @@ export function FAQItem({
 export function StoryRail({ labels }: { labels: string[] }) {
   const [current, setCurrent] = useState(0);
   useEffect(() => {
-    const steps = Array.from(document.querySelectorAll(".site-step"));
+    const steps = Array.from(document.querySelectorAll("[data-step]"));
     // The reading line stays below the nav even for steps taller than the viewport.
     function follow() {
       const index = steps.findLastIndex(
@@ -142,9 +123,17 @@ export function StoryRail({ labels }: { labels: string[] }) {
       window.removeEventListener("resize", follow);
     };
   }, []);
+  // On narrow screens the rail scrolls sideways: keep the current step in it.
+  const rail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = rail.current;
+    const link = nav?.querySelectorAll("a")[current];
+    if (!nav || !link || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2 });
+  }, [current]);
   return (
-    <nav className="site-rail" aria-label="On this page">
-      <small>On this page</small>
+    <nav className="site-rail" aria-label="On this page" ref={rail}>
+      <p className="mono">On this page</p>
       {labels.map((label, i) => (
         <a href={`#step-${i + 1}`} key={label} aria-current={current === i ? "step" : undefined}>
           {label}

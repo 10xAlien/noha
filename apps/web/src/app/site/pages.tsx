@@ -2,12 +2,13 @@ import type { EngineEvent } from "@noha/protocol";
 import v6 from "../../../../../ml/metrics/muse-v6.json";
 import { SignatureMatrix, StatBlock } from "./charts";
 import { CodeBlock, FAQItem } from "./controls";
-import { Features, LinkButton, Notes, Receipt, Rows, SectionHeader } from "./kit";
+import { Features, LinkButton, Notes, PageBody, Receipt, Rows, SectionHeader } from "./kit";
 import { consoleLink } from "./links";
+import { Checks } from "./sections";
 
 export function About() {
   return (
-    <>
+    <PageBody>
       <section>
         <SectionHeader eyebrow="Principles" title="What we hold to.">
           Four rules guide the product.
@@ -84,116 +85,76 @@ export function About() {
           </small>
         </div>
       </section>
-    </>
+    </PageBody>
   );
 }
 
 export function Security() {
   return (
     <>
-      <section>
-        <SectionHeader
-          eyebrow="Four checks"
-          title={
-            <>
-              Four checks,
-              <br />
-              one payment.
-            </>
-          }
-        >
-          Each check can stop a payment. Two run on your device and two run inside the account
-          contract on Stellar.
-        </SectionHeader>
-        <Features
-          items={[
-            [
-              "user-check",
-              "Recover the signer",
-              "The return recording and device key must recover the signer from enrollment.",
-              "On device · EEG match",
-            ],
-            [
-              "eye",
-              "Check the instruction",
-              "Check the full recipient and amount. Your signature binds both to this payment.",
-              "On device · payment review",
-            ],
-            [
-              "signature",
-              "Verify the owner signature",
-              "The account verifies the owner’s signature before it accepts a payment.",
-              "On chain · ML-DSA-44",
-            ],
-            [
-              "heartbeat",
-              "Present, and within limits",
-              "The account checks the owner’s heartbeat and enforces a separate daily limit for the agent.",
-              "On chain · spending policy",
-            ],
-          ]}
-        />
-      </section>
-      <section id="threats">
-        <SectionHeader eyebrow="Threats" title="What we defend against.">
-          Follow a threat through the checks, then inspect two refused testnet payments.
-        </SectionHeader>
-        <div className="site-panel">
-          <Rows
-            items={[
-              [
-                "Someone else wears the headset",
-                "Weighted model · 0/1,125 other-person signatures observed per lab run",
-              ],
-              [
-                "A recording of your signal",
-                "Replay accepts stored EEG. The separate blink trial tests a fresh cue.",
-              ],
-              [
-                "A damaged signature",
-                <>
-                  Contract refusal · <Receipt kind="invalid" />
-                </>,
-              ],
-              [
-                "Spending after you leave",
-                <>
-                  Expired heartbeat · <Receipt kind="expired" />
-                </>,
-              ],
-              [
-                "The fee payer’s key is compromised",
-                "Separate account signature · simulated quantum break",
-              ],
-              [
-                "A backup is copied",
-                "The encrypted file needs its recovery code. Store them separately.",
-              ],
-            ]}
-          />
-        </div>
-        <LinkButton href={consoleLink("attacks")} icon="flask">
-          Open the Attack Lab
-        </LinkButton>
-      </section>
-      <section id="limits">
-        <SectionHeader eyebrow="Limitations" title="What the tests show.">
-          Read the observations alongside the setup that produced them.
-        </SectionHeader>
-        <div className="site-panel">
-          <Notes>
-            {[
-              "The Weighted model verified 65 to 67 of 75 owner attempts a month later.",
-              "The lab model accepted 2 to 3 of 231 other-person attempts on Muse 2. With a signal check, the wearable model accepted 0 of 440 on later visits.",
-              "The earlier joint model verified 1 to 3 of 1,125 attempts by other people.",
-              "The 61-channel cap accepted 1 of 675 attempts by other people.",
-              "The live inlet validates stream metadata. It cannot authenticate a headset.",
-              "The wallet matches recorded EEG. A separate blink trial simulates responses.",
-              "The software is unaudited and runs on Stellar testnet.",
-            ]}
-          </Notes>
-        </div>
-      </section>
+      <Checks kicker="Four checks" />
+      <PageBody>
+        <section id="threats">
+          <SectionHeader eyebrow="Threats" title="What we defend against.">
+            Follow a threat through the checks, then inspect two refused testnet payments.
+          </SectionHeader>
+          <div className="site-panel">
+            <Rows
+              items={[
+                [
+                  "Someone else wears the headset",
+                  "Weighted model · 0/1,125 other-person signatures observed per lab run",
+                ],
+                [
+                  "A recording of your signal",
+                  "Replay accepts stored EEG. The separate blink trial tests a fresh cue.",
+                ],
+                [
+                  "A damaged signature",
+                  <>
+                    Contract refusal · <Receipt kind="invalid" />
+                  </>,
+                ],
+                [
+                  "Spending after you leave",
+                  <>
+                    Expired heartbeat · <Receipt kind="expired" />
+                  </>,
+                ],
+                [
+                  "The fee payer’s key is compromised",
+                  "Separate account signature · simulated quantum break",
+                ],
+                [
+                  "A backup is copied",
+                  "The encrypted file needs its recovery code. Store them separately.",
+                ],
+              ]}
+            />
+          </div>
+          <LinkButton href={consoleLink("attacks")} icon="flask">
+            Open the Attack Lab
+          </LinkButton>
+        </section>
+        <section id="limits">
+          <SectionHeader eyebrow="Limitations" title="What the tests show.">
+            Read the observations alongside the setup that produced them.
+          </SectionHeader>
+          <div className="site-panel">
+            <Notes>
+              {[
+                "The Weighted model verified 65 to 67 of 75 owner attempts a month later.",
+                "The lab model accepted 2 to 3 of 231 other-person attempts on Muse 2. With a signal check, the wearable model accepted 0 of 440 on later visits.",
+                "The earlier joint model verified 1 to 3 of 1,125 attempts by other people.",
+                "The 61-channel cap accepted 1 of 675 attempts by other people.",
+                "The live inlet validates stream metadata. It cannot authenticate a headset.",
+                "The wallet matches recorded EEG. A separate blink trial simulates responses.",
+                "The software is unaudited and runs on Stellar testnet.",
+              ]}
+            </Notes>
+          </div>
+        </section>
+      </PageBody>
     </>
   );
 }
@@ -257,25 +218,32 @@ const groups = [
 ] as const;
 export function FAQ() {
   return (
-    <div className="site-sidebar faq">
-      <aside className="site-stack">
-        <h3>Still unsure?</h3>
-        <p>See the recordings, comparisons and observed results.</p>
-        <LinkButton href="/site/research" icon="chart">
-          Read the research
-        </LinkButton>
-      </aside>
-      <div>
-        {groups.map(([name, items], index) => (
-          <section key={name}>
-            <small>{name}</small>
-            {items.map(([question, answer], i) => (
-              <FAQItem key={question} question={question} answer={answer} initial={!index && !i} />
-            ))}
-          </section>
-        ))}
+    <PageBody>
+      <div className="site-sidebar faq">
+        <aside className="site-stack">
+          <h3>Still unsure?</h3>
+          <p>See the recordings, comparisons and observed results.</p>
+          <LinkButton href="/site/research" icon="chart">
+            Read the research
+          </LinkButton>
+        </aside>
+        <div>
+          {groups.map(([name, items], index) => (
+            <section key={name}>
+              <small>{name}</small>
+              {items.map(([question, answer], i) => (
+                <FAQItem
+                  key={question}
+                  question={question}
+                  answer={answer}
+                  initial={!index && !i}
+                />
+              ))}
+            </section>
+          ))}
+        </div>
       </div>
-    </div>
+    </PageBody>
   );
 }
 
@@ -305,7 +273,7 @@ const example = {
 } satisfies EngineEvent;
 export function Developers() {
   return (
-    <>
+    <PageBody>
       <section>
         <SectionHeader eyebrow="Quick start" title="One command.">
           Start Docker with Compose, then run this from the repository root. Open the local URL
@@ -390,7 +358,7 @@ export function Developers() {
           </div>
         </div>
       </section>
-    </>
+    </PageBody>
   );
 }
 
@@ -418,7 +386,7 @@ function fraction(count: string) {
 }
 export function Research() {
   return (
-    <>
+    <PageBody>
       <div className="site-stats">
         <StatBlock
           value="0/1,125"
@@ -709,6 +677,6 @@ export function Research() {
           </article>
         </div>
       </section>
-    </>
+    </PageBody>
   );
 }

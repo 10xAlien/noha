@@ -12,7 +12,7 @@ Both local production runs passed all 25 Chrome tests. The [v4.1 Muse flow](../t
 
 The [browser journal](MUSE_V4_1_TRANSACTIONS.md) covers replay instructions and simulated transactions. Tests open Authentication through the landing page and phone navigation, reject a different wearer, verify separate unlock and payment receipts, restore the signer on mobile and require another unlock after encrypted import. The Transparency screen serves the exact local study reports.
 
-The [identity test](../tests/identity.spec.ts) measures radial displacement at 180 bearings on each of four lines. It checks ordering, movement, reduced motion and resumption. The [landing test](../tests/site.spec.ts) checks independent planes on touch screens. Approval keeps all four contours during signing. Hidden tabs and offscreen illustrations pause the drawing loop.
+The [identity test](../tests/identity.spec.ts) measures radial displacement at 180 bearings on each of four lines. It checks ordering, movement, reduced motion and resumption. The [landing test](../tests/site.spec.ts) checks that the hero signal stops for reduced motion. Approval keeps all four contours during signing. Hidden tabs and offscreen illustrations pause the drawing loop.
 
 ## Earlier wearable release
 
@@ -44,7 +44,7 @@ The local review used Chrome via `NOHA_BROWSER=chrome`. CI runs the production b
 | [Judge mode and Attack Lab](../tests/monitor.spec.ts) | All eleven steps work by keyboard at 1440 and 390 px. The tour preserves history. All ten local checks return results. A failed request shows an unavailable check. |
 | [Identity](../tests/identity.spec.ts) | Practice enrollment pauses on contact loss. Restore rejects the wrong signal or code. Reissue locks the account. |
 | [Wallet and agents](../tests/wallet.spec.ts) | Checksum, seven-decimal precision, daily cap, modal focus, history, merchant approval and denial. |
-| [Website](../tests/site.spec.ts) | Navigation, mobile width, chapter controls, copy buttons, local fonts and artwork, evidence links and 404 handling. |
+| [Website](../tests/site.spec.ts) | Navigation, mobile width, chapter controls, copy buttons, local fonts and artwork, share cards, evidence links and 404 handling. |
 | [Public replay](../tests/replay.spec.ts) | Source labels, archived controls, study cohorts, cross-day enrollment and refusal, restore, signing, downloaded verification, virtual WebAuthn, reissue and mobile agent approval. |
 
 ## Browser testnet run

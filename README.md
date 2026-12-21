@@ -118,7 +118,7 @@ The [account](contracts/noha-guarded/src/lib.rs) measures heartbeat age using le
 | **MOCK** | `NOHA_MOCK=1 make demo` or `make dev` | Synthetic signals, simulated balances and local controls. No ledger submissions. |
 | **LIVE** | `make live` on the host with a [Muse S Athena and local LSL publisher](docs/LIVE.md) | Consent, contact checks, measured wake state, blink prompts and local signing. Physical headset validation remains open. |
 
-**MOCK** marks the software admin factors used for real agent revocation and a simulated fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The [headset switches](https://noha-stellar.vercel.app/site) illustrate a mock presence window. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
+**MOCK** marks the software admin factors used for real agent revocation and a simulated fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The website's [presence window](https://noha-stellar.vercel.app/site/how-it-works#step-5) is an illustration. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
 
 ## Attack Lab
 
