@@ -7,9 +7,9 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/:path(.*)",
       "has": [{ "type": "host", "value": "www.noha.network" }],
-      "destination": "https://noha.network/:path*",
+      "destination": "https://noha.network/:path",
       "permanent": true
     },
     {

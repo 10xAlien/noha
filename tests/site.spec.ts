@@ -258,9 +258,10 @@ test("only the bare root of noha.network redirects to the website", async () => 
   const { redirects } = JSON.parse(await readFile("vercel.json", "utf8"));
   expect(redirects).toEqual([
     {
-      source: "/:path*",
+      // Vercel matches sources strictly, so the pattern must take trailing slashes and the root.
+      source: "/:path(.*)",
       has: [{ type: "host", value: "www.noha.network" }],
-      destination: "https://noha.network/:path*",
+      destination: "https://noha.network/:path",
       permanent: true,
     },
     {
