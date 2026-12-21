@@ -73,13 +73,10 @@ export const pages = {
 } as const;
 export type PageKey = keyof typeof pages;
 
-export const cardPath = (key: PageKey) =>
-  key === "home" ? "/ui/brand/og.png" : `/ui/brand/og-${key}.png`;
-
-export function pageMetadata(key: PageKey): Metadata {
-  const { path, label, title, headline, description } = pages[key];
-  const image = {
-    url: cardPath(key),
+function card(key: PageKey) {
+  const { label, headline } = pages[key];
+  return {
+    url: key === "home" ? "/ui/brand/og.png" : `/ui/brand/og-${key}.png`,
     width: 1200,
     height: 630,
     type: "image/png",
@@ -88,6 +85,30 @@ export function pageMetadata(key: PageKey): Metadata {
         ? "Noha: a mind drawn in particles over the line The signal is the key."
         : `Noha ${label}: ${headline.join(" ")}`,
   };
+}
+
+/** Share tags for the routes outside the website: the wallet at / and the console at /demo.
+ * They show the home card and line, and leave the app's own page title as it is. */
+export function appShareMetadata(): Metadata {
+  const { title, description } = pages.home;
+  const image = card("home");
+  return {
+    metadataBase: new URL(siteUrl),
+    openGraph: {
+      type: "website",
+      siteName: "Noha",
+      locale: "en_US",
+      title,
+      description,
+      images: [image],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
+}
+
+export function pageMetadata(key: PageKey): Metadata {
+  const { path, title, description } = pages[key];
+  const image = card(key);
   return {
     // Share cards and canonical links need absolute URLs, also in the self-hosted export.
     metadataBase: new URL(siteUrl),

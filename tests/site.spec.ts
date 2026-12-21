@@ -224,6 +224,19 @@ test("every page shares its own card, title and canonical address", async ({ pag
   expect(seen.size).toBe(14);
 });
 
+test("the wallet and console share the home card under their own title", async ({ page }) => {
+  for (const path of ["/", "/demo"]) {
+    await page.goto(`${webUrl}${path}`);
+    const meta = (selector: string) => page.locator(selector).getAttribute("content");
+    expect(await meta('meta[property="og:image"]'), path).toBe(
+      "https://noha.network/ui/brand/og.png",
+    );
+    expect(await meta('meta[name="twitter:card"]'), path).toBe("summary_large_image");
+    await expect(page.locator('meta[property="og:url"]'), path).toHaveCount(0);
+    await expect(page, path).toHaveTitle("Noha · Neural Console");
+  }
+});
+
 test("marketing links reach each page, section and onboarding", async ({ page }) => {
   await page.goto(site);
   const headings = page.getByRole("heading", { level: 1 });

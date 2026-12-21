@@ -4,8 +4,11 @@ import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/readex-pro";
 import "../../../../packages/ui/tokens.css";
 import "@/styles/ui.css";
+import { appShareMetadata } from "./site/meta";
 
 export const metadata = {
+  // Website pages replace these share tags with their own.
+  ...appShareMetadata(),
   icons: {
     icon: [
       { url: "/ui/brand/logo-mark.svg", type: "image/svg+xml" },
