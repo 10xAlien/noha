@@ -7,9 +7,9 @@
 <h1 align="center">Noha</h1>
 <p align="center"><strong>Your mind is the key.</strong></p>
 <p align="center">
-  <a href="https://noha-stellar.vercel.app"><img alt="Live app" src="https://img.shields.io/badge/Live_app-12624E?style=for-the-badge&amp;logo=vercel&amp;logoColor=white"></a>
+  <a href="https://noha.network"><img alt="Live app" src="https://img.shields.io/badge/Live_app-12624E?style=for-the-badge&amp;logo=vercel&amp;logoColor=white"></a>
   <a href="https://www.figma.com/deck/bDO2iofSGTORwdUjRqRVZ6/Noha?node-id=5-1345&amp;t=31hxxnA2l7opsPxr-1"><img alt="Pitch deck" src="https://img.shields.io/badge/Pitch_deck-34334E?style=for-the-badge&amp;logo=figma&amp;logoColor=white"></a>
-  <a href="https://noha-stellar.vercel.app/story/trailer.mp4"><img alt="Trailer · 1:00" src="docs/assets/trailer.svg"></a>
+  <a href="https://noha.network/story/trailer.mp4"><img alt="Trailer · 1:00" src="docs/assets/trailer.svg"></a>
   <a href="#demo-video"><img alt="Demo video · coming soon" src="https://img.shields.io/badge/Demo_video-coming_soon-705139?style=for-the-badge"></a>
   <a href="#quick-start"><img alt="Run locally" src="https://img.shields.io/badge/Run_locally-17578D?style=for-the-badge&amp;logo=docker&amp;logoColor=white"></a>
 </p>
@@ -23,7 +23,7 @@
 ## 30-second judge path
 
 > [!TIP]
-> [Open Noha](https://noha-stellar.vercel.app) and select **Judge Mode** for a guided tour. For a real transaction, follow [Try it in 5 minutes](#try-it-in-5-minutes). No headset or existing wallet is required.
+> [Open Noha](https://noha.network) and select **Judge Mode** for a guided tour. For a real transaction, follow [Try it in 5 minutes](#try-it-in-5-minutes). No headset or existing wallet is required.
 
 > [!IMPORTANT]
 > Stellar testnet only. Noha is unaudited. Use free test XLM and keep your recovery code private. Anyone with access to your browser can replay the same public recordings.
@@ -118,7 +118,7 @@ The [account](contracts/noha-guarded/src/lib.rs) measures heartbeat age using le
 | **MOCK** | `NOHA_MOCK=1 make demo` or `make dev` | Synthetic signals, simulated balances and local controls. No ledger submissions. |
 | **LIVE** | `make live` on the host with a [Muse S Athena and local LSL publisher](docs/LIVE.md) | Consent, contact checks, measured wake state, blink prompts and local signing. Physical headset validation remains open. |
 
-**MOCK** marks the software admin factors used for real agent revocation and a simulated fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The website's [presence window](https://noha-stellar.vercel.app/site/how-it-works#step-5) is an illustration. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
+**MOCK** marks the software admin factors used for real agent revocation and a simulated fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The website's [presence window](https://noha.network/site/how-it-works#step-5) is an illustration. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
 
 ## Attack Lab
 
@@ -196,7 +196,7 @@ To run the end-to-end test, leave `make demo` running and open a second terminal
 
 ```sh
 BASE_URL=http://localhost:3000 make test-journey
-BASE_URL=https://noha-stellar.vercel.app make test-journey
+BASE_URL=https://noha.network make test-journey
 ```
 
 For the offline walkthrough, start `NOHA_MOCK=1 make demo` and run `NOHA_EXPECT_MODE=MOCK make test-demo`. Run `node scripts/check-links.mjs` to check the documentation and app links.

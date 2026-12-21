@@ -5,9 +5,9 @@ import type { Metadata } from "next";
 // card carry the same EEG channel. This file has no runtime imports, so that script can read
 // it directly.
 
-/** The address in shared links: the Vercel production domain the site already used. The early
- * briefs name noha.network instead; change it here and redraw the cards once one is confirmed. */
-export const siteUrl = "https://noha-stellar.vercel.app";
+/** The address in shared links and canonical URLs. The cards print its host, so redraw them
+ * with scripts/og.mjs after a change. */
+export const siteUrl = "https://noha.network";
 
 export const pages = {
   home: {

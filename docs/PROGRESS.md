@@ -7,7 +7,7 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 - [x] Verify testnet, GitHub and Vercel access. Stop eleven stale local Noha sessions.
 - [x] Run real public replay, wake screening, an encrypted vault and Guarded transactions in the browser.
 - [x] Check the static build and the local encrypted mirror. Verify the ten refusals and incoming payments.
-- [x] Publish [Noha on Vercel](https://noha-stellar.vercel.app) with no app environment variables or hosted functions. Verify the CSP and mobile layouts.
+- [x] Publish [Noha on Vercel](https://noha.network) with no app environment variables or hosted functions. Verify the CSP and mobile layouts.
 - [x] Repeat the deposit in Chrome, send the complete 20 XLM to a second Guarded account and verify zero remaining stroops on testnet.
 - [x] Run the production Playwright journey in Chrome. Confirm both deposits, the owner transfer, all ten failed attempts, agent payment and revocation, vault recovery and Judge Mode.
 - [x] Run the same journey on a fresh GitHub checkout with `make demo` in 4.8 minutes. The [receipt pairs](BROWSER_RECEIPTS.md) document both successful runs and all 20 refusals.

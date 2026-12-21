@@ -44,5 +44,5 @@ Testnet data can expire. Follow the [walkthrough](../README.md#try-it-in-5-minut
 
 ```sh
 BASE_URL=http://localhost:3000 make test-journey
-BASE_URL=https://noha-stellar.vercel.app make test-journey
+BASE_URL=https://noha.network make test-journey
 ```

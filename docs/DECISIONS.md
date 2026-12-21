@@ -199,6 +199,6 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Scope the night, paper and volt palette and Readex Pro's width axis to the website. The wallet, console and demo keep Neural Glass.
 - Keep the header to the wordmark, a Testnet badge, How it works, Security and Get started. This replaces the header rule of the second pass. Every page stays in the footer, and Authentication stays local-only.
 - Size the hero word and the footer wordmark with container query units rather than script.
-- Give each website page its own 1,200 × 630 share card. `node scripts/og.mjs` draws them from the page's headline and channel; set `NOHA_BROWSER=chrome` to use the installed Chrome. Cards and canonical links keep noha-stellar.vercel.app. The early briefs name noha.network, which did not resolve on 17 December, so the switch waits for the owner.
+- Give each website page its own 1,200 × 630 share card. `node scripts/og.mjs` draws them from the page's headline and channel; set `NOHA_BROWSER=chrome` to use the installed Chrome. Cards, canonical links, the README and the guides use noha.network at the owner's direction. The 18 December receipts still name the Vercel address their run used.
 - Name illustrated screens and prints as illustrations in their accessible labels. The visible captions were dropped at the owner's request.
 - Darken the header glass so its labels keep 4.5:1 contrast over the light sections.

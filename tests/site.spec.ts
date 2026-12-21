@@ -210,10 +210,8 @@ test("every page shares its own card, title and canonical address", async ({ pag
     await page.goto(`${site}${path}`);
     const meta = (selector: string) => page.locator(selector).getAttribute("content");
     const card = (await meta('meta[property="og:image"]')) ?? "";
-    expect(card, path).toMatch(/^https:\/\/noha-stellar\.vercel\.app\/ui\/brand\/og[a-z-]*\.png$/);
-    expect(await meta('meta[property="og:url"]')).toBe(
-      `https://noha-stellar.vercel.app/site${path}`,
-    );
+    expect(card, path).toMatch(/^https:\/\/noha\.network\/ui\/brand\/og[a-z-]*\.png$/);
+    expect(await meta('meta[property="og:url"]')).toBe(`https://noha.network/site${path}`);
     expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
     expect(await meta('meta[property="og:image:width"]')).toBe("1200");
     expect(await meta('meta[property="og:image:height"]')).toBe("630");
