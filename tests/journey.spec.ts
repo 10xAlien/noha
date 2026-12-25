@@ -23,6 +23,14 @@ test("The same replay wallet can receive, pay, reopen, enforce policies and reco
   const errors: string[] = [];
   const ws: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    // The app repeats dropped requests itself. Everything else, such as a CSP violation, fails.
+    if (text.startsWith("Failed to load resource: net::"))
+      console.log(text, message.location().url);
+    else errors.push(text);
+  });
   page.on("websocket", (socket) => ws.push(socket.url()));
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const nav = (name: string) =>
