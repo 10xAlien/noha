@@ -15,6 +15,7 @@ A Stellar testnet smart account checks signatures, presence and spending rules.
 - For development use [Node](.node-version), Corepack, uv and rustup. Run `make setup` and `corepack pnpm exec playwright install chromium`. Use `make dev` for mock controls or [`make live`](docs/LIVE.md) for a native headset.
 - Run `make check` and `make test` before each commit. Run `make build` to verify the web build.
 - Use `make deploy-testnet` to deploy the checksummed Wasm and update [public IDs](deployments/testnet.json). Rebuild with `make contracts`. Use testnet funds only.
+- Run `make testnet-health` to check the published contracts and extend any that testnet would archive within 30 days. A [daily workflow](.github/workflows/testnet.yml) does the same. After a testnet reset, deploy again and update the README.
 - Keep the website and previews on localhost. Publishing, tunneling or deploying them requires explicit owner authorization.
 
 ## Contribute
