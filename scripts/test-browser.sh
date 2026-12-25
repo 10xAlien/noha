@@ -7,6 +7,7 @@ fi
 export NOHA_INSTANCE="${NOHA_INSTANCE:-42}" NOHA_ISOLATED_BUILD=1 NOHA_PRODUCTION=1
 make build
 make e2e
+make test-failures
 if [[ -e data/cache/heroic/public_software_paper_data.zip ]]; then
   make test-muse test-muse-onboarding
 else

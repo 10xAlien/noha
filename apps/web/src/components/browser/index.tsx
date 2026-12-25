@@ -4,7 +4,7 @@ import { pitchDeck } from "@/app/site/links";
 import { Button, Chip, GlassPanel, Icon, Logo, useClock } from "@/components/ui";
 import { decimal } from "@/lib/amount";
 import { type AccountPlan, planAccount, type Receipt, Testnet } from "@/lib/browser/chain";
-import { clearAllHistory } from "@/lib/browser/history";
+import { clearAllHistory, clearHistory } from "@/lib/browser/history";
 import { mirror } from "@/lib/browser/mirror";
 import { openVault, type Vault } from "@/lib/browser/vault";
 import { Access } from "./Access";
@@ -14,8 +14,9 @@ import {
   type Active,
   Activity,
   Copy,
-  errorMessage,
+  explain,
   Modal,
+  type Problem,
   type Run,
   short,
   Tx,
@@ -118,7 +119,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
       ? (target as View)
       : "wallet";
   });
-  const { history, guard, warning } = useLedger(session, refresh);
+  const { history, guard, warning, gone } = useLedger(session, refresh);
   const now = useClock();
   const account = session.data;
   const plan = account?.plan;
@@ -152,14 +153,20 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
     const saved = session.data;
     if (!saved) throw Error("Unable to save the account plan.");
     const net = network(saved.plan);
+    if (saved.deployed && !(await net.present())) {
+      // A testnet reset erased the ledger that these receipts and this history describe.
+      await clearHistory(saved.plan.wallet);
+      await session.save({ ...saved, deployed: false, receipts: [], attempts: {} });
+    }
     await net.create();
     if (!session.data) throw Error("Unlock to finish setup.");
-    await session.save({ ...session.data, deployed: true });
+    await session.save({ ...session.data, plan: saved.plan, deployed: true });
     set("wallet");
     await net.fund();
   }
   const net = plan && network(plan);
-  const ready = plan && net && account?.deployed;
+  const ready = plan && net && account?.deployed && !gone;
+  const shown = ready || view === "security" ? view : "wallet";
   const balance = history?.balance;
   const seconds = guard?.heartbeat ? Math.max(0, Math.ceil(guard.heartbeat + 90 - now / 1000)) : 0;
   function screen() {
@@ -286,7 +293,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
             <button
               type="button"
               key={k}
-              aria-current={view === k ? "page" : undefined}
+              aria-current={shown === k ? "page" : undefined}
               onClick={() => go(k)}
             >
               <Icon name={views[k][1]} />
@@ -296,7 +303,7 @@ function Dashboard({ session, run, progress, reset, announce, clear }: Dashboard
       </nav>
       <div className="screen">
         <div className="between">
-          <h1>{views[view][0]}</h1>
+          <h1>{views[shown][0]}</h1>
           {ready && (
             <div className="actions">
               <small>
@@ -326,7 +333,7 @@ export default function BrowserWallet() {
   const [vault, load] = useState<Vault<Account>>();
   const [session, active] = useState<Active>();
   const [modal, show] = useState<"reset" | "judge" | "video">();
-  const [error, fail] = useState("");
+  const [error, fail] = useState<Omit<Problem, "retry"> & { again?: () => void }>();
   const [busy, progress] = useState("");
   const [receipt, announce] = useState<Receipt>();
   const running = useRef(false);
@@ -343,7 +350,7 @@ export default function BrowserWallet() {
       .then((v) => {
         if (current) load(v);
       })
-      .catch((e) => halt(errorMessage(e)));
+      .catch((e) => halt(explain(e).message));
     return () => {
       current = false;
     };
@@ -357,7 +364,7 @@ export default function BrowserWallet() {
     return () => window.removeEventListener("pagehide", exit);
   }, [session]);
   function clear() {
-    fail("");
+    fail(undefined);
     announce(undefined);
   }
   function signOut() {
@@ -372,7 +379,10 @@ export default function BrowserWallet() {
     clear();
     Promise.resolve()
       .then(action)
-      .catch((e) => fail(errorMessage(e)))
+      .catch((e) => {
+        const { message, code, retry } = explain(e);
+        fail({ message, code, again: retry ? () => run(label, action) : undefined });
+      })
       .finally(() => {
         running.current = false;
         progress("");
@@ -410,7 +420,11 @@ export default function BrowserWallet() {
               </p>
             ) : error ? (
               <p role="alert">
-                {error}
+                <span>
+                  {error.message}
+                  {error.code && <small data-testid="error-code">{error.code}</small>}
+                </span>
+                {error.again && <Button onClick={error.again}>Try again</Button>}
                 <Button variant="ghost" aria-label="Dismiss" icon="close" onClick={clear} />
               </p>
             ) : receipt ? (
@@ -434,7 +448,7 @@ export default function BrowserWallet() {
                 run={run}
                 progress={progress}
                 reset={reset}
-                clear={() => fail("")}
+                clear={() => fail(undefined)}
                 announce={announce}
               />
             ) : (

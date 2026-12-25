@@ -26,6 +26,18 @@ import {
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
+import { exclusive } from "./history-cache";
+import {
+  Failure,
+  missing,
+  Refusal,
+  read,
+  resultCode,
+  sleep,
+  transportCode,
+  unavailable,
+  Vanished,
+} from "./network";
 
 const network = Networks.TESTNET;
 const token = Asset.native().contractId(network);
@@ -36,7 +48,6 @@ const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 
 // The helper pays every fee in free test XLM. A transaction that restores archived
 // code pays a few XLM of rent, so this ceiling only stops a broken estimate.
 const feeCeiling = 500_000_000n;
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const sc = xdr.ScVal;
 const bytes = (raw: Uint8Array) => sc.scvBytes(raw);
 const address = (id: string) => Address.fromString(id).toScVal();
@@ -74,59 +85,22 @@ function ensure(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
-function missing(error: unknown) {
-  return typeof error === "object" && error !== null && "code" in error && error.code === 404;
-}
-
-async function read<T>(fn: () => Promise<T>): Promise<T> {
-  for (const ms of [600, 1500]) {
-    try {
-      return await fn();
-    } catch (error) {
-      if (missing(error)) throw error;
-      await sleep(ms);
-    }
-  }
-  return fn();
-}
-
-/** Bid double what recent contract calls paid, between 0.0001 and 0.1 XLM. */
-async function inclusionFee() {
+/** Bid a multiple of what recent contract calls paid, between 0.0001 and 0.1 XLM. */
+async function inclusionFee(multiple: bigint) {
   const stats = await server.getFeeStats().catch(() => undefined);
-  const bid = 2n * BigInt(stats?.sorobanInclusionFee.p90 ?? 0);
+  const bid = multiple * BigInt(stats?.sorobanInclusionFee.p90 ?? 500);
   return String(bid < 1_000n ? 1_000n : bid > 1_000_000n ? 1_000_000n : bid);
 }
 
 /** Take the footprint, restore list and resource fee from the simulation that just ran. */
-async function assemble({ tx, sim }: Prepared) {
+async function assemble({ tx, sim }: Prepared, multiple = 2n) {
   // The ledger refunds whatever this 20% margin does not use.
   sim.transactionData.setResourceFee((BigInt(sim.minResourceFee) * 6n) / 5n);
   const priced = TransactionBuilder.cloneFrom(tx, {
-    fee: await inclusionFee(),
+    fee: await inclusionFee(multiple),
     networkPassphrase: network,
   }).build();
   return rpc.assembleTransaction(priced, sim).build();
-}
-
-/** The first failing code, spelled the way Stellar documents it. */
-function resultCode(result?: xdr.TransactionResult) {
-  const tx = result?.result;
-  const op = tx?.type === "txFailed" ? tx.results[0] : undefined;
-  const code =
-    op?.type === "opInner" && op.tr.type === "invokeHostFunction"
-      ? op.tr.invokeHostFunctionResult.type
-      : (op?.type ?? tx?.type ?? "txUnknown");
-  const [, prefix, name] = /^(tx)?(.*)$/.exec(code) ?? [];
-  return (prefix ?? "") + name.replace(/(?<=.)[A-Z]/g, "_$&").toUpperCase();
-}
-
-/** Stellar applied nothing: refused before a ledger, or included and rolled back. */
-class Refusal extends Error {
-  code: string;
-  constructor(label: string, code: string) {
-    super(`Stellar refused ${label} (${code}). No funds left your wallet. Try again.`);
-    this.code = code;
-  }
 }
 
 // A fresh simulation and sequence number can fix these. Anything else is final.
@@ -134,6 +108,7 @@ const outdated = new Set([
   "txINSUFFICIENT_FEE",
   "txSOROBAN_INVALID",
   "txBAD_SEQ",
+  "txTOO_LATE",
   "INVOKE_HOST_FUNCTION_ENTRY_ARCHIVED",
   "INVOKE_HOST_FUNCTION_INSUFFICIENT_REFUNDABLE_FEE",
   "INVOKE_HOST_FUNCTION_RESOURCE_LIMIT_EXCEEDED",
@@ -309,10 +284,27 @@ export class Testnet {
 
   private async networkCheck() {
     const info = await read(() => server.getNetwork());
-    ensure(
-      info.passphrase === network && Number(info.protocolVersion) >= 30,
-      "Noha requires Stellar testnet with ML-DSA support.",
-    );
+    if (info.passphrase !== network)
+      throw new Failure(
+        "The RPC did not answer as Stellar testnet, so nothing was signed. Reload the page and try again.",
+        `PASSPHRASE_MISMATCH · ${info.passphrase}`,
+      );
+    if (!(Number(info.protocolVersion) >= 30))
+      throw new Failure(
+        "Testnet does not support ML-DSA signatures right now, so nothing was signed. Try again later.",
+        `PROTOCOL_VERSION · ${info.protocolVersion}`,
+      );
+  }
+
+  /** Look twice before reporting a reset, because one RPC node can trail the others. */
+  async present() {
+    if (await exists(this.plan.wallet, guardedHash)) return true;
+    await sleep(6000);
+    return exists(this.plan.wallet, guardedHash);
+  }
+
+  private async attached() {
+    if (!(await this.present())) throw new Vanished();
   }
 
   private async draft(op: xdr.Operation) {
@@ -326,27 +318,33 @@ export class Testnet {
   private async simulate(op: xdr.Operation, mode: "record" | "enforce" = "record") {
     const tx = await this.draft(op);
     const sim = await read(() => server.simulateTransaction(tx, undefined, mode, true));
-    ensure(
-      !rpc.Api.isSimulationError(sim) && sim.result,
-      "Testnet simulation failed. Check the account, balance and spending rules.",
-    );
+    if (rpc.Api.isSimulationError(sim) || !sim.result)
+      throw new Failure(
+        "Testnet simulation failed. Check the account, balance and spending rules.",
+        "error" in sim ? sim.error.split("\n")[0].slice(0, 160) : "SIMULATION_EMPTY",
+      );
     return { tx, sim, result: sim.result };
   }
 
-  /** Send what `prepare` simulates. Prepare once more if Stellar found it outdated. */
-  private async broadcast(
+  /**
+   * Send what `prepare` simulates, and prepare once more if Stellar found it outdated.
+   * One helper pays for the wallet, so hold its sequence number until a ledger answers.
+   */
+  private broadcast(
     label: string,
     prepare: () => Promise<Prepared>,
     expected: Receipt["status"] = "SUCCESS",
   ): Promise<Receipt> {
-    try {
-      return await this.transmit(label, await assemble(await prepare()), expected);
-    } catch (error) {
-      if (!(error instanceof Refusal && outdated.has(error.code))) throw error;
-      this.progress(`${label} · network changed, simulating again`);
-      await sleep(1500);
-      return this.transmit(label, await assemble(await prepare()), expected);
-    }
+    return exclusive(async () => {
+      try {
+        return await this.transmit(label, await assemble(await prepare()), expected);
+      } catch (error) {
+        if (!(error instanceof Refusal && outdated.has(error.result))) throw error;
+        this.progress(`${label} · network changed, simulating again`);
+        await sleep(1500);
+        return this.transmit(label, await assemble(await prepare(), 20n), expected);
+      }
+    }, `noha-payer-${this.plan.payer}`);
   }
 
   private async transmit(
@@ -358,29 +356,24 @@ export class Testnet {
       tx.source === this.plan.payer && tx.networkPassphrase === network,
       "Unexpected network or transaction source. Nothing was signed.",
     );
-    ensure(
-      BigInt(tx.fee) <= feeCeiling,
-      "Testnet quoted an unusually high fee. Nothing was signed. Try again in a few minutes.",
-    );
+    if (BigInt(tx.fee) > feeCeiling)
+      throw new Failure(
+        "Testnet quoted an unusually high fee, so nothing was signed. Try again in a few minutes.",
+        `${label} · FEE ${tx.fee} stroops`,
+      );
     tx.sign(helper(this.keys, "payer"));
     const id = hex(tx.hash());
     this.progress(`${label} · waiting for a ledger`);
-    // Only retry an identical signed envelope. Never acquire a fresh sequence after
-    // losing a submission response, which could pay twice.
-    for (let i = 0; i < 3; i++) {
-      const sent = await server.sendTransaction(tx).catch(() => undefined);
-      if (sent && sent.status !== "TRY_AGAIN_LATER") {
-        ensure(sent.hash === id, "Unexpected transaction hash.");
-        if (sent.status === "ERROR" && i === 0)
-          throw new Refusal(label, resultCode(sent.errorResult));
-        break;
-      }
-      await sleep(1200 * (i + 1));
-    }
-    for (let i = 0; i < 30; i++) {
+    await this.deliver(label, tx, id);
+    const deadline = Date.now() + 90_000;
+    for (let i = 1; i <= 30 && Date.now() < deadline; i++) {
       await sleep(1800);
-      const result = await read(() => server.getTransaction(id));
-      if (result.status === "NOT_FOUND") continue;
+      // The ledger may already hold this transaction, so a failed read proves nothing.
+      const result = await server.getTransaction(id).catch(() => undefined);
+      if (!result || result.status === "NOT_FOUND") {
+        if (i % 8 === 0) await server.sendTransaction(tx).catch(() => undefined);
+        continue;
+      }
       ensure(tx.toEnvelope().equals(result.envelopeXdr), "Unexpected ledger envelope.");
       const receipt: Receipt = {
         label,
@@ -391,15 +384,54 @@ export class Testnet {
       };
       await this.record(receipt);
       const code = resultCode(result.resultXdr);
-      if (outdated.has(code)) throw new Refusal(label, code);
-      ensure(
-        receipt.status === expected,
-        `Unexpected ledger result for ${label}. Check transaction ${id}.`,
+      // An attack counts as blocked only if the contract itself rejected the call.
+      const blocked = code === "INVOKE_HOST_FUNCTION_TRAPPED";
+      if (receipt.status === expected && (expected === "SUCCESS" || blocked)) return receipt;
+      if (receipt.status === "FAILED") throw new Refusal(label, code);
+      throw new Failure(
+        "Testnet accepted a transaction it should have refused. Check it on Stellar Expert.",
+        `${label} · ${id}`,
+        false,
       );
-      return receipt;
     }
-    throw Error(`Confirmation pending. Check transaction ${id} in history before retrying.`);
+    throw new Failure(
+      "Stellar has not confirmed this transaction yet. It can still go through, so check History before you try again.",
+      `PENDING · ${id}`,
+      false,
+    );
   }
+
+  /**
+   * Hand over one signed envelope. Repeat only that envelope: a fresh sequence number after
+   * a lost response could pay twice.
+   */
+  private async deliver(label: string, tx: Transaction, id: string) {
+    let lost = false;
+    let code = "";
+    for (let i = 1; i <= 4; i++) {
+      const sent = await server.sendTransaction(tx).catch((error: unknown) => {
+        code = transportCode(error);
+        // Only a rate limiter surely answered before the transaction reached Stellar.
+        lost ||= code !== "HTTP 429";
+      });
+      if (sent && sent.status !== "TRY_AGAIN_LATER") {
+        ensure(sent.hash === id, "Unexpected transaction hash.");
+        // After a lost response, an error can mean that the first copy already landed.
+        if (sent.status === "ERROR" && !lost)
+          throw new Refusal(label, resultCode(sent.errorResult));
+        return;
+      }
+      if (sent) code = sent.status;
+      await sleep(1200 * i);
+    }
+    if (lost) return;
+    if (code === "HTTP 429") throw unavailable(code);
+    throw new Failure(
+      "Stellar testnet is busy and did not take this transaction. No funds left your wallet. Try again in a minute.",
+      `${label} · ${code}`,
+    );
+  }
+
   private setup(label: string, op: xdr.Operation) {
     this.progress(label);
     return this.broadcast(label, () => this.sponsored(op));
@@ -442,9 +474,14 @@ export class Testnet {
       },
     );
     if (present && hex(hash(present)) === digest) return;
-    const response = await fetch(`/wasm/${name}.wasm`, { redirect: "error" });
+    const response = await fetch(`/wasm/${name}.wasm`, { redirect: "error" }).catch(() => null);
+    if (!response?.ok)
+      throw new Failure(
+        "Could not load the contract code from this site. Check your connection, then try again.",
+        `${name}.wasm · ${response ? `HTTP ${response.status}` : "UNREACHABLE"}`,
+      );
     const wasm = new Uint8Array(await response.arrayBuffer());
-    ensure(response.ok && hex(hash(wasm)) === digest, "Release checksum mismatch.");
+    ensure(hex(hash(wasm)) === digest, "Release checksum mismatch.");
     await this.setup(`Upload ${name}`, Operation.uploadContractWasm({ wasm }));
   }
 
@@ -456,16 +493,20 @@ export class Testnet {
       (await read(() => server.getLedgerEntries(key))).entries.length === 1;
     if (await funded()) return;
     this.progress("Requesting test XLM from Friendbot");
+    let code = "";
     for (let i = 1; i <= 3; i++) {
-      await fetch(`https://friendbot.stellar.org/?addr=${this.plan.payer}`, {
+      code = await fetch(`https://friendbot.stellar.org/?addr=${this.plan.payer}`, {
         signal: AbortSignal.timeout(25_000),
         redirect: "error",
-      }).catch(() => null);
+      }).then(({ status }) => `HTTP ${status}`, transportCode);
       if (await funded()) return;
       await sleep(1500 * i);
       if (await funded()) return;
     }
-    throw Error("Friendbot is unavailable. Your account plan is saved. Try again shortly.");
+    throw new Failure(
+      "Friendbot, the testnet faucet, could not fund your helper. Your account plan is saved. Try again in a few minutes.",
+      `Friendbot · ${code}`,
+    );
   }
 
   async create() {
@@ -473,16 +514,22 @@ export class Testnet {
     await this.networkCheck();
     await this.ensurePayer();
     let receipt: Receipt | undefined;
-    if (!(await exists(this.plan.wallet, guardedHash))) {
-      if (!(await exists(this.plan.verifier, verifierHash))) {
-        // Following a testnet reset redeploy checksummed code under this payer.
-        const replacement = contract(this.plan.payer, verifierHash);
-        if (!(await exists(replacement.id, verifierHash))) {
-          await this.ensureWasm("mldsa_verifier", verifierHash);
-          await this.setup("Deploy verifier", replacement.operation);
-        }
-        this.plan.verifier = replacement.id;
+    if (!(await exists(this.plan.verifier, verifierHash))) {
+      // Following a testnet reset redeploy checksummed code under this payer.
+      const replacement = contract(this.plan.payer, verifierHash);
+      if (!(await exists(replacement.id, verifierHash))) {
+        await this.ensureWasm("mldsa_verifier", verifierHash);
+        await this.setup("Deploy verifier", replacement.operation);
       }
+      this.plan.verifier = replacement.id;
+    }
+    if (await exists(this.plan.wallet, guardedHash)) {
+      // A lost confirmation can leave the saved plan with an older expiry than the ledger.
+      this.plan.agentUntil = Number(scValToNative(await this.view("config")).agent_until);
+    } else {
+      // The contract refuses a delegation that has already ended.
+      const now = Math.floor(Date.now() / 1000);
+      if (this.plan.agentUntil < now + 3600) this.plan.agentUntil = now + 30 * 86400;
       await this.ensureWasm("noha_guarded", guardedHash);
       const deployment = contract(this.plan.payer, guardedHash, [config(this.plan, this.keys)]);
       receipt = await this.setup("Create smart account", deployment.operation);
@@ -491,18 +538,20 @@ export class Testnet {
     return receipt;
   }
 
+  private async view(method: "config" | "state") {
+    const call = invoke({ contract: this.plan.wallet, function: method, args: [] });
+    return (await this.simulate(call)).result.retval;
+  }
+
   async state() {
-    const call = async (method: string) =>
-      (await this.simulate(invoke({ contract: this.plan.wallet, function: method, args: [] })))
-        .result.retval;
-    const [installed, current, account, checked] = await Promise.all([
-      call("config"),
-      call("state"),
-      exists(this.plan.wallet, guardedHash),
+    await this.attached();
+    const [installed, current, checked] = await Promise.all([
+      this.view("config"),
+      this.view("state"),
       exists(this.plan.verifier, verifierHash),
     ]);
     ensure(
-      account && checked && installed.equals(config(this.plan, this.keys)),
+      checked && installed.equals(config(this.plan, this.keys)),
       "Testnet account does not match this vault.",
     );
     const state = scValToNative(current);
@@ -572,7 +621,7 @@ export class Testnet {
 
   private async submit(label: string, call: Call, rule: Rule) {
     this.progress(label);
-    await this.networkCheck();
+    await Promise.all([this.networkCheck(), this.attached()]);
     return this.broadcast(label, () => this.signed(call, rule));
   }
 
@@ -625,7 +674,7 @@ export class Testnet {
   }
 
   async attack(scenario: Scenario): Promise<Receipt> {
-    await this.networkCheck();
+    await Promise.all([this.networkCheck(), this.attached()]);
     const label = `Attack Lab · ${scenario}`;
     let prepare: () => Promise<Prepared>;
     if (scenario === "stale_heartbeat") {

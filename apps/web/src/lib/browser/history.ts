@@ -11,6 +11,7 @@ import {
 import { decimal } from "../amount";
 import type { Receipt } from "./chain";
 import { cache, exclusive } from "./history-cache";
+import { read } from "./network";
 
 export { clearAllHistory, clearHistory } from "./history-cache";
 
@@ -24,19 +25,12 @@ export interface HistoryEntry extends Receipt {
 const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 12000 });
 const token = Asset.native().contractId(Networks.TESTNET);
 const txHash = /^[a-f0-9]{64}$/;
+// The wallet asks again within seconds and holds a lock meanwhile, so one quick retry is enough.
+const retry = <T>(fn: () => Promise<T>) => read(fn, 500);
 
 export function explorer(hash: string) {
   if (!txHash.test(hash)) throw Error("Invalid transaction hash.");
   return `https://stellar.expert/explorer/testnet/tx/${hash}`;
-}
-
-async function retry<T>(read: () => Promise<T>) {
-  try {
-    return await read();
-  } catch {
-    await new Promise((resolve) => setTimeout(resolve, 750));
-    return read();
-  }
 }
 
 async function balanceOf(wallet: string) {

@@ -14,7 +14,7 @@ PNPM := corepack pnpm
 
 .PHONY: help setup deps check test demo dev mock web protocol e2e build
 help:
-	@echo 'make demo | doctor | demo-native | agent-sim | test-demo | setup | check | test | wallet-local | test-wallet-local | test-wallet-passkey | eval-awake-local | guarded-lifecycle | muse-v7-local | test-muse-v7 | eval-muse-v7 | demo | muse-local | muse-v5-local | muse-v6-local | eval-muse-v6 | test-muse-v6 | live-check | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet | testnet-health'
+	@echo 'make demo | doctor | demo-native | agent-sim | test-demo | setup | check | test | wallet-local | test-wallet-local | test-wallet-passkey | eval-awake-local | guarded-lifecycle | muse-v7-local | test-muse-v7 | eval-muse-v7 | demo | muse-local | muse-v5-local | muse-v6-local | eval-muse-v6 | test-muse-v6 | live-check | live | live-local | site | dev | mock | web | protocol | e2e | test-replay | test-muse | test-muse-onboarding | test-muse-stellar | test-onboarding | test-stellar-ui | build | data | auth | auth-crossday | controls | proof-tour | proof | proof-agent | proof-passkey | proof-phase | proof-paced | eval-paced | proof-control | auth-live | auth-testnet | train | eval | eval-curves | eval-visits | eval-recovery | eval-crossday | eval-longterm | eval-holdout | eval-storage | eval-consensus | eval-phase | eval-mixed | eval-margin | eval-extended | eval-weighted | eval-dortmund | eval-reserved | eval-stability | eval-imported | eval-heroic | eval-muse | eval-muse-v3-1 | eval-muse-v4 | eval-muse-v4-1 | eval-muse-v4-2 | eval-muse-v5 | eval-muse-portable | eval-muse-universe | eval-muse-independent | eval-muse-paired | eval-muse-wallet | eval-muse-controls | eval-muse-unseen | contracts | deploy-testnet | guarded-testnet | smoke-testnet | transactions | verify-console | verify-archive | verify-testnet | testnet-health | test-failures'
 
 setup:
 	bash scripts/setup.sh --hooks
@@ -406,6 +406,10 @@ verify-receipt:
 test-journey:
 	$(PNPM) exec playwright test --config=playwright.journey.config.ts
 
-.PHONY: testnet-health
+.PHONY: testnet-health test-failures
 testnet-health:
 	node scripts/testnet-health.mjs
+
+test-failures:
+	$(PNPM) build:wallet
+	$(PNPM) exec playwright test --config=playwright.failures.config.ts

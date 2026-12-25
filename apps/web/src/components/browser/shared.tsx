@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Icon } from "@/components/ui";
 import { type AccountPlan, type Receipt, Testnet } from "@/lib/browser/chain";
 import { explorer, type HistoryEntry, readHistory } from "@/lib/browser/history";
+import { Failure, Vanished } from "@/lib/browser/network";
 import type { Session } from "@/lib/browser/vault";
 
 export type Scenario = Attack["scenario"];
@@ -28,10 +29,15 @@ export type View = keyof typeof views;
 export const short = (value: string) => `${value.slice(0, 7)}…${value.slice(-6)}`;
 export const time = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-export function errorMessage(error: unknown) {
-  return error instanceof Error && error.message.length < 280
-    ? error.message
-    : "Could not complete this step. Refresh the ledger before retrying.";
+export type Problem = { message: string; code?: string; retry?: boolean };
+export function explain(error: unknown): Problem {
+  if (error instanceof Failure) return error;
+  // Our own checks throw plain errors with a readable sentence. Anything else is unexpected.
+  if (error instanceof Error && error.name === "Error") return { message: error.message };
+  return {
+    message: "Could not complete this step. Refresh the ledger before retrying.",
+    code: String(error).slice(0, 160),
+  };
 }
 
 export function Copy({ value, label = "Copy address" }: { value: string; label?: string }) {
@@ -137,12 +143,14 @@ export function useLedger(session: Active, refresh: number) {
   const [history, update] = useState<Awaited<ReturnType<typeof readHistory>>>();
   const [guard, policy] = useState<Awaited<ReturnType<Testnet["state"]>>>();
   const [warning, warn] = useState("");
+  const [gone, lose] = useState(false);
   const ready = session.data?.deployed;
   // Re-read after each operation, on manual refresh and while the wallet is open.
   // biome-ignore lint/correctness/useExhaustiveDependencies: manual refresh and confirmations restart polling
   useEffect(() => {
     if (!ready) return;
     let active = true;
+    let failures = 0;
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       const account = session.data;
@@ -156,12 +164,19 @@ export function useLedger(session: Active, refresh: number) {
       if (!active) return;
       if (h.status === "fulfilled") update(h.value);
       if (g.status === "fulfilled") policy(g.value);
+      const reset = g.status === "rejected" && g.reason instanceof Vanished;
+      const failed = [h, g].some((x) => x.status === "rejected");
+      failures = failed ? failures + 1 : 0;
+      lose(reset);
       warn(
-        [h, g].some((x) => x.status === "rejected")
-          ? "Stellar data may be delayed. Retrying automatically."
-          : "",
+        reset
+          ? g.reason.message
+          : failed
+            ? "Stellar data may be delayed. Retrying automatically."
+            : "",
       );
-      timer = setTimeout(poll, h.status === "fulfilled" && h.value.catchingUp ? 2000 : 10000);
+      const catchingUp = h.status === "fulfilled" && h.value.catchingUp;
+      timer = setTimeout(poll, catchingUp ? 2000 : Math.min(10_000 * 2 ** failures, 60_000));
     }
     poll();
     return () => {
@@ -169,5 +184,5 @@ export function useLedger(session: Active, refresh: number) {
       clearTimeout(timer);
     };
   }, [ready, session, refresh]);
-  return { history, guard, warning };
+  return { history, guard, warning, gone };
 }

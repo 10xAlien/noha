@@ -36,8 +36,8 @@ function index(wallet: string) {
 }
 
 // Serialize polls across tabs and resets so a late poll cannot recreate erased history.
-export function exclusive<T>(task: () => Promise<T>): Promise<T> {
-  return globalThis.navigator?.locks ? navigator.locks.request(name, task) : task();
+export function exclusive<T>(task: () => Promise<T>, lock = name): Promise<T> {
+  return globalThis.navigator?.locks ? navigator.locks.request(lock, task) : task();
 }
 
 export async function cache(wallet: string) {

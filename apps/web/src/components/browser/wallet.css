@@ -328,7 +328,17 @@
     border-color: var(--color-status-locked-border);
   }
   .notices p .ui-button {
+    flex: none;
     margin-left: auto;
+  }
+  .notices p .ui-button + .ui-button {
+    margin-left: 0;
+  }
+  .notices small {
+    display: block;
+    margin-top: var(--space-1);
+    font: var(--text-mono-s);
+    color: var(--color-text-secondary);
   }
   .notices a {
     font: var(--text-mono-s);

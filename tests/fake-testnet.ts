@@ -9,6 +9,7 @@ import {
   Keypair,
   Networks,
   nativeToScVal,
+  scValToNative,
   type Transaction,
   TransactionBuilder,
   xdr,
@@ -23,8 +24,7 @@ type Params = any;
 const sc = xdr.ScVal;
 const base64 = (value: { toXdr(format: "base64"): string }) => value.toXdr("base64");
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
-const release = (name: string) =>
-  new Uint8Array(readFileSync(new URL(`../contracts/release/${name}.wasm`, import.meta.url)));
+const release = (name: string) => new Uint8Array(readFileSync(`contracts/release/${name}.wasm`));
 
 export const verifier = "CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y";
 export const wasm = {
@@ -42,8 +42,8 @@ function encodeResult(result: xdr.TransactionResultResult) {
   );
 }
 
-const reply = (result: unknown, status = 200) =>
-  new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), { status });
+export const reply = (result: unknown) =>
+  new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
 
 export class FakeTestnet {
   ledger = 6_442_000;
@@ -57,8 +57,10 @@ export class FakeTestnet {
   contracts = new Map<string, Contract>();
   calls: string[] = [];
   sent: Transaction[] = [];
-  /** Answer the nth call of a method in place of the ledger. */
-  intercept?: (method: string, nth: number) => Response | Error | undefined;
+  /** Answer the nth call of a method in place of the ledger, or never answer it. */
+  intercept?: (method: string, nth: number) => Response | Error | "hang" | undefined;
+  /** Accept the nth submission, then drop the connection before the reply. */
+  lose?: (nth: number) => boolean;
   /** Refuse the nth submitted transaction before it reaches a ledger. */
   refuse?: (nth: number) => xdr.TransactionResultResult | undefined;
   private pending = new Map<string, Transaction>();
@@ -69,6 +71,13 @@ export class FakeTestnet {
     this.code.set(digest.verifier, { bytes: wasm.mldsa_verifier, archived });
     this.code.set(digest.guarded, { bytes: wasm.noha_guarded, archived });
     this.contracts.set(verifier, { wasm: digest.verifier, archived });
+  }
+
+  /** Erase every entry and start counting ledgers again, like a testnet reset. */
+  reset() {
+    for (const store of [this.accounts, this.code, this.contracts, this.pending, this.closed])
+      store.clear();
+    this.ledger = 1_000;
   }
 
   fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -86,15 +95,24 @@ export class FakeTestnet {
     this.calls.push(method);
     const params = method in this ? JSON.parse(await request.text()).params : undefined;
     const fault = this.intercept?.(method, this.count(method));
+    if (fault === "hang")
+      return new Promise((_, reject) => {
+        const stop = () => reject(request.signal.reason);
+        if (request.signal.aborted) stop();
+        else request.signal.addEventListener("abort", stop);
+      });
     if (fault instanceof Error) throw fault;
     if (fault) return fault;
     if (method === "/friendbot") return this.fund(url.searchParams.get("addr") ?? "");
     const file = /^\/wasm\/(mldsa_verifier|noha_guarded)\.wasm$/.exec(url.pathname)?.[1];
     if (file) return new Response(wasm[file as keyof typeof wasm]);
     if (!(method in this)) throw TypeError(`Unexpected request: ${method}`);
-    return reply(
-      (this as unknown as Record<string, (params: Params) => unknown>)[method]?.(params),
+    const result = (this as unknown as Record<string, (params: Params) => unknown>)[method]?.(
+      params,
     );
+    if (method === "sendTransaction" && this.lose?.(this.count(method)))
+      throw TypeError("fetch failed");
+    return reply(result);
   };
 
   count(method: string) {
@@ -110,6 +128,14 @@ export class FakeTestnet {
 
   getNetwork() {
     return { passphrase: this.passphrase, protocolVersion: 30 };
+  }
+
+  getHealth() {
+    return { status: "healthy", latestLedger: this.ledger, oldestLedger: 1 };
+  }
+
+  getEvents() {
+    return { events: [], cursor: "0", latestLedger: this.ledger, oldestLedger: 1 };
   }
 
   getFeeStats() {
@@ -219,9 +245,11 @@ export class FakeTestnet {
         ),
       ).toString();
       const wasmHash = hex(executable.wasmHash.value);
+      const until = constructorArgs[0] && scValToNative(constructorArgs[0]).agent_until;
+      const expired = until !== undefined && Number(until) <= this.now;
       return {
         keys: [instance(id), code(wasmHash)],
-        missing: !this.code.has(wasmHash) || this.contracts.has(id),
+        missing: !this.code.has(wasmHash) || this.contracts.has(id) || expired,
         authorized:
           xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeCreateContractV2HostFn(
             func.createContractV2,
@@ -322,6 +350,10 @@ export class FakeTestnet {
     });
     const refusal = this.refuse?.(this.count("sendTransaction"));
     if (refusal) return answer("ERROR", refusal);
+    // Stellar queues one transaction per account and recognizes a repeated envelope.
+    if (this.pending.has(id)) return answer("DUPLICATE");
+    if ([...this.pending.values()].some(({ source }) => source === tx.source))
+      return answer("TRY_AGAIN_LATER");
     if (
       !Keypair.fromPublicKey(tx.source).verify(
         tx.hash(),
