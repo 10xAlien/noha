@@ -28,6 +28,7 @@
 **/.next
 **/next-env.d.ts
 **/*.tsbuildinfo
+**/*.test.ts
 **/__pycache__
 **/*.local.*
 **/.env*
