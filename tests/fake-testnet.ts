@@ -1,0 +1,423 @@
+/**
+ * An in-memory Stellar testnet behind `fetch`, for tests only. It answers the JSON-RPC
+ * calls the wallet makes, so failures travel through the real SDK client.
+ */
+import { readFileSync } from "node:fs";
+import {
+  Address,
+  hash,
+  Keypair,
+  Networks,
+  nativeToScVal,
+  type Transaction,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
+
+type Contract = { wasm: string; archived: boolean; config?: xdr.ScVal; heartbeat?: number };
+type Outcome = xdr.InvokeHostFunctionResult;
+type Closed = { tx: Transaction; ledger: number; at: number; outcome: Outcome; value: xdr.ScVal };
+// biome-ignore lint/suspicious/noExplicitAny: raw JSON-RPC parameters
+type Params = any;
+
+const sc = xdr.ScVal;
+const base64 = (value: { toXdr(format: "base64"): string }) => value.toXdr("base64");
+const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
+const release = (name: string) =>
+  new Uint8Array(readFileSync(new URL(`../contracts/release/${name}.wasm`, import.meta.url)));
+
+export const verifier = "CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y";
+export const wasm = {
+  mldsa_verifier: release("mldsa_verifier"),
+  noha_guarded: release("noha_guarded"),
+};
+const digest = {
+  verifier: hex(hash(wasm.mldsa_verifier)),
+  guarded: hex(hash(wasm.noha_guarded)),
+};
+
+function encodeResult(result: xdr.TransactionResultResult) {
+  return base64(
+    new xdr.TransactionResult({ feeCharged: 0n, result, ext: xdr.TransactionResultExt.v0() }),
+  );
+}
+
+const reply = (result: unknown, status = 200) =>
+  new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }), { status });
+
+export class FakeTestnet {
+  ledger = 6_442_000;
+  now = Math.floor(Date.now() / 1000);
+  passphrase: string = Networks.TESTNET;
+  friendbot = true;
+  /** What testnet charged on 2026-12-25, with and without the archived Wasm. */
+  fees = { live: 124_859n, archived: 22_518_594n };
+  accounts = new Map<string, bigint>();
+  code = new Map<string, { bytes: Uint8Array; archived: boolean }>();
+  contracts = new Map<string, Contract>();
+  calls: string[] = [];
+  sent: Transaction[] = [];
+  /** Answer the nth call of a method in place of the ledger. */
+  intercept?: (method: string, nth: number) => Response | Error | undefined;
+  /** Refuse the nth submitted transaction before it reaches a ledger. */
+  refuse?: (nth: number) => xdr.TransactionResultResult | undefined;
+  private pending = new Map<string, Transaction>();
+  private closed = new Map<string, Closed>();
+
+  constructor({ archived = false, deployed = true } = {}) {
+    if (!deployed) return;
+    this.code.set(digest.verifier, { bytes: wasm.mldsa_verifier, archived });
+    this.code.set(digest.guarded, { bytes: wasm.noha_guarded, archived });
+    this.contracts.set(verifier, { wasm: digest.verifier, archived });
+  }
+
+  fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const request = new Request(
+      new URL(input instanceof Request ? input.url : input, "http://noha.test"),
+      init,
+    );
+    const url = new URL(request.url);
+    const method =
+      url.hostname === "soroban-testnet.stellar.org"
+        ? JSON.parse(await request.clone().text()).method
+        : url.hostname === "friendbot.stellar.org"
+          ? "/friendbot"
+          : url.pathname;
+    this.calls.push(method);
+    const params = method in this ? JSON.parse(await request.text()).params : undefined;
+    const fault = this.intercept?.(method, this.count(method));
+    if (fault instanceof Error) throw fault;
+    if (fault) return fault;
+    if (method === "/friendbot") return this.fund(url.searchParams.get("addr") ?? "");
+    const file = /^\/wasm\/(mldsa_verifier|noha_guarded)\.wasm$/.exec(url.pathname)?.[1];
+    if (file) return new Response(wasm[file as keyof typeof wasm]);
+    if (!(method in this)) throw TypeError(`Unexpected request: ${method}`);
+    return reply(
+      (this as unknown as Record<string, (params: Params) => unknown>)[method]?.(params),
+    );
+  };
+
+  count(method: string) {
+    return this.calls.filter((name) => name === method).length;
+  }
+
+  private fund(address: string) {
+    if (!this.friendbot) return new Response("Service unavailable", { status: 503 });
+    if (this.accounts.has(address)) return new Response("{}", { status: 400 });
+    this.accounts.set(address, BigInt(this.ledger) << 32n);
+    return new Response("{}");
+  }
+
+  getNetwork() {
+    return { passphrase: this.passphrase, protocolVersion: 30 };
+  }
+
+  getFeeStats() {
+    return { sorobanInclusionFee: { p90: "100" }, latestLedger: this.ledger };
+  }
+
+  getLedgerEntries({ keys }: { keys: string[] }) {
+    const entries = keys.flatMap((key) => {
+      const found = this.entry(xdr.LedgerKey.fromXdr(key, "base64"));
+      if (!found) return [];
+      const { data, archived } = found;
+      const liveUntilLedgerSeq = archived ? 0 : this.ledger + 120_960;
+      return [{ key, xdr: base64(data), lastModifiedLedgerSeq: 1, liveUntilLedgerSeq }];
+    });
+    return { entries, latestLedger: this.ledger };
+  }
+
+  private entry(key: xdr.LedgerKey) {
+    if (key.type === "account") {
+      const accountId = key.account.accountId;
+      const seqNum = this.accounts.get(
+        Address.fromScAddress(xdr.ScAddress.scAddressTypeAccount(accountId)).toString(),
+      );
+      if (seqNum === undefined) return;
+      const data = xdr.LedgerEntryData.account(
+        new xdr.AccountEntry({
+          accountId,
+          balance: 100_000_000_000n,
+          seqNum,
+          numSubEntries: 0,
+          inflationDest: null,
+          flags: 0,
+          homeDomain: "",
+          thresholds: new Uint8Array([1, 0, 0, 0]),
+          signers: [],
+          ext: xdr.AccountEntryExt.v0(),
+        }),
+      );
+      return { data, archived: false };
+    }
+    if (key.type === "contractCode") {
+      const id = hex(key.contractCode.hash.value);
+      const found = this.code.get(id);
+      if (!found) return;
+      const data = xdr.LedgerEntryData.contractCode(
+        new xdr.ContractCodeEntry({
+          ext: xdr.ContractCodeEntryExt.v0(),
+          hash: hexBytes(id),
+          code: found.bytes,
+        }),
+      );
+      return { data, archived: found.archived };
+    }
+    if (key.type === "contractData") {
+      const contract = key.contractData.contract;
+      const found = this.contracts.get(Address.fromScAddress(contract).toString());
+      if (!found) return;
+      const data = xdr.LedgerEntryData.contractData(
+        new xdr.ContractDataEntry({
+          ext: xdr.ExtensionPoint.v0(),
+          contract,
+          key: sc.scvLedgerKeyContractInstance(),
+          durability: xdr.ContractDataDurability.persistent,
+          val: sc.scvContractInstance(
+            new xdr.ScContractInstance({
+              executable: xdr.ContractExecutable.contractExecutableWasm(hexBytes(found.wasm)),
+              storage: null,
+            }),
+          ),
+        }),
+      );
+      return { data, archived: found.archived };
+    }
+  }
+
+  private touch(key: xdr.LedgerKey) {
+    if (key.type === "contractCode") return this.code.get(hex(key.contractCode.hash.value));
+    if (key.type === "contractData")
+      return this.contracts.get(Address.fromScAddress(key.contractData.contract).toString());
+  }
+
+  private call(tx: Transaction) {
+    const [op] = tx.operations;
+    if (op?.type !== "invokeHostFunction") throw Error("Expected a contract call");
+    const instance = (id: string) =>
+      xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: Address.fromString(id).toScAddress(),
+          key: sc.scvLedgerKeyContractInstance(),
+          durability: xdr.ContractDataDurability.persistent,
+        }),
+      );
+    const code = (id: string) =>
+      xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: hexBytes(id) }));
+    const { func } = op;
+    if (func.type === "hostFunctionTypeCreateContractV2") {
+      const { contractIdPreimage, executable, constructorArgs } = func.createContractV2;
+      if (executable.type !== "contractExecutableWasm") throw Error("Expected Wasm");
+      const id = Address.contract(
+        hash(
+          xdr.HashIdPreimage.envelopeTypeContractId(
+            new xdr.HashIdPreimageContractId({
+              networkId: hash(new TextEncoder().encode(Networks.TESTNET)),
+              contractIdPreimage,
+            }),
+          ).toXdr(),
+        ),
+      ).toString();
+      const wasmHash = hex(executable.wasmHash.value);
+      return {
+        keys: [instance(id), code(wasmHash)],
+        missing: !this.code.has(wasmHash) || this.contracts.has(id),
+        authorized:
+          xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeCreateContractV2HostFn(
+            func.createContractV2,
+          ),
+        value: Address.fromString(id).toScVal(),
+        apply: () => {
+          this.contracts.set(id, { wasm: wasmHash, archived: false, config: constructorArgs[0] });
+        },
+      };
+    }
+    if (func.type === "hostFunctionTypeUploadContractWasm") {
+      const id = hex(hash(func.wasm));
+      return {
+        keys: [code(id)],
+        missing: false,
+        value: sc.scvBytes(hexBytes(id)),
+        apply: () => this.code.set(id, { bytes: func.wasm, archived: false }),
+      };
+    }
+    if (func.type !== "hostFunctionTypeInvokeContract") throw Error("Unexpected host function");
+    const target = Address.fromScAddress(func.invokeContract.contractAddress).toString();
+    const name = func.invokeContract.functionName.toString();
+    const wallet = this.contracts.get(target);
+    const state = nativeToScVal(
+      { agent_spent: 0n, spent: 0n, revoked: false, heartbeat: wallet?.heartbeat ?? null },
+      {
+        type: Object.fromEntries(
+          ["agent_spent", "spent", "revoked", "heartbeat"].map((k) => [k, ["symbol", null]]),
+        ),
+      },
+    );
+    const read = name === "config" ? wallet?.config : name === "state" ? state : undefined;
+    return {
+      keys: [instance(target)],
+      missing: name !== "transfer" && !wallet,
+      authorized: read
+        ? undefined
+        : xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+            func.invokeContract,
+          ),
+      value: read ?? sc.scvVoid(),
+      apply: () => {},
+    };
+  }
+
+  simulateTransaction({ transaction }: { transaction: string }) {
+    const tx = TransactionBuilder.fromXDR(transaction, Networks.TESTNET) as Transaction;
+    const { keys, missing, authorized, value } = this.call(tx);
+    if (missing)
+      return { error: "HostError: Error(Storage, MissingValue)", latestLedger: this.ledger };
+    const archived = keys.flatMap((key, i) => (this.touch(key)?.archived ? [i] : []));
+    const fee = archived.length ? this.fees.archived : this.fees.live;
+    const transactionData = new xdr.SorobanTransactionData({
+      ext: archived.length
+        ? xdr.SorobanTransactionDataExt.resourceExt(
+            new xdr.SorobanResourcesExtV0({ archivedSorobanEntries: archived }),
+          )
+        : xdr.SorobanTransactionDataExt.v0(),
+      resources: new xdr.SorobanResources({
+        footprint: new xdr.LedgerFootprint({ readOnly: [], readWrite: keys }),
+        instructions: 1_000_000,
+        diskReadBytes: 1_000,
+        writeBytes: 1_000,
+      }),
+      resourceFee: fee,
+    });
+    const auth = authorized
+      ? [
+          new xdr.SorobanAuthorizationEntry({
+            credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+            rootInvocation: new xdr.SorobanAuthorizedInvocation({
+              function: authorized,
+              subInvocations: [],
+            }),
+          }),
+        ]
+      : [];
+    return {
+      transactionData: base64(transactionData),
+      minResourceFee: String(fee),
+      results: [{ auth: auth.map(base64), xdr: base64(value) }],
+      latestLedger: this.ledger,
+    };
+  }
+
+  sendTransaction({ transaction }: { transaction: string }) {
+    const tx = TransactionBuilder.fromXDR(transaction, Networks.TESTNET) as Transaction;
+    const id = hex(tx.hash());
+    const sequence = this.accounts.get(tx.source);
+    const { archived, resourceFee } = restores(tx);
+    const due = this.call(tx).keys.flatMap((key, i) => (this.touch(key)?.archived ? [i] : []));
+    const answer = (status: string, result?: xdr.TransactionResultResult) => ({
+      status,
+      hash: id,
+      latestLedger: this.ledger,
+      latestLedgerCloseTime: String(this.now),
+      ...(result && { errorResultXdr: encodeResult(result) }),
+    });
+    const refusal = this.refuse?.(this.count("sendTransaction"));
+    if (refusal) return answer("ERROR", refusal);
+    if (
+      !Keypair.fromPublicKey(tx.source).verify(
+        tx.hash(),
+        tx.signatures[0]?.signature ?? new Uint8Array(64),
+      )
+    )
+      return answer("ERROR", xdr.TransactionResultResult.txBadAuth());
+    if (sequence === undefined) return answer("ERROR", xdr.TransactionResultResult.txNoAccount());
+    if (BigInt(tx.sequence) !== sequence + 1n)
+      return answer("ERROR", xdr.TransactionResultResult.txBadSeq());
+    if (BigInt(tx.fee) - resourceFee < 100n)
+      return answer("ERROR", xdr.TransactionResultResult.txInsufficientFee());
+    if (
+      resourceFee < (due.length ? this.fees.archived : this.fees.live) ||
+      due.join() !== archived.join()
+    )
+      return answer("ERROR", xdr.TransactionResultResult.txSorobanInvalid());
+    this.sent.push(tx);
+    this.pending.set(id, tx);
+    return answer("PENDING");
+  }
+
+  getTransaction({ hash: id }: { hash: string }) {
+    const waiting = this.pending.get(id);
+    if (waiting) {
+      this.pending.delete(id);
+      this.ledger += 1;
+      this.now += 5;
+      const call = this.call(waiting);
+      this.accounts.set(waiting.source, BigInt(waiting.sequence));
+      for (const key of call.keys) {
+        const entry = this.touch(key);
+        if (entry) entry.archived = false;
+      }
+      call.apply();
+      this.closed.set(id, {
+        tx: waiting,
+        ledger: this.ledger,
+        at: this.now,
+        outcome: xdr.InvokeHostFunctionResult.invokeHostFunctionSuccess(new Uint8Array(32)),
+        value: call.value,
+      });
+    }
+    const latest = { latestLedger: this.ledger, latestLedgerCloseTime: String(this.now) };
+    const found = this.closed.get(id);
+    if (!found) return { status: "NOT_FOUND", ...latest };
+    const ok = found.outcome.type === "invokeHostFunctionSuccess";
+    const results = [
+      xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(found.outcome)),
+    ];
+    return {
+      ...latest,
+      status: ok ? "SUCCESS" : "FAILED",
+      txHash: id,
+      ledger: found.ledger,
+      createdAt: String(found.at),
+      applicationOrder: 1,
+      feeBump: false,
+      envelopeXdr: base64(found.tx.toEnvelope()),
+      resultXdr: encodeResult(
+        ok
+          ? xdr.TransactionResultResult.txSuccess(results)
+          : xdr.TransactionResultResult.txFailed(results),
+      ),
+      resultMetaXdr: base64(
+        xdr.TransactionMeta.v4(
+          new xdr.TransactionMetaV4({
+            ext: xdr.ExtensionPoint.v0(),
+            txChangesBefore: [],
+            operations: [],
+            txChangesAfter: [],
+            sorobanMeta: new xdr.SorobanTransactionMetaV2({
+              ext: xdr.SorobanTransactionMetaExt.v0(),
+              returnValue: found.value,
+            }),
+            events: [],
+            diagnosticEvents: [],
+          }),
+        ),
+      ),
+    };
+  }
+}
+
+function hexBytes(value: string) {
+  return new Uint8Array(Buffer.from(value, "hex"));
+}
+
+/** The entries a transaction agreed to restore, and the resource fee it pays. */
+export function restores(tx: Transaction) {
+  const envelope = tx.toEnvelope();
+  if (envelope.type !== "envelopeTypeTx" || envelope.v1.tx.ext.type !== "sorobanData")
+    throw Error("Expected a priced contract call");
+  const { ext, resourceFee } = envelope.v1.tx.ext.sorobanData;
+  return {
+    archived: ext.type === "resourceExt" ? ext.resourceExt.archivedSorobanEntries : [],
+    resourceFee,
+  };
+}

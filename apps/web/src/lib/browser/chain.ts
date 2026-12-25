@@ -33,6 +33,9 @@ const verifier = "CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y";
 const verifierHash = "ae3b621725a8ea128333eaf72d0c7b6c0fb605ad889ef36beabd6992a4d77293";
 const guardedHash = "f6bf2d77386b6cf0e4a67e5c1868a21342e6923a56f30b2367ee9abebab1415b";
 const server = new rpc.Server("https://soroban-testnet.stellar.org", { timeout: 20000 });
+// The helper pays every fee in free test XLM. A transaction that restores archived
+// code pays a few XLM of rent, so this ceiling only stops a broken estimate.
+const feeCeiling = 500_000_000n;
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const sc = xdr.ScVal;
 const bytes = (raw: Uint8Array) => sc.scvBytes(raw);
@@ -41,6 +44,7 @@ const amount = (n: bigint) => nativeToScVal(n, { type: "i128" });
 const invoke = Operation.invokeContractFunction;
 type Call = Pick<Parameters<typeof invoke>[0], "contract" | "function" | "args">;
 type Rule = 0 | 1 | 3 | 8;
+type Prepared = { tx: Transaction; sim: rpc.Api.SimulateTransactionSuccessResponse };
 type Scenario = Attack["scenario"];
 
 export type Keys = {
@@ -85,6 +89,55 @@ async function read<T>(fn: () => Promise<T>): Promise<T> {
   }
   return fn();
 }
+
+/** Bid double what recent contract calls paid, between 0.0001 and 0.1 XLM. */
+async function inclusionFee() {
+  const stats = await server.getFeeStats().catch(() => undefined);
+  const bid = 2n * BigInt(stats?.sorobanInclusionFee.p90 ?? 0);
+  return String(bid < 1_000n ? 1_000n : bid > 1_000_000n ? 1_000_000n : bid);
+}
+
+/** Take the footprint, restore list and resource fee from the simulation that just ran. */
+async function assemble({ tx, sim }: Prepared) {
+  // The ledger refunds whatever this 20% margin does not use.
+  sim.transactionData.setResourceFee((BigInt(sim.minResourceFee) * 6n) / 5n);
+  const priced = TransactionBuilder.cloneFrom(tx, {
+    fee: await inclusionFee(),
+    networkPassphrase: network,
+  }).build();
+  return rpc.assembleTransaction(priced, sim).build();
+}
+
+/** The first failing code, spelled the way Stellar documents it. */
+function resultCode(result?: xdr.TransactionResult) {
+  const tx = result?.result;
+  const op = tx?.type === "txFailed" ? tx.results[0] : undefined;
+  const code =
+    op?.type === "opInner" && op.tr.type === "invokeHostFunction"
+      ? op.tr.invokeHostFunctionResult.type
+      : (op?.type ?? tx?.type ?? "txUnknown");
+  const [, prefix, name] = /^(tx)?(.*)$/.exec(code) ?? [];
+  return (prefix ?? "") + name.replace(/(?<=.)[A-Z]/g, "_$&").toUpperCase();
+}
+
+/** Stellar applied nothing: refused before a ledger, or included and rolled back. */
+class Refusal extends Error {
+  code: string;
+  constructor(label: string, code: string) {
+    super(`Stellar refused ${label} (${code}). No funds left your wallet. Try again.`);
+    this.code = code;
+  }
+}
+
+// A fresh simulation and sequence number can fix these. Anything else is final.
+const outdated = new Set([
+  "txINSUFFICIENT_FEE",
+  "txSOROBAN_INVALID",
+  "txBAD_SEQ",
+  "INVOKE_HOST_FUNCTION_ENTRY_ARCHIVED",
+  "INVOKE_HOST_FUNCTION_INSUFFICIENT_REFUNDABLE_FEE",
+  "INVOKE_HOST_FUNCTION_RESOURCE_LIMIT_EXCEEDED",
+]);
 
 function struct(fields: Record<string, xdr.ScVal>) {
   return sc.scvMap(
@@ -280,16 +333,34 @@ export class Testnet {
     return { tx, sim, result: sim.result };
   }
 
+  /** Send what `prepare` simulates. Prepare once more if Stellar found it outdated. */
   private async broadcast(
     label: string,
-    tx: Transaction,
+    prepare: () => Promise<Prepared>,
     expected: Receipt["status"] = "SUCCESS",
   ): Promise<Receipt> {
+    try {
+      return await this.transmit(label, await assemble(await prepare()), expected);
+    } catch (error) {
+      if (!(error instanceof Refusal && outdated.has(error.code))) throw error;
+      this.progress(`${label} · network changed, simulating again`);
+      await sleep(1500);
+      return this.transmit(label, await assemble(await prepare()), expected);
+    }
+  }
+
+  private async transmit(
+    label: string,
+    tx: Transaction,
+    expected: Receipt["status"],
+  ): Promise<Receipt> {
     ensure(
-      tx.source === this.plan.payer &&
-        tx.networkPassphrase === network &&
-        BigInt(tx.fee) < 10_000_000n,
-      "Unexpected network, fee or transaction source.",
+      tx.source === this.plan.payer && tx.networkPassphrase === network,
+      "Unexpected network or transaction source. Nothing was signed.",
+    );
+    ensure(
+      BigInt(tx.fee) <= feeCeiling,
+      "Testnet quoted an unusually high fee. Nothing was signed. Try again in a few minutes.",
     );
     tx.sign(helper(this.keys, "payer"));
     const id = hex(tx.hash());
@@ -301,7 +372,7 @@ export class Testnet {
       if (sent && sent.status !== "TRY_AGAIN_LATER") {
         ensure(sent.hash === id, "Unexpected transaction hash.");
         if (sent.status === "ERROR" && i === 0)
-          throw Error(`Testnet rejected ${label}. Refresh the wallet before retrying.`);
+          throw new Refusal(label, resultCode(sent.errorResult));
         break;
       }
       await sleep(1200 * (i + 1));
@@ -319,6 +390,8 @@ export class Testnet {
         status: result.status,
       };
       await this.record(receipt);
+      const code = resultCode(result.resultXdr);
+      if (outdated.has(code)) throw new Refusal(label, code);
       ensure(
         receipt.status === expected,
         `Unexpected ledger result for ${label}. Check transaction ${id}.`,
@@ -327,8 +400,12 @@ export class Testnet {
     }
     throw Error(`Confirmation pending. Check transaction ${id} in history before retrying.`);
   }
-  private async setup(label: string, op: xdr.Operation) {
+  private setup(label: string, op: xdr.Operation) {
     this.progress(label);
+    return this.broadcast(label, () => this.sponsored(op));
+  }
+
+  private async sponsored(op: xdr.Operation) {
     const { tx, sim, result } = await this.simulate(op);
     // Deployment and top-ups are signed by the helper alone. Verify that the
     // simulator did not append a nested operation under that authorization.
@@ -354,7 +431,7 @@ export class Testnet {
         );
       }
     }
-    return this.broadcast(label, rpc.assembleTransaction(tx, sim).build());
+    return { tx, sim };
   }
 
   private async ensureWasm(name: string, digest: string) {
@@ -496,8 +573,7 @@ export class Testnet {
   private async submit(label: string, call: Call, rule: Rule) {
     this.progress(label);
     await this.networkCheck();
-    const { tx, sim } = await this.signed(call, rule);
-    return this.broadcast(label, rpc.assembleTransaction(tx, sim).build());
+    return this.broadcast(label, () => this.signed(call, rule));
   }
 
   private pulse(): Call {
@@ -551,10 +627,10 @@ export class Testnet {
   async attack(scenario: Scenario): Promise<Receipt> {
     await this.networkCheck();
     const label = `Attack Lab · ${scenario}`;
-    let prepared: Transaction;
+    let prepare: () => Promise<Prepared>;
     if (scenario === "stale_heartbeat") {
       const heartbeat = await this.heartbeat();
-      const { tx, sim } = await this.signed(
+      const { op, sim } = await this.signed(
         transfer(this.plan.wallet, this.plan.payer, 1n),
         1,
         undefined,
@@ -569,26 +645,23 @@ export class Testnet {
         this.progress(`Waiting for presence to expire · ${remaining}s`);
         await sleep(3500);
       }
+      const tx = await this.draft(op);
       const stale = await read(() => server.simulateTransaction(tx, undefined, "enforce", true));
       ensure(
         rpc.Api.isSimulationError(stale) && (await this.state()).heartbeat === heartbeat.createdAt,
         "Presence changed while waiting. No stale transfer was submitted.",
       );
-      prepared = rpc.assembleTransaction(tx, sim).build();
+      prepare = async () => ({ tx: await this.draft(op), sim });
     } else if (scenario === "signature_replay") {
       // Consume the nonce using a harmless heartbeat. Replay its identical signed
       // credentials with a fresh payer sequence. Neither operation moves funds.
-      const { op, tx, sim } = await this.signed(this.pulse(), 0);
-      await this.broadcast("Heartbeat", rpc.assembleTransaction(tx, sim).build());
-      prepared = rpc.assembleTransaction(await this.draft(op), sim).build();
+      const { op, sim } = await this.signed(this.pulse(), 0);
+      prepare = async () => ({ tx: await this.draft(op), sim });
+      await this.broadcast("Heartbeat", prepare);
     } else {
-      const { tx, sim } = await this.signed(
-        this.pulse(),
-        0,
-        scenario === "forged_signature" ? "forged" : "unsigned",
-      );
-      prepared = rpc.assembleTransaction(tx, sim).build();
+      prepare = () =>
+        this.signed(this.pulse(), 0, scenario === "forged_signature" ? "forged" : "unsigned");
     }
-    return this.broadcast(label, prepared, "FAILED");
+    return this.broadcast(label, prepare, "FAILED");
   }
 }
