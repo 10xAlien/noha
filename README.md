@@ -75,6 +75,20 @@ Use the same browser profile and URL. **Unlock** with a later visit of your enro
 
 Export a backup after creating the account. For a new profile, device or URL, choose **Restore backup**, supply the encrypted ML-KEM file and separate recovery code, then unlock with a later recording. **Reset demo data** erases the local wallet and cached history. It cannot erase public ledger entries or a downloaded backup.
 
+### Troubleshooting
+
+Each error says what happened and what to do next. The small line below it holds the exact Stellar, RPC or Friendbot code.
+
+| Message | Cause | Next step |
+| --- | --- | --- |
+| **Friendbot could not fund your helper** | The testnet faucet is down or busy. Your account plan is saved. | Wait a few minutes, then select **Try again**. |
+| **Stellar testnet is not answering** or **is limiting requests** | The public RPC is down or rate-limits your network. The app has already retried for about 15 seconds. | Check your connection, then select **Try again**. |
+| **Stellar has not confirmed this transaction yet** | The transaction was sent, but no ledger has included it. | Check **History** before you send again. |
+| **Stellar reset its testnet** | A [testnet reset](https://developers.stellar.org/docs/networks) erased every account and contract. | Select **Resume setup**. The app deploys the verifier from the committed Wasm and creates your wallet again at the same address. Earlier balances and receipts are gone. |
+| `make demo` does not start | Docker is not running or a port is taken. | Run `make doctor`. |
+
+Testnet archives contract data that nobody extends. A [daily workflow](.github/workflows/testnet.yml) reads from every published contract and extends whatever expires within 30 days. Run the same check with `make testnet-health`. It needs no secrets, because a new Friendbot account pays.
+
 ## What it is
 
 Noha is a browser wallet with a local ML-DSA-44 signer and a [Stellar smart account](contracts/noha-guarded/README.md). The account is created once. Each payment has its own recipient, amount and authorization. You can send up to the available balance to an existing testnet account or contract.
@@ -198,6 +212,8 @@ To run the end-to-end test, leave `make demo` running and open a second terminal
 BASE_URL=http://localhost:3000 make test-journey
 BASE_URL=https://noha.network make test-journey
 ```
+
+Run `make test-failures` to break a simulated testnet under the built wallet. It checks that the app recovers from archived contracts, outages, refused fees and a testnet reset.
 
 For the offline walkthrough, start `NOHA_MOCK=1 make demo` and run `NOHA_EXPECT_MODE=MOCK make test-demo`. Run `node scripts/check-links.mjs` to check the documentation and app links.
 

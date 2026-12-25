@@ -204,3 +204,12 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Darken the header glass so its labels keep 4.5:1 contrast over the light sections.
 - Send the bare root of noha.network to the website with a temporary redirect, and www.noha.network to noha.network. The same export keeps the wallet at / for noha-stellar.vercel.app and the local demo, and Vercel serves files before rewrites, so only a redirect can take the root. The redirect leaves `?view=` and `?network=` alone, and links into the wallet always name a view.
 - Add an ear beat after Read as a stage of the particle field. The four traces wind into an ear in order along their length, so each reads as one thread drawn into it: the forehead channels draw the ear, TP9 the earbud and TP10 the signal it sends out. The ear lets go signal first, so the signal carries on into the lattice. The beat keeps the others' rhythm, and reduced motion keeps the poster as it does for every beat. Its proof links Apple's patent application US 2023/0225659 A1, and a note says it is an application, not a shipped product or a partnership, and that Noha has not been tested with ear-worn sensors.
+
+## 2026-12-25 · Dependable testnet transactions
+
+- Take the footprint, restore list and resource fee from a simulation that runs just before signing. Add 20%, which the ledger refunds if unused, and bid twice the recent p90 inclusion fee. A fixed ceiling of 1 XLM had stopped every new wallet once testnet archived the shared verifier and Wasm. The ceiling is now 50 test XLM and only stops a broken estimate.
+- Simulate again and retry once when Stellar calls the fee, resources or sequence number outdated. After a lost response, repeat only the identical signed transaction.
+- Let one helper account send one transaction at a time, across tabs.
+- After a testnet reset, deploy the verifier from the committed Wasm under the wallet's own helper and create the wallet again at the same address. Clear the old receipts, because their ledger no longer exists.
+- Restore and extend the published contracts instead of redeploying them, so every published ID and receipt stays valid. A daily workflow does this without secrets.
+- Count an Attack Lab control as blocked only when the contract itself rejects the call.
