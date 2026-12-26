@@ -1,100 +1,61 @@
 /** Break Stellar under the built wallet. Every failure must explain itself and leave a way on. */
-import { readFile } from "node:fs/promises";
-import { extname, join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { xdr } from "@stellar/stellar-sdk";
+import { Keypair, xdr } from "@stellar/stellar-sdk";
+import { hurry, origin, serveWallet } from "./built-wallet";
 import { FakeTestnet } from "./fake-testnet";
-
-const origin = "https://wallet.test";
-const types: Record<string, string> = {
-  ".css": "text/css",
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".json": "application/json",
-  ".svg": "image/svg+xml",
-  ".wasm": "application/wasm",
-  ".woff2": "font/woff2",
-};
 
 test("the wallet survives archived code, outages, refusals and a testnet reset", async ({
   page,
 }) => {
   const chain = new FakeTestnet({ archived: true });
-  const problems: string[] = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    if (message.text().includes("Content Security Policy")) problems.push(message.text());
-  });
-  // Shorten every pause in the page, so retries keep their order without the real waiting.
-  await page.addInitScript(() => {
-    const wait = window.setTimeout.bind(window);
-    window.setTimeout = ((done: () => void, ms = 0) => wait(done, ms / 20)) as typeof setTimeout;
-  });
-  const { headers } = JSON.parse(await readFile("vercel.json", "utf8"));
-  const policy = Object.fromEntries(
-    headers[0].headers.map(({ key, value }: { key: string; value: string }) => [key, value]),
-  );
-  await page.route(`${origin}/**`, async (route) => {
-    const { pathname } = new URL(route.request().url());
-    const path = join("dist/wallet", pathname, extname(pathname) ? "" : "index.html");
-    const body = await readFile(path).catch(() => undefined);
-    await route.fulfill({
-      status: body ? 200 : 404,
-      body: body ?? "",
-      headers: { ...policy, "Content-Type": types[extname(path)] ?? "application/octet-stream" },
-    });
-  });
-  await page.route(/^https:\/\/[a-z-]+\.stellar\.org\//, async (route) => {
-    const request = route.request();
-    const body = request.postData() ?? undefined;
-    const response = await chain
-      .fetch(request.url(), { method: request.method(), body })
-      .catch(() => undefined);
-    if (!response) return route.abort();
-    await route.fulfill({
-      status: response.status,
-      body: await response.text(),
-      headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" },
-    });
-  });
+  const problems = await serveWallet(page, chain);
+  await hurry(page);
 
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const alert = page.locator(".notices [role=alert]");
-  const receipt = page.getByTestId("last-receipt");
+  const shell = page.locator(".noha");
+  const button = (name: string) =>
+    shell.getByRole("button", { name, exact: true }).filter({ visible: true });
+  const visit = (name: string) =>
+    shell
+      .getByRole("navigation", { name: "Account" })
+      .getByRole("button", { name, exact: true })
+      .click();
+  const alert = shell.getByRole("alert");
+  const balance = page.getByTestId("balance");
   const address = page.getByTestId("wallet-address");
+  const busy = () => xdr.TransactionResultResult.txInsufficientFee();
   async function fails(sentence: string | RegExp, code: string) {
     await expect(alert).toContainText(sentence, { timeout: 60_000 });
     await expect(page.getByTestId("error-code")).toHaveText(code);
     if (!process.env.NOHA_SCREENSHOTS) return;
     for (const [name, width] of Object.entries({ desktop: 1360, phone: 390 })) {
       await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(1000);
       await page.screenshot({ path: `.cache/ui/${name} ${code.replace(/\W+/g, "-")}.png` });
     }
     await page.setViewportSize({ width: 1360, height: 900 });
   }
-  async function recovers(name = "Try again") {
-    await button(name).click();
-    await expect(receipt).toContainText("Friendbot deposit · SUCCESS", { timeout: 60_000 });
-  }
 
-  await page.goto(`${origin}/?view=onboarding`);
-  await page.getByRole("combobox", { name: "Participant", exact: true }).selectOption("5");
-  await button("Enroll").click();
-  await page.getByLabel("Return visit").selectOption("4");
-  await button("Unlock").click();
+  await test.step("the recording does not load", async () => {
+    await page.route("**/evidence/**", (route) => route.abort());
+    await page.goto(`${origin}/?view=onboarding`);
+    await button("Enroll").click();
+    await expect(alert).toContainText("Replay unavailable. Check your connection and try again.");
+    await page.unroute("**/evidence/**");
+    await button("Enroll").click();
+    await button("Unlock").click();
+  });
 
   await test.step("Friendbot is down, and testnet archived the contract code", async () => {
     chain.friendbot = false;
     await button("Create and fund").click();
     await fails("Your account plan is saved.", "Friendbot · HTTP 503");
     chain.friendbot = true;
-    await recovers();
+    await button("Try again").click();
+    await expect(balance).toHaveText("10.00", { timeout: 60_000 });
+    await expect(alert).toHaveCount(0);
   });
-  const wallet = await address.innerText();
-  await page
-    .getByRole("navigation", { name: "Account" })
-    .getByRole("button", { name: "Receive", exact: true })
-    .click();
+  const wallet = String(await address.getAttribute("title"));
+  await visit("Receive");
 
   await test.step("the RPC is down", async () => {
     chain.intercept = (method) =>
@@ -102,22 +63,50 @@ test("the wallet survives archived code, outages, refusals and a testnet reset",
     await button("Fund with Friendbot").click();
     await fails("Stellar testnet is not answering.", "Stellar RPC · HTTP 503");
     chain.intercept = undefined;
-    await recovers();
+    await button("Try again").click();
+    await expect.poll(() => chain.balances.get(wallet), { timeout: 60_000 }).toBe(200_000_000n);
+    await expect(alert).toHaveCount(0);
   });
 
   await test.step("Stellar refuses the fee twice", async () => {
-    chain.refuse = () => xdr.TransactionResultResult.txInsufficientFee();
+    chain.refuse = busy;
     await button("Fund with Friendbot").click();
     await fails("Testnet is busy", "Friendbot deposit · txINSUFFICIENT_FEE");
     chain.refuse = undefined;
-    await recovers();
+    await button("Try again").click();
+    await expect.poll(() => chain.balances.get(wallet), { timeout: 60_000 }).toBe(300_000_000n);
+    await visit("Wallet");
+    await expect(balance).toHaveText("30.00", { timeout: 60_000 });
+  });
+
+  await test.step("a payment that fails moves nothing and still shows who it pays", async () => {
+    const shop = Keypair.random().publicKey();
+    await visit("Send");
+    await page.getByLabel("Amount in XLM").fill("0.25");
+    await page.getByLabel("Recipient address").fill(shop);
+    await button("Review payment").click();
+    await button("Approve with EEG").click();
+    await expect(alert).toContainText("Activate that G address", { timeout: 60_000 });
+    chain.accounts.set(shop, 0n);
+    chain.refuse = busy;
+    await button("Approve with EEG").click();
+    await fails("Testnet is busy", "Heartbeat · txINSUFFICIENT_FEE");
+    await expect(shell.getByRole("definition")).toHaveAttribute("title", shop);
+    expect(chain.balances.get(wallet)).toBe(300_000_000n);
+    chain.refuse = undefined;
+    await button("Try again").click();
+    await expect(button("Done")).toBeVisible({ timeout: 60_000 });
+    expect(chain.balances.get(wallet)).toBe(297_500_000n);
+    await button("Done").click();
+    await expect(balance).toHaveText("29.75");
   });
 
   await test.step("testnet is reset", async () => {
     chain.reset();
-    await expect(page.getByText("Stellar reset its testnet")).toBeVisible({ timeout: 60_000 });
-    await recovers("Resume setup");
-    await expect(address).toHaveText(wallet);
+    await expect(shell).toContainText("Stellar reset its testnet", { timeout: 60_000 });
+    await button("Resume setup").click();
+    await expect(balance).toHaveText("10.00", { timeout: 60_000 });
+    await expect(address).toHaveAttribute("title", wallet);
   });
   expect(problems).toEqual([]);
 });

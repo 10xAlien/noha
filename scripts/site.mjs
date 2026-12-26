@@ -19,14 +19,7 @@ const cache = join(web, ".cache");
 mkdirSync(cache, { recursive: true });
 const stage = mkdtempSync(join(cache, "site-"));
 for (const name of [
-  ...(wallet
-    ? [
-        "public/evidence/replay-v1.json",
-        "src/lib/browser",
-        "src/lib/amount.ts",
-        "src/components/browser",
-      ]
-    : []),
+  ...(wallet ? ["public/evidence/replay-v1.json", "src/lib/browser"] : []),
   "package.json",
   "tsconfig.json",
   "public/ui/signing.svg",
@@ -37,6 +30,8 @@ for (const name of [
   "src/app/not-found.tsx",
   "src/components/ui.tsx",
   "src/styles/ui.css",
+  "src/noha",
+  "src/lib/amount.ts",
   "src/lib/app.ts",
   "src/lib/contours.ts",
   "src/lib/engine.ts",
@@ -73,12 +68,18 @@ writeFileSync(
   ),
 );
 cpSync("packages/ui/tokens.css", join(stage, "src/styles/tokens.css"));
+// The layout's shell draws the browser wallet, so the wallet's own page is empty.
 writeFileSync(
   join(stage, "src/app/page.tsx"),
   wallet
-    ? 'export {default} from "@/components/browser";\n'
+    ? 'export const metadata = {title: "Noha · Wallet"};\nexport default function Page() {\n  return null;\n}\n'
     : 'export {default, metadata} from "./site/page";\n',
 );
+if (wallet)
+  writeFileSync(
+    join(stage, "src/noha/source.ts"),
+    'import {BrowserWallet} from "@/lib/browser/wallet";\nexport const wallet = new BrowserWallet();\n',
+  );
 writeFileSync(
   join(stage, "next.config.mjs"),
   'export default {output:"export",trailingSlash:true,images:{unoptimized:true}};\n',

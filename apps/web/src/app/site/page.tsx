@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
-import { HeroTraces } from "./art";
+import { FieldTraces } from "./art";
 import { Field } from "./Field";
-import { Icon, Start } from "./kit";
-import { hosted } from "./links";
+import { Icon } from "./kit";
 import { pageMetadata } from "./meta";
-import { Poster } from "./Poster";
 import { Site } from "./Site";
 import { Checks, Flow, Honest, Lab } from "./sections";
 import "./home.css";
@@ -63,44 +61,14 @@ const beats: {
   },
 ];
 
-// The particle field, the display type and the traces share one stacking context: the type
-// sits behind the field's dark body, the traces cross it, and the copy stays in front.
+// The hero above is the shell's, so it can turn into the wallet: see src/noha/Shell.tsx.
+// The field and the copy share one stacking context, so the copy stays in front.
 function Stage() {
   return (
     <div className="stage theme-dark">
       <Field>
-        <Poster />
+        <FieldTraces />
       </Field>
-      <section className="hero" aria-labelledby="hero-title">
-        <HeroTraces />
-        <h1 className="hero__title" id="hero-title">
-          <span className="t-the">The</span>{" "}
-          <span className="t-signal" data-signal>
-            signal
-          </span>{" "}
-          <span className="t-key">is the key.</span>
-        </h1>
-        <div className="hero__foot">
-          <p className="hero__lede">
-            Noha is a Stellar testnet wallet you unlock with your brain signal.{" "}
-            {hosted
-              ? "Replay public recordings and simulated payments in your browser."
-              : "Try it with public EEG recordings, no headset needed."}
-          </p>
-          <div className="actions">
-            <Start />
-            <a className="button button--ghost button--down" href="#flow">
-              See the flow
-              <Icon name="caret-down" />
-            </a>
-          </div>
-        </div>
-        <ul className="hero__meta mono" aria-label="Status">
-          <li>Stellar testnet</li>
-          <li>Unaudited</li>
-          <li>No real funds</li>
-        </ul>
-      </section>
       <section className="beats" aria-labelledby="beats-title">
         <h2 className="sr-only" id="beats-title">
           From brain signal to ledger

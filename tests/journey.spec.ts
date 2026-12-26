@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import type { Attack } from "../packages/protocol/index";
 import { checkBalance, externalDeposit, verifyTx } from "./journey-chain";
 
@@ -32,149 +32,161 @@ test("The same replay wallet can receive, pay, reopen, enforce policies and reco
     else errors.push(text);
   });
   page.on("websocket", (socket) => ws.push(socket.url()));
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const nav = (name: string) =>
-    page
+  const shell = page.locator(".noha");
+  const button = (name: string) =>
+    shell.getByRole("button", { name, exact: true }).filter({ visible: true });
+  const visit = async (name: string) => {
+    await shell
       .getByRole("navigation", { name: "Account" })
       .getByRole("button", { name, exact: true })
       .click();
-  const alert = page.locator(".notices [role=alert]");
+    // The screen before this one stays on the page until it is swept away.
+    await expect(shell).not.toHaveClass(/moving/);
+  };
+  const alert = shell.getByRole("alert");
   const address = page.getByTestId("wallet-address");
-  const last = page.getByTestId("last-receipt");
   const balance = page.getByTestId("balance");
-  const output = (hash: string) => page.locator(`li[data-hash="${hash}"]`);
+  const row = (hash: string) => page.locator(`tr[data-hash="${hash}"]`);
   const explorer = (hash: string) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
-  async function finish(label: string, timeout = 180000) {
-    await expect(last.or(alert)).toBeVisible({ timeout });
-    await expect(alert, await alert.allTextContents().then((v) => v.join())).toHaveCount(0);
-    await expect(last).toContainText(label);
-    const hash = await last.locator("a").getAttribute("title");
+  const grouped = (text: string) => text.replace(/(.{4})(?=.)/g, "$1 ");
+  /** Wait for a step to end. A failure shows its reason here, not a timeout. */
+  async function finish(done: Locator, timeout = 180_000) {
+    await expect(done.or(alert).first()).toBeVisible({ timeout });
+    await expect(alert, (await alert.allTextContents()).join()).toHaveCount(0);
+  }
+  /** The newest receipt of this kind and amount in History. */
+  async function receipt(kind: string, amount = "") {
+    await visit("History");
+    const name = page.getByRole("rowheader", { name: kind, exact: true });
+    const newest = page.locator("tr[data-hash]").filter({ has: name, hasText: amount }).first();
+    const hash = String(await newest.getAttribute("data-hash"));
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
-    await expect(last.locator("a")).toHaveAttribute("href", explorer(String(hash)));
-    console.log(label, hash);
-    return String(hash);
+    await expect(newest.getByRole("link")).toHaveAttribute("href", explorer(hash));
+    console.log(kind, hash);
+    return hash;
   }
   async function unlock(visit: string) {
-    await page.getByLabel("Return visit").selectOption(visit);
+    await button(`Visit ${visit}`).click();
     await button("Unlock").click();
   }
   const response = await page.goto("/?view=onboarding");
   expect(response?.headers()["content-security-policy"]).toContain("script-src 'self';");
-  await expect(page.getByText("Replayed EEG · public dataset", { exact: true })).toBeVisible();
-  await page.getByRole("combobox", { name: "Participant", exact: true }).selectOption("5");
-  await expect(page.getByLabel("Enrollment visit")).toHaveValue("2");
+  await button("Participant 5").click();
+  await expect(button("Visit 2")).toBeDisabled();
   await button("Enroll").click();
   await unlock("4");
   await button("Create and fund").click();
-  const deposit = await finish("Friendbot deposit");
-  const wallet = await address.innerText();
+  await finish(button("Send"));
+  await expect(balance).toHaveText("10.00");
+  const wallet = String(await address.getAttribute("title"));
   expect(wallet).toMatch(/^C[A-Z2-7]{55}$/);
   console.log(baseURL, "wallet", wallet);
-  await expect(balance).toHaveText("10.00");
-  await verifyTx(deposit, "SUCCESS", wallet);
-  const create = page.locator("li").filter({ hasText: "Create smart account" });
-  const hash = await create.getAttribute("data-hash");
-  console.log("Deploy", hash);
-  await verifyTx(String(hash), "SUCCESS", wallet);
+  await verifyTx(await receipt("Received", "+10.00"), "SUCCESS", wallet);
+  await verifyTx(await receipt("Account created"), "SUCCESS", wallet);
   await checkBalance(wallet, 100_000_000n);
-  await nav("Receive");
-  await expect(address).toHaveText(wallet);
-  await expect(page.locator(".qr svg")).toBeVisible();
+  await visit("Receive");
+  await expect(address).toHaveText(grouped(wallet));
+  await expect(page.getByRole("img", { name: "QR code for this address" })).toBeVisible();
   await expect(button("Copy address")).toBeEnabled();
   await expect(button("Fund with Friendbot")).toBeEnabled();
   const incoming = await externalDeposit(wallet);
   console.log("Independent deposit", incoming.hash);
-  await nav("Wallet");
+  await visit("Wallet");
   await expect(balance).toHaveText("11.25", { timeout: 90000 });
-  await expect(output(incoming.hash)).toContainText("1.25 XLM");
+  await expect(row(incoming.hash)).toContainText("+1.25");
   await checkBalance(wallet, 112_500_000n);
-  await nav("Send");
+  await visit("Send");
   await page.getByLabel("Recipient address").fill(incoming.address);
   await page.getByLabel("Amount in XLM").fill("0.25");
   await button("Review payment").click();
-  await expect(page.getByText(incoming.address, { exact: true })).toBeVisible();
+  await expect(shell.getByRole("definition").first()).toHaveText(grouped(incoming.address));
   await button("Approve with EEG").click();
-  const payment = await finish("Send XLM");
+  await finish(button("Done"));
+  const payment = String(await page.locator("p[data-hash]").getAttribute("data-hash"));
   await verifyTx(payment, "SUCCESS", wallet, {
     from: wallet,
     to: incoming.address,
     stroops: 2_500_000n,
   });
-  await expect(output(payment)).toContainText("-0.25 XLM");
-  await expect(output(incoming.hash).locator("a")).toHaveAttribute("href", explorer(incoming.hash));
-  const heartbeat = await page
-    .locator("li")
-    .filter({ hasText: "Heartbeat" })
-    .first()
-    .getAttribute("data-hash");
-  await verifyTx(String(heartbeat), "SUCCESS", wallet);
-  console.log("Heartbeat", heartbeat);
-  await nav("Wallet");
+  await button("Done").click();
   await expect(balance).toHaveText("11.00");
   await checkBalance(wallet, 110_000_000n);
+  await verifyTx(await receipt("Heartbeat"), "SUCCESS", wallet);
+  await expect(row(payment)).toContainText("−0.25");
+  await expect(row(incoming.hash).getByRole("link")).toHaveAttribute(
+    "href",
+    explorer(incoming.hash),
+  );
   await button("Sign out").click();
   await expect(button("Unlock")).toBeVisible();
-  await page.reload();
+  await page.goto("/?view=wallet");
   await unlock("5");
-  await expect(address).toHaveText(wallet);
+  await expect(address).toHaveAttribute("title", wallet);
   await expect(balance).toHaveText("11.00");
-  await nav("History");
-  await expect(output(payment)).toContainText("-0.25 XLM");
-  await nav("Attack Lab");
-  await expect(page.locator("[data-scenario]")).toHaveCount(scenarios.length);
+  await visit("History");
+  await expect(row(payment)).toContainText("−0.25");
+  await visit("Attack Lab");
+  await expect(page.locator("tr[data-scenario]")).toHaveCount(scenarios.length);
   const hashes = new Set<string>();
   for (const scenario of scenarios) {
     await test.step(scenario, async () => {
-      await page.locator(`[data-scenario="${scenario}"]`).click();
-      await button("Run attack").click();
-      const tx = await finish(`Attack Lab · ${scenario} · FAILED`, 300000);
+      await page.locator(`tr[data-scenario="${scenario}"]`).getByRole("button").click();
       const record = page.getByTestId(`receipt-${scenario}`);
-      await expect(record).toContainText("Blocked on chain");
-      await expect(record.locator("a")).toHaveAttribute("href", explorer(tx));
+      await finish(record, 300_000);
+      await expect(record).toHaveText("Refused");
+      const tx = String((await record.getAttribute("href"))?.split("/").at(-1));
+      await expect(record).toHaveAttribute("href", explorer(tx));
+      console.log(scenario, tx);
       await verifyTx(tx, "FAILED", wallet);
       hashes.add(tx);
     });
   }
   expect(hashes.size).toBe(10);
   await checkBalance(wallet, 110_000_000n);
-  await nav("Agent guardrails");
+  await visit("Agent guardrails");
   await button("Pay as agent").click();
-  await verifyTx(await finish("Agent payment"), "SUCCESS", wallet);
-  await expect(page.getByText("0.10 / 2.00 XLM")).toBeVisible();
+  await finish(page.getByText("0.10 of 2.00 XLM spent."));
+  await verifyTx(await receipt("Sent", "−0.10"), "SUCCESS", wallet);
+  await visit("Agent guardrails");
   await button("Revoke agent").click();
   await button("Revoke permanently").click();
-  await verifyTx(await finish("Revoke agent"), "SUCCESS", wallet);
-  await expect(button("Pay as agent")).toBeDisabled();
+  await finish(page.getByText("Agent revoked"));
+  await expect(button("Pay as agent")).toHaveCount(0);
+  await verifyTx(await receipt("Revoke agent"), "SUCCESS", wallet);
   await checkBalance(wallet, 109_000_000n);
-  await nav("Transparency");
+  await visit("Transparency");
+  await expect(page.getByText("Participant 5, Visit 5, 8 days after enrollment")).toBeVisible();
+  await visit("Security");
   await expect(page.getByText(wallet, { exact: true })).toBeVisible();
-  await nav("Security");
   // Keep the recovery code in this process. Never attach it to the test report.
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     button("Export backup").click(),
   ]);
-  const code = await page.getByTestId("recovery-code").innerText();
+  const code = (await page.getByTestId("recovery-code").innerText()).replace(/\s/g, "");
   const bytes = await readFile(await download.path());
   expect(bytes.includes(wallet) || bytes.includes(code)).toBe(false);
+  await button("I’ve written it down").click();
   await button("Reset demo data").click();
   await button("Erase local data").click();
   await button("Restore backup").click();
   await page
-    .getByLabel("Encrypted backup")
+    .getByLabel("Backup file")
     .setInputFiles({ name: "wallet.json", mimeType: "application/json", buffer: bytes });
-  await page.getByLabel("Recovery code").fill(code);
+  await page.getByRole("textbox", { name: "Recovery code" }).fill(code);
   await button("Restore wallet").click();
   await unlock("4");
-  await expect(address).toHaveText(wallet);
+  await expect(address).toHaveAttribute("title", wallet);
   await expect(balance).toHaveText("10.90");
-  await nav("History");
-  for (const id of hashes) await expect(output(id)).toContainText("FAILED");
+  await visit("History");
+  for (const id of hashes) await expect(row(id)).toContainText("Refused");
   await button("Judge Mode").click();
-  const dialog = page.getByRole("dialog", { name: "Judge Mode" });
+  const guide = page.getByRole("dialog", { name: "Judge Mode" });
+  while (await guide.getByRole("button", { name: "Back" }).isVisible())
+    await guide.getByRole("button", { name: "Back" }).click();
   for (let i = 1; i <= 11; i++) {
-    await expect(dialog).toContainText(`Step ${i} of 11`);
-    await button(i === 11 ? "Finish tour" : "Next").click();
+    await expect(guide).toContainText(`Step ${i} of 11`);
+    await guide.getByRole("button", { name: i === 11 ? "Finish tour" : "Next" }).click();
   }
   await button("Sign out").click();
   await page.goto("/?network=mainnet");

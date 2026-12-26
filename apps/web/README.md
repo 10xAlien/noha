@@ -23,8 +23,9 @@ For **MOCK** controls, run `make dev` and open the [practice console](http://127
 
 ## Implementation
 
-The [design handoff](../../docs/design/HANDOFF.md) supplies layouts, [tokens and artwork](../../packages/ui/README.md). The app loads three open font families locally. The waveform examples on the site are illustrations.
+The [design handoff](../../docs/design/HANDOFF.md) supplies layouts, [tokens and artwork](../../packages/ui/README.md). The app loads its open font families locally. The waveform examples on the site are illustrations.
 
+- The [browser wallet's interface](src/noha) also draws the landing hero. Its [shell](src/noha/Shell.tsx) sits above the routes, so the brain on the landing page becomes the one in the wallet. `make dev` and `make build` leave the wallet out. Run `corepack pnpm build:wallet` for the static wallet in `dist/wallet`.
 - [Engine state](src/lib/engine.ts) resets on disconnect and mode changes. The four-second display buffer accepts synthetic samples only.
 - [Evidence](src/lib/evidence.ts) validates the control archive and metric keys before rendering. The [transaction journal](../../docs/TRANSACTIONS.md) and [measurements](../../docs/metrics.md) are also available from Transparency.
 - [Vault actions](src/lib/vault.ts) send named readings and reviewed instructions to the local engine. The [testnet screen](src/components/Stellar.tsx) tracks network confirmations separately from the simulated wallet.
@@ -37,6 +38,7 @@ Stop the demo first. Each [Playwright run](../../playwright.config.ts) starts it
 | Command | Coverage | Stellar submissions |
 | --- | --- | --- |
 | `make e2e` | Site, film, mock setup, console and wallet | None |
+| `make test-failures` | Built browser wallet from the landing page to every action, screen size and outage | None, an in-memory testnet answers |
 | `make test-replay` | EEG recovery, wrong participant, receipts and passkey | None |
 | `make test-onboarding` | Home page through enrollment, restore and testnet review | None |
 | `make test-muse` | Public headband replay, local signatures and recovery | None |

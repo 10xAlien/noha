@@ -30,7 +30,8 @@ body:has(> .marketing) {
     sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --pad: clamp(20px, 4.4vw, 64px);
+  /* The side margins of the shell on the landing page, so its hero and these sections line up. */
+  --pad: clamp(20px, calc(2.2vw + 28px), 72px);
   --masthead: 72px;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
   --radius: 22px;
@@ -49,6 +50,12 @@ body:has(> .marketing) {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
+  @media (max-width: 1079px) {
+    --pad: 32px;
+  }
+  @media (max-width: 639px) {
+    --pad: 20px;
+  }
   & .theme-dark {
     --bg: var(--night);
     --fg: var(--paper);
@@ -213,9 +220,6 @@ body:has(> .marketing) {
   & .nav-cta:hover .noha-icon {
     transform: translateX(3px);
   }
-  & .button--down:hover .noha-icon {
-    transform: translateY(2px);
-  }
   & .site-video {
     display: inline-flex;
     align-items: center;
@@ -253,130 +257,117 @@ body:has(> .marketing) {
     text-transform: uppercase;
     color: var(--quiet);
   }
+  /* The header. Its sizes follow the shell's two pills in src/noha/noha.css, which stand in the
+     same place while the hero turns into the wallet. */
   & .masthead {
     position: fixed;
     top: 14px;
-    left: max(14px, calc(var(--pad) - 18px));
-    right: max(14px, calc(var(--pad) - 18px));
+    left: calc(var(--pad) - 18px);
+    right: calc(var(--pad) - 18px);
     z-index: 50;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
     pointer-events: none;
   }
   & .capsule {
     pointer-events: auto;
     display: flex;
     align-items: center;
-    height: 46px;
-    padding: 4px;
-    border-radius: 999px;
-    background: rgb(19 17 15 / 0.84);
-    border: 1px solid rgb(242 237 228 / 0.12);
-    box-shadow: 0 10px 30px -12px rgb(0 0 0 / 0.5);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3);
-    backdrop-filter: blur(16px) saturate(1.3);
+    height: 48px;
+    border-radius: 24px;
+    border: 1px solid rgb(242 237 228 / 0.14);
+    background: #110f0e;
     color: var(--paper);
+    white-space: nowrap;
     --focus: var(--volt-light);
   }
   & .capsule--brand {
-    gap: 12px;
-    padding-right: 16px;
+    width: 240px;
   }
   & .wordmark {
+    flex: none;
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 3px 6px 3px 3px;
-    border-radius: 999px;
+    gap: 11px;
+    height: 46px;
+    padding: 0 16px 0 8px;
+    border-radius: 23px;
+    font: 600 19px/1 var(--font-lexend-giga), var(--display);
     text-decoration: none;
   }
-  & .wordmark .mark {
+  & .wordmark svg {
     flex: none;
-    width: 28px;
-    height: 28px;
-    color: var(--paper);
-    --mark-wave: var(--night);
+    width: 29px;
+    height: 29px;
   }
-  & .mark circle {
-    fill: currentColor;
-  }
-  & .mark path {
-    fill: none;
-    stroke: var(--mark-wave, var(--night));
-    stroke-width: 2.2;
-    stroke-linecap: round;
-  }
-  & .wordmark__name {
-    font: 600 20px/1 var(--display);
-    font-variation-settings: "HEXP" 36;
-    letter-spacing: -0.015em;
-  }
-  & .status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 20px;
-    padding-left: 12px;
-    border-left: 1px solid rgb(242 237 228 / 0.16);
-    font: 500 11px/1 var(--mono);
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: rgb(242 237 228 / 0.76);
-    white-space: nowrap;
-  }
-  & .status__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--volt);
-    box-shadow: 0 0 0 3px rgb(91 110 255 / 0.22);
-  }
-  & .capsule--nav {
-    gap: 2px;
-  }
+  & .net,
   & .nav-link {
     display: flex;
     align-items: center;
-    height: 38px;
-    padding: 0 14px;
-    border-radius: 999px;
-    font: 500 11.5px/1 var(--mono);
-    letter-spacing: 0.08em;
+    height: 46px;
+    border-radius: 23px;
+    font: 500 12px/1.4 var(--mono);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     text-decoration: none;
-    color: rgb(242 237 228 / 0.8);
-    white-space: nowrap;
-    transition:
-      color 0.2s var(--ease),
-      background-color 0.2s var(--ease);
+    color: #b7b1a6;
+    transition: color 0.25s;
   }
-  & .nav-link:hover {
-    color: var(--paper);
-    background: rgb(242 237 228 / 0.08);
-  }
+  & .net:hover,
+  & .nav-link:hover,
   & .nav-link[aria-current="page"] {
     color: var(--paper);
-    background: rgb(242 237 228 / 0.12);
+  }
+  & .net {
+    position: relative;
+    flex: 1;
+    padding: 0 16px 0 32px;
+  }
+  & .net::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 13px;
+    bottom: 13px;
+    width: 1px;
+    background: rgb(242 237 228 / 0.14);
+  }
+  & .net i {
+    position: absolute;
+    left: 14px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--volt);
+    box-shadow: 0 0 0 4px rgb(91 110 255 / 0.24);
+  }
+  & .capsule--nav {
+    padding: 0 4px 0 6px;
+  }
+  & .nav-link {
+    padding: 0 14px;
   }
   & .nav-cta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     height: 38px;
-    margin-left: 4px;
+    margin-left: 8px;
     padding: 0 16px 0 18px;
-    border-radius: 999px;
+    border-radius: 19px;
     background: var(--paper);
     color: var(--night);
-    font: 600 14px/1 var(--text);
+    font: 600 15px/1 var(--text);
     text-decoration: none;
-    white-space: nowrap;
     transition: background-color 0.2s var(--ease);
   }
   & .nav-cta:hover {
     background: #fff;
+  }
+  & .nav-cta svg {
+    width: 15px;
+    height: 15px;
   }
   & .nav-cta__short {
     display: none;
@@ -395,11 +386,6 @@ body:has(> .marketing) {
     overflow: visible;
     animation: site-trace-run calc(70s + var(--i) * 13s) linear infinite;
     animation-delay: calc(var(--i) * -7s);
-  }
-  & .trace__casing {
-    fill: none;
-    stroke: var(--night);
-    stroke-width: 5px;
   }
   & .trace__line {
     fill: none;
@@ -650,21 +636,31 @@ body:has(> .marketing) {
       margin-top: 0;
     }
   }
-  @media (max-width: 720px) {
-    & .status {
-      display: none;
+  @media (max-width: 639px) {
+    & .masthead {
+      top: 12px;
+      left: 12px;
+      right: 12px;
     }
     & .capsule--brand {
-      padding-right: 10px;
+      width: 128px;
+    }
+    & .net {
+      display: none;
+    }
+    & .capsule--nav {
+      padding-left: 7px;
     }
     & .nav-link {
-      padding: 0 9px;
-      font: 500 13px/1 var(--text);
+      padding: 0 6px;
+      font: 500 12.5px/1 var(--text);
       letter-spacing: 0;
       text-transform: none;
     }
     & .nav-cta {
-      padding: 0 13px 0 14px;
+      gap: 8px;
+      margin-left: 4px;
+      padding: 0 12px;
     }
     & .nav-cta__long {
       position: absolute;
@@ -672,57 +668,44 @@ body:has(> .marketing) {
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
-      white-space: nowrap;
     }
     & .nav-cta__short {
       display: inline;
     }
   }
-  @media (max-width: 400px) {
-    & .masthead {
-      left: 6px;
-      right: 6px;
-      gap: 5px;
-    }
-    & .wordmark {
-      gap: 6px;
-      padding-right: 3px;
-    }
-    & .wordmark .mark {
-      width: 24px;
-      height: 24px;
-    }
-    & .wordmark__name {
-      font-size: 17px;
-    }
-    & .capsule--brand {
-      gap: 0;
-      padding-right: 6px;
-    }
+  @media (min-width: 640px) and (max-width: 679px) {
     & .nav-link {
-      padding: 0 5px;
-      font-size: 12.5px;
-    }
-    & .nav-cta {
-      padding: 0 10px 0 11px;
-      margin-left: 2px;
+      padding: 0 10px;
     }
   }
-  @media (max-width: 340px) {
-    & .wordmark__name {
-      font-size: 15px;
+  @media (max-width: 410px) {
+    & .nav-cta svg {
+      display: none;
     }
-    & .capsule--nav {
-      gap: 0;
+  }
+  @media (max-width: 385px) {
+    & .capsule--brand {
+      width: 113px;
+    }
+    & .wordmark {
+      gap: 9px;
+      padding: 0 12px 0 8px;
+      font-size: 17px;
+    }
+    & .wordmark svg {
+      width: 27px;
+      height: 27px;
     }
     & .nav-link {
       padding: 0 4px;
       font-size: 12px;
     }
-    & .nav-cta {
-      padding: 0 11px;
+  }
+  @media (max-width: 355px) {
+    & .capsule--brand {
+      width: 48px;
     }
-    & .nav-cta .noha-icon {
+    & .wordmark span {
       display: none;
     }
   }

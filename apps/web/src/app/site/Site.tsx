@@ -2,27 +2,27 @@ import type { ReactNode } from "react";
 // The display face with its width axis (HEXP), for the oversized type. Same family name as the
 // layout's weight-only file, so the console keeps its smaller font.
 import "@fontsource-variable/readex-pro/full.css";
+import { Arrow, Mark } from "@/noha/parts/icons";
 import { Reveal } from "./controls";
-import { Icon, LinkButton, Mark, nav, type SitePage, Start, startLabel } from "./kit";
-import { consoleLink, hosted, pitchDeck } from "./links";
+import { LinkButton, nav, type SitePage, Start } from "./kit";
+import { consoleLink, hosted, pitchDeck, startLabel } from "./links";
 import { Story } from "./Story";
 import "./site.css";
 import "./charts.css";
 
+/** Drawn like the shell's two pills, which take its place while the hero turns into the wallet. */
 export function Masthead({ page }: { page?: SitePage }) {
   return (
     <header className="masthead">
       <div className="capsule capsule--brand">
         <a className="wordmark" href="/site" aria-label="Noha home">
           <Mark />
-          <span className="wordmark__name" aria-hidden="true">
-            noha
-          </span>
+          <span aria-hidden="true">noha</span>
         </a>
-        <span className="status">
-          <span className="status__dot" aria-hidden="true" />
+        <a className="net" href={consoleLink("transparency")} title="What’s real, what’s replayed">
+          <i aria-hidden="true" />
           Testnet
-        </span>
+        </a>
       </div>
       <nav className="capsule capsule--nav" aria-label="Main">
         {(["how-it-works", "security"] as const).map((slug) => (
@@ -40,7 +40,7 @@ export function Masthead({ page }: { page?: SitePage }) {
           <span className="nav-cta__short" aria-hidden="true">
             {hosted ? "Demo" : "Start"}
           </span>
-          <Icon name="arrow-right" />
+          <Arrow />
         </a>
       </nav>
     </header>

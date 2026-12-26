@@ -1,19 +1,14 @@
 // The landing's particle field. Decorative only: nothing here is a reading.
-// The particles form a mind, stream along four EEG traces, curl into an ear with an earbud that
-// sends a signal out, lock into a lattice, collapse into one signature and land on a ledger
-// line as the story scrolls. The mind is lit by a warm key light, an electric rim from behind
-// and a slow wave of activity that crosses the form. Before the particles, an occluder pass
-// draws a soft dark body from the mind's own points, so the display type set behind the canvas
-// is masked by the form itself.
+// Below the hero the particles stream along four EEG traces, curl into an ear with an earbud that
+// sends a signal out, lock into a lattice, collapse into one signature and land on a ledger line
+// as the story scrolls. The brain above them is the shell's own.
 import {
-  AddEquation,
   BufferAttribute,
   BufferGeometry,
   Camera,
   CustomBlending,
   MaxEquation,
   OneFactor,
-  OneMinusSrcAlphaFactor,
   Points,
   RawShaderMaterial,
   Scene,
@@ -21,18 +16,56 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { earForm, latticePoints, mindPoints, START_PITCH, START_YAW, seeds } from "./mind";
-import {
-  FOV,
-  HALF,
-  heroPlacement,
-  type Place,
-  placement,
-  placements,
-  storyStage,
-  type Word,
-  wide,
-} from "./placement";
+import { earForm, latticePoints, seeds } from "./mind";
+
+// The camera: a 35° vertical field of view, 5.2 units from the origin.
+const FOCAL = 1 / Math.tan((17.5 * Math.PI) / 180);
+
+type Place = [shift: number, lift: number, scale: number];
+// The form at each stage, in world units: the traces, the ear, the lattice, the seal and the
+// ledger. Wide screens keep each form away from the copy that describes it; the ear sits right of
+// its copy, so its signal runs out towards the edge. Narrow screens keep every form in the upper
+// part of the screen. The still in home.css draws the traces in the same place.
+const placements: Record<"wide" | "narrow", Place[]> = {
+  wide: [
+    [-0.36, 0.5, 0.72],
+    [0.62, 0.02, 1.05],
+    [1.2, 0.02, 1.12],
+    [-1.18, 0.02, 1.34],
+    [0, 0.18, 1],
+  ],
+  narrow: [
+    [-0.28, 0.48, 0.56],
+    [-0.32, 0.62, 0.62],
+    [0, 0.56, 0.78],
+    [0, 0.58, 0.9],
+    [0, 0.98, 0.62],
+  ],
+};
+
+/** Eases between the places for the stages either side of `stage`. */
+function placement(stage: number, list: Place[]): Place {
+  const last = list.length - 1;
+  const k = Math.max(0, Math.min(last, Math.floor(stage)));
+  const from = list[k] as Place;
+  const to = list[Math.min(last, k + 1)] as Place;
+  const x = Math.max(0, Math.min(1, stage - k));
+  const e = x * x * (3 - 2 * x);
+  return [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * e) as Place;
+}
+
+/**
+ * The story position: 0 at the traces. Each beat after the first morphs the field into the next
+ * stage while it rises from 75% to 15% down the screen, then holds.
+ */
+function storyStage(beats: HTMLElement[]) {
+  let stage = 0;
+  for (const beat of beats) {
+    const top = beat.getBoundingClientRect().top;
+    stage += Math.min(1, Math.max(0, (innerHeight * 0.75 - top) / (innerHeight * 0.6)));
+  }
+  return stage;
+}
 
 const EAR = earForm();
 // GLSL ES 1.0 needs a decimal point in every float literal.
@@ -42,25 +75,17 @@ const LAST = float(placements.wide.length - 1);
 
 const vertex = /* glsl */ `
 precision highp float;
-attribute vec3 aMind;
 attribute vec3 aLattice;
 attribute vec4 aSeed;
 uniform vec4 uEar[${EAR.slots}];
 uniform float uTime;
 uniform float uStage;
 uniform float uSize;
-uniform float uOccSize;
 uniform vec3 uPlace;
-uniform float uPull;
-uniform vec3 uPointer;
 uniform vec2 uProj;
-uniform float uPass;
 uniform vec3 uInk;
 uniform vec3 uAccent;
-uniform vec3 uBg;
-uniform float uOcclude;
 varying vec4 vColor;
-varying float vBody;
 
 mat3 yaw(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 mat3 pitch(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
@@ -221,30 +246,24 @@ void main() {
   // lattice. Every other change staggers its particles at random.
   float k = floor(uStage);
   float strand = floor(aSeed.x * 4.0);
-  bool winding = k == 1.0;
-  bool leaving = k == 2.0;
+  bool winding = k == 0.0;
+  bool leaving = k == 1.0;
   float order = winding
     ? fract(aSeed.y + t * (0.03 + 0.008 * strand))
     : (leaving ? (3.0 - strand + aSeed.z) * 0.25 : aSeed.z);
   float spread = winding || leaving ? 0.5 : 0.35;
   float f = clamp((uStage - k - order * spread) / (1.0 - spread), 0.0, 1.0);
   float s = min(k + f, ${LAST});
-  mat3 turn = yaw(t * 0.07) * pitch(${START_PITCH.toFixed(2)});
-  vec3 mind = turn * aMind * (1.0 + 0.016 * sin(t * 0.9));
-  vec3 d = uPointer - mind;
-  mind += d * 0.24 * uPull * exp(-dot(d.xy, d.xy) * 2.4);
   vec3 lattice = yaw(t * 0.1) * pitch(0.55) * aLattice;
   vec3 lane = trace(aSeed, t);
   float glow;
   float bright;
   float grain;
   vec3 heard = ear(aSeed, t, glow, bright, grain);
-  vec3 p = mind;
-  p = mix(p, lane, smoothstep(0.0, 1.0, s));
-  p = mix(p, heard, smoothstep(1.0, 2.0, s));
-  p = mix(p, lattice, smoothstep(2.0, 3.0, s));
-  p = mix(p, seal(aSeed, t), smoothstep(3.0, 4.0, s));
-  p = mix(p, ledger(aSeed), smoothstep(4.0, 5.0, s));
+  vec3 p = mix(lane, heard, smoothstep(0.0, 1.0, s));
+  p = mix(p, lattice, smoothstep(1.0, 2.0, s));
+  p = mix(p, seal(aSeed, t), smoothstep(2.0, 3.0, s));
+  p = mix(p, ledger(aSeed), smoothstep(3.0, 4.0, s));
   p += (aSeed.xyz - 0.5) * (winding ? 0.06 : 0.18) * sin(f * 3.1416);
   p *= uPlace.z;
   p.x += uPlace.x;
@@ -252,70 +271,42 @@ void main() {
   vec3 view = p - vec3(0.0, 0.0, 5.2);
   gl_Position = vec4(view.x * uProj.x, view.y * uProj.y, 0.0, -view.z);
 
-  // 1 while the particle still belongs to the mind, 0 once it has streamed away.
-  float held = 1.0 - smoothstep(0.0, 0.55, s);
-
-  if (uPass < 0.5) {
-    // The occluder: a soft dark body cut from the mind's own points, without the thin stem.
-    gl_PointSize = uOccSize / -view.z;
-    vColor = vec4(uBg, 1.0) * (uOcclude * held * smoothstep(-0.8, -0.56, aMind.y));
-    vBody = 1.0;
-    return;
-  }
-
-  // A warm key from the upper left, an electric rim from behind on the right and a slow wave
-  // of activity that crosses the mind from back to front.
-  vec3 n = normalize(turn * (aMind / vec3(0.67, 0.62, 0.92)));
-  float key = max(dot(n, normalize(vec3(-0.55, 0.7, 0.55))), 0.0);
-  float rim = pow(1.0 - abs(n.z), 2.0) * smoothstep(-0.15, 0.75, dot(n, normalize(vec3(0.9, 0.1, -0.45))));
-  float wave = dot(aMind, vec3(0.22, 0.38, 0.86));
-  float front = mod(t * 0.3, 3.8) - 1.9;
-  float pulse = exp(-pow((wave - front) * 8.0, 2.0)) * held;
-
-  float streaming = smoothstep(0.0, 1.0, s) * (1.0 - smoothstep(1.0, 2.0, s));
+  float streaming = 1.0 - smoothstep(0.0, 1.0, s);
   float ends = smoothstep(-1.6, -1.1, lane.x) * smoothstep(2.6, 2.2, lane.x);
   float events = spike(aSeed, t) * streaming;
-  float hearing = smoothstep(1.0, 2.0, s) * (1.0 - smoothstep(2.0, 3.0, s));
+  float hearing = smoothstep(0.0, 1.0, s) * (1.0 - smoothstep(1.0, 2.0, s));
 
-  float depth = smoothstep(-2.4, 0.8, p.z);
-  float alpha = (0.34 + 0.52 * aSeed.y) * depth * mix(1.0, ends, streaming);
-  alpha *= mix(1.0, 0.55 + 0.75 * key, held) * (1.0 + 0.9 * pulse) * mix(1.0, bright, hearing);
+  float alpha = (0.34 + 0.52 * aSeed.y) * smoothstep(-2.4, 0.8, p.z);
+  alpha *= mix(1.0, ends, streaming) * mix(1.0, bright, hearing);
 
   float tint = step(0.93, aSeed.x);
-  float charge = clamp(rim * 0.6 * held + pulse * 0.85 + events * 0.9 + tint * 0.8, 0.0, 1.0);
-  charge = mix(charge, glow, hearing);
-  vec3 light = uInk * mix(1.0, 0.62 + 0.5 * key, held);
-  vec3 color = mix(light, uAccent, charge);
+  float charge = clamp(events * 0.9 + tint * 0.8, 0.0, 1.0);
+  vec3 color = mix(uInk, uAccent, mix(charge, glow, hearing));
 
-  gl_PointSize = uSize * (0.55 + aSeed.w * 0.9) * (1.0 + 0.7 * pulse + 0.5 * events)
-    * mix(1.0, grain, hearing) / -view.z;
+  gl_PointSize = uSize * (0.55 + aSeed.w * 0.9) * (1.0 + 0.5 * events) * mix(1.0, grain, hearing)
+    / -view.z;
   vColor = vec4(color * alpha, alpha);
-  vBody = 0.0;
 }
 `;
 
 const fragment = /* glsl */ `
 precision mediump float;
 varying vec4 vColor;
-varying float vBody;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
-  float edge = vBody > 0.5 ? 1.0 - smoothstep(0.24, 0.5, d) : 1.0 - smoothstep(0.32, 0.5, d);
-  gl_FragColor = vColor * edge;
+  gl_FragColor = vColor * (1.0 - smoothstep(0.32, 0.5, d));
 }
 `;
 
 type Options = {
-  /** Marks whose scroll position drives the morph from stage to stage. */
-  stages: HTMLElement[];
-  /** The display word, measured at scroll 0, that the mind sits above on narrow screens. */
-  anchor: () => Word;
+  /** The beats whose scroll position drives the morph, one for each stage. */
+  beats: HTMLElement[];
   onReady: () => void;
   onFail: () => void;
 };
 
-export function mount(host: HTMLElement, { stages, anchor, onReady, onFail }: Options) {
+export function mount(host: HTMLElement, { beats, onReady, onFail }: Options) {
   const small = matchMedia("(max-width: 767px), (pointer: coarse)").matches;
   const count = small ? 4200 : 6400;
   const dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75);
@@ -330,19 +321,11 @@ export function mount(host: HTMLElement, { stages, anchor, onReady, onFail }: Op
   const canvas = renderer.domElement;
   host.append(canvas);
 
-  const mind = new BufferAttribute(mindPoints(count), 3);
-  const attributes = {
-    position: mind,
-    aMind: mind,
-    aLattice: new BufferAttribute(latticePoints(count), 3),
-    aSeed: new BufferAttribute(seeds(count), 4),
-  };
-  const geometry = (points: number) => {
-    const shape = new BufferGeometry();
-    for (const [name, attribute] of Object.entries(attributes)) shape.setAttribute(name, attribute);
-    shape.setDrawRange(0, points);
-    return shape;
-  };
+  const lattice = new BufferAttribute(latticePoints(count), 3);
+  const geometry = new BufferGeometry()
+    .setAttribute("position", lattice)
+    .setAttribute("aLattice", lattice)
+    .setAttribute("aSeed", new BufferAttribute(seeds(count), 4));
   const style = getComputedStyle(host);
   const color = (name: string, fallback: string) => {
     const probe = document.createElement("span");
@@ -354,100 +337,55 @@ export function mount(host: HTMLElement, { stages, anchor, onReady, onFail }: Op
     probe.remove();
     return new Vector3(r / 255, g / 255, b / 255);
   };
-  const gl = renderer.getContext();
-  const [, largest = 64] =
-    (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array | null) ?? [];
   const uniforms = {
     uTime: { value: 0 },
     uStage: { value: 0 },
     uSize: { value: 10 },
-    uOccSize: { value: 0 },
     uPlace: { value: new Vector3(0, 0, 1) },
-    uPull: { value: 0 },
-    uPointer: { value: new Vector3(9, 9, 0) },
     uProj: { value: new Vector2(1, 1) },
     uInk: { value: color("--field-ink", "#f2ede4") },
     uAccent: { value: color("--field-accent", "#5b6eff") },
-    uBg: { value: color("--field-bg", "#0b0a09") },
-    uOcclude: { value: 0.97 },
     uEar: { value: EAR.points },
   };
-  const material = (pass: number) =>
-    new RawShaderMaterial({
-      uniforms: { ...uniforms, uPass: { value: pass } },
-      vertexShader: vertex,
-      fragmentShader: fragment,
-      transparent: true,
-      depthTest: false,
-      depthWrite: false,
-      blending: CustomBlending,
-      blendSrc: OneFactor,
-      blendDst: OneFactor,
-      // The body keeps one smooth silhouette however many points overlap; the lit particles add.
-      ...(pass
-        ? {
-            blendEquation: AddEquation,
-            blendSrcAlpha: OneFactor,
-            blendDstAlpha: OneMinusSrcAlphaFactor,
-          }
-        : { blendEquation: MaxEquation }),
-    });
-  const body = new Points(geometry(small ? 900 : 1100), material(0));
-  const particles = new Points(geometry(count), material(1));
-  body.renderOrder = 0;
-  particles.renderOrder = 1;
-  const scene = new Scene();
-  for (const points of [body, particles]) {
-    points.frustumCulled = false;
-    scene.add(points);
-  }
-  // The shaders project the points themselves; three.js only needs a camera to render.
+  const material = new RawShaderMaterial({
+    uniforms,
+    vertexShader: vertex,
+    fragmentShader: fragment,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    // Overlapping particles keep the brighter colour, so dense lines never burn out.
+    blending: CustomBlending,
+    blendEquation: MaxEquation,
+    blendSrc: OneFactor,
+    blendDst: OneFactor,
+  });
+  const particles = new Points(geometry, material);
+  particles.frustumCulled = false;
+  const scene = new Scene().add(particles);
+  // The shader projects the points itself; three.js only needs a camera to render.
   const camera = new Camera();
 
-  const focal = 1 / Math.tan(FOV / 2);
   let width = 1;
   let height = 1;
-  let hero = placements.wide[0] as Place;
-  const seat = () => {
-    hero = heroPlacement(anchor(), width, height);
-  };
   function resize() {
     width = Math.max(1, host.clientWidth);
     height = Math.max(1, host.clientHeight);
     renderer.setSize(width, height, false);
-    uniforms.uProj.value.set(focal / (width / height), focal);
-    seat();
+    uniforms.uProj.value.set(FOCAL / (width / height), FOCAL);
   }
   const sizes = new ResizeObserver(resize);
   sizes.observe(host);
   resize();
-  document.fonts?.ready.then(seat);
-  const list = (): Place[] => [
-    hero,
-    ...(wide(width, height) ? placements.wide : placements.narrow).slice(1),
-  ];
+  const list = () => (width / height > 1.15 ? placements.wide : placements.narrow);
 
-  const state = { stage: 0, place: placement(0, list()), pull: 0, pointer: [9, 9] };
-  let aim = { x: 9, y: 9, pull: 0 };
-  function point(event: PointerEvent) {
-    if (event.pointerType !== "mouse") return;
-    const [shift, lift, scale] = state.place;
-    aim = {
-      x: (((event.clientX / innerWidth) * 2 - 1) * HALF * (width / height) - shift) / scale,
-      y: ((1 - (event.clientY / innerHeight) * 2) * HALF - lift) / scale,
-      pull: 1,
-    };
-  }
-  function leave() {
-    aim.pull = 0;
-  }
-  addEventListener("pointermove", point, { passive: true });
-  document.documentElement.addEventListener("pointerleave", leave);
-
+  // The first beat is where the story starts, so only the ones after it move it on.
+  const marks = beats.slice(1);
+  let stage = storyStage(marks);
+  let place = placement(stage, list());
   let frame = 0;
   let last = performance.now();
-  // Start where the poster was drawn, so the swap from poster to WebGL is seamless.
-  let elapsed = START_YAW / 0.07;
+  let elapsed = 8;
   let compiled = false;
   let visible = true;
   let stopped = false;
@@ -459,22 +397,14 @@ export function mount(host: HTMLElement, { stages, anchor, onReady, onFail }: Op
     // morph keeps up with the scroll even when frames are throttled.
     elapsed += Math.min(0.05, real);
     const blend = 1 - Math.exp(-Math.min(0.5, real) * 4);
-    state.stage += (storyStage(stages) - state.stage) * blend;
-    const target = placement(state.stage, list());
-    state.place = state.place.map((v, i) => v + ((target[i] ?? v) - v) * blend) as Place;
-    state.pull += (aim.pull - state.pull) * blend;
-    state.pointer = state.pointer.map((v, i) => v + ((i ? aim.y : aim.x) - v) * blend);
-    const [shift, lift, scale] = state.place;
-    // World units to device pixels at the focal plane.
-    const unit = (height / (2 * HALF)) * dpr;
+    stage += (storyStage(marks) - stage) * blend;
+    const target = placement(stage, list());
+    place = place.map((v, i) => v + ((target[i] ?? v) - v) * blend) as Place;
+    const [shift, lift, scale] = place;
     uniforms.uTime.value = elapsed;
-    uniforms.uStage.value = state.stage;
+    uniforms.uStage.value = stage;
     uniforms.uPlace.value.set(shift, lift, scale);
-    uniforms.uPull.value = state.pull;
-    uniforms.uPointer.value.set(state.pointer[0] ?? 9, state.pointer[1] ?? 9, 0);
     uniforms.uSize.value = (small ? 11 : 10) * dpr * Math.sqrt(Math.max(0.5, scale));
-    uniforms.uOccSize.value = Math.min(largest, 0.27 * scale * unit) * 5.2;
-    body.visible = state.stage < 0.6;
     renderer.render(scene, camera);
     if (!shown) {
       shown = true;
@@ -522,13 +452,9 @@ export function mount(host: HTMLElement, { stages, anchor, onReady, onFail }: Op
     watcher.disconnect();
     sizes.disconnect();
     document.removeEventListener("visibilitychange", run);
-    removeEventListener("pointermove", point);
-    document.documentElement.removeEventListener("pointerleave", leave);
     canvas.removeEventListener("webglcontextlost", lost);
-    for (const points of [body, particles]) {
-      points.geometry.dispose();
-      (points.material as RawShaderMaterial).dispose();
-    }
+    geometry.dispose();
+    material.dispose();
     renderer.dispose();
     canvas.remove();
   }

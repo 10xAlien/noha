@@ -1,10 +1,24 @@
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/readex-pro";
 import "../../../../packages/ui/tokens.css";
 import "@/styles/ui.css";
+import { Shell } from "@/noha/Shell";
 import { appShareMetadata } from "./site/meta";
+
+// The display faces of the website and the browser wallet.
+const lexend = localFont({
+  src: "../noha/fonts/lexend.woff2",
+  variable: "--font-lexend",
+  weight: "100 900",
+});
+const giga = localFont({
+  src: "../noha/fonts/lexend-giga.woff2",
+  variable: "--font-lexend-giga",
+  weight: "100 900",
+});
 
 export const metadata = {
   // Website pages replace these share tags with their own.
@@ -21,8 +35,11 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={`${lexend.variable} ${giga.variable}`}>
+      <body>
+        <Shell />
+        {children}
+      </body>
     </html>
   );
 }

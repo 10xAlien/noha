@@ -32,6 +32,7 @@ corepack pnpm exec playwright install chromium
 make e2e
 make build
 NOHA_PRODUCTION=1 make e2e
+make test-failures
 make test-replay
 make test-onboarding
 ```
@@ -44,6 +45,8 @@ The local review used Chrome via `NOHA_BROWSER=chrome`. CI runs the production b
 | [Judge mode and Attack Lab](../tests/monitor.spec.ts) | All eleven steps work by keyboard at 1440 and 390 px. The tour preserves history. All ten local checks return results. A failed request shows an unavailable check. |
 | [Identity](../tests/identity.spec.ts) | Practice enrollment pauses on contact loss. Restore rejects the wrong signal or code. Reissue locks the account. |
 | [Wallet and agents](../tests/wallet.spec.ts) | Checksum, seven-decimal precision, daily cap, modal focus, history, merchant approval and denial. |
+| [Browser wallet](../tests/browser-wallet.spec.ts) | The landing brain becomes the wallet without a blink or a jump. Enrollment, a refused participant, deposit, payment, agent limit and revocation, all ten attacks, backup and restore. Double clicks and held keys approve nothing. At fifteen window sizes nothing is cut off, covered or overlapping, also with long amounts and failures. A failed or unconfirmed payment keeps its recipient in view. Addresses, keyboard only and slow ledgers. |
+| [Testnet failures](../tests/failures.spec.ts) | Archived code, faucet and RPC outages, refused fees, an inactive recipient and a testnet reset. Each explains itself and leaves a way on. |
 | [Website](../tests/site.spec.ts) | Navigation, mobile width, chapter controls, copy buttons, local fonts and artwork, share cards, evidence links and 404 handling. |
 | [Public replay](../tests/replay.spec.ts) | Source labels, archived controls, study cohorts, cross-day enrollment and refusal, restore, signing, downloaded verification, virtual WebAuthn, reissue and mobile agent approval. |
 

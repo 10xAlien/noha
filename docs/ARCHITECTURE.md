@@ -2,9 +2,11 @@
 
 ## Browser wallet
 
-`make demo` and the Vercel deployment serve a [static wallet](../apps/web/src/components/browser). It checks the [public replay features](datasets.md), matches recordings, signs with ML-DSA-44 and calls Stellar testnet from the browser. The [vault](../apps/web/src/lib/browser/vault.ts) stores an encrypted enrollment, wrapped signer, separate helper seed and account details in IndexedDB. [Docker](../scripts/serve-demo.mjs) also mirrors ciphertext to a volume using a per-browser cookie. The non-extractable device key stays in IndexedDB. A portable backup has its own ML-KEM recovery key.
+`make demo` and the Vercel deployment serve a [static wallet](../apps/web/src/lib/browser). It checks the [public replay features](datasets.md), matches recordings, signs with ML-DSA-44 and calls Stellar testnet from the browser. The [vault](../apps/web/src/lib/browser/vault.ts) stores an encrypted enrollment, wrapped signer, separate helper seed and account details in IndexedDB. [Docker](../scripts/serve-demo.mjs) also mirrors ciphertext to a volume using a per-browser cookie. The non-extractable device key stays in IndexedDB. A portable backup has its own ML-KEM recovery key.
 
 A [Guarded account](../contracts/noha-guarded/README.md) handles all owner payments and [Attack Lab](CONTROLS.md) attempts. A separate payer covers fees. Noha submits a [heartbeat](PRESENCE.md#docker-replay) before each owner transfer and reads public transfer events and receipts into an encrypted history cache. When testnet is unavailable the app reports the error and keeps the saved account.
+
+The [interface](../apps/web/src/noha) is one shell in the root layout, above the routes. The landing hero, sign-in and the dashboard share its canvas, sidebar, number and main button, which never unmount. A [director](../apps/web/src/noha/director.ts) in plain TypeScript plays each step on a [timeline](../apps/web/src/noha/timeline.ts) that waits for the vault or the ledger. It reaches the wallet only through a [typed contract](../apps/web/src/noha/wallet.ts), which the [browser wallet](../apps/web/src/lib/browser/wallet.ts) implements. Builds without the wallet draw the landing hero alone.
 
 ## Native research console
 

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Logo } from "@/components/ui";
-import { consoleLink, hosted } from "./links";
+import { consoleLink, startLabel } from "./links";
 
 export const nav = {
   "how-it-works": "How it works",
@@ -12,9 +12,6 @@ export const nav = {
 } as const;
 export type SitePage = keyof typeof nav;
 
-// The hosted static site links to the demo; the wallet build opens the wallet itself.
-export const startLabel = hosted ? "Try the demo" : "Get started";
-
 export { Logo };
 // The website's icons: Phosphor (MIT), drawn on a 256 grid and served from /ui/icons/site.
 export function Icon({ name }: { name: string }) {
@@ -24,15 +21,6 @@ export function Icon({ name }: { name: string }) {
       className="noha-icon"
       style={{ "--asset": `url(/ui/icons/site/${name}.svg)` } as CSSProperties}
     />
-  );
-}
-// The logo mark from packages/ui/brand, inline so it follows the theme.
-export function Mark() {
-  return (
-    <svg className="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <circle cx="16" cy="16" r="15" />
-      <path d="M7 16C10 16 10 10 13 10C16 10 16 22 19 22C22 22 22 13 25 13" />
-    </svg>
   );
 }
 export function LinkButton({

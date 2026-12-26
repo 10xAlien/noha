@@ -10,9 +10,9 @@ Open the [browser wallet](https://noha.network/?view=onboarding) or run `make de
 
 1. Enroll participant 5 with Visit 2 of the [public Muse recordings](datasets.md#docker-replay). Unlock with Visit 4.
 2. Select **Create and fund**. The helper deposits 10 test XLM. **Receive** shows the smart account address. Send 1 XLM there from a second testnet wallet.
-3. Select **Send**, enter the sender's address and 0.25 XLM, review both fields and choose **Approve with EEG**. Verify the [heartbeat](PRESENCE.md#docker-replay) and payment in **History**.
+3. Select **Send**, enter the sender's address and 0.25 XLM, review the amount and address and choose **Approve with EEG**. Verify the [heartbeat](PRESENCE.md#docker-replay) and payment in **History**.
 4. Export a backup in **Security**, save the code separately, sign out and unlock with Visit 5.
-5. In [Attack Lab](CONTROLS.md), select a scenario and **Run attack**. Open the transaction hash in Stellar Expert to inspect the result. The quantum key break is **simulated**.
+5. In [Attack Lab](CONTROLS.md), select **Run** beside a scenario. **Refused** opens the transaction in Stellar Expert. The quantum key break is **simulated**.
 
 Use `NOHA_MOCK=1 make demo` for synthetic signals and local checks without testnet receipts. A separate [paired wallet](UNIFIED_WALLET.md) runs offline with prepared caches. Its [journal](UNIFIED_TRANSACTIONS.md) records simulated payments and refusals.
 

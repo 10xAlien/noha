@@ -1,7 +1,7 @@
-// Seeded shapes for the website: the particle mind, its lattice and the ear for the WebGL field,
-// the static poster, the hero's signal traces and the match prints. Every shape is drawn from
-// seeds or fixed paths; none of it is a reading. The Open Graph script imports this file
-// directly, so it has no imports.
+// Seeded shapes for the website: the lattice and the ear for the WebGL field, the signal traces,
+// the match prints and the brain on the Open Graph cards. Every shape is drawn from seeds or
+// fixed paths; none of it is a reading. The Open Graph script imports this file directly, so it
+// has no imports.
 export function random(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -12,7 +12,7 @@ export function random(seed: number) {
 }
 
 // Two folded hemispheres with a fissure, a striped cerebellum and a short stem. The front is +z.
-export function mindPoints(count: number, seed = 7) {
+function mindPoints(count: number, seed = 7) {
   const rand = random(seed);
   const out = new Float32Array(count * 3);
   const ridges = Array.from({ length: 5 }, () => {
@@ -86,11 +86,11 @@ export function seeds(count: number, seed = 11) {
   return Float32Array.from({ length: count * 4 }, rand);
 }
 
-// The yaw and pitch the field starts at, so the poster and the first WebGL frame match.
-export const START_YAW = 0.6;
-export const START_PITCH = -0.12;
+// How far the brain is turned on the cards.
+const YAW = 0.6;
+const PITCH = -0.12;
 
-// The website's palette, for drawings that cannot read CSS: the poster and the Open Graph cards.
+// The website's palette, for drawings that cannot read CSS: the Open Graph cards.
 export const palette = { night: "#0b0a09", paper: "#f2ede4", volt: "#5b6eff" } as const;
 
 const TAU = Math.PI * 2;
@@ -104,7 +104,7 @@ const unit = (v: Vec): Vec => {
   const length = Math.hypot(...v) || 1;
   return [v[0] / length, v[1] / length, v[2] / length];
 };
-// Pitch, then yaw: the same as yaw(a) * pitch(b) * v in the field's shader.
+// Pitch, then yaw.
 function turn([x, y, z]: Vec, yaw: number, pitch: number): Vec {
   const y1 = Math.cos(pitch) * y - Math.sin(pitch) * z;
   const z1 = Math.sin(pitch) * y + Math.cos(pitch) * z;
@@ -112,9 +112,9 @@ function turn([x, y, z]: Vec, yaw: number, pitch: number): Vec {
 }
 
 /**
- * A still of the re-lit mind at the field's first frame, in a -500…500 box where 1,000 units
- * are the field's height at scale 1. The body is a soft dark silhouette from the mind's own
- * points (not the stem), drawn under the particles like the field's occluder pass.
+ * The brain on the Open Graph cards, lit by a warm key from the upper left and an electric rim
+ * from behind, in a -500…500 box. The body is a soft dark silhouette from the brain's own points
+ * (not the stem), drawn under the particles.
  */
 export function posterArt(count = 2000, bodyCount = 900) {
   const mind = mindPoints(count);
@@ -127,11 +127,11 @@ export function posterArt(count = 2000, bodyCount = 900) {
   let body = "";
   for (let i = 0; i < count; i++) {
     const m: Vec = [mind[i * 3] ?? 0, mind[i * 3 + 1] ?? 0, mind[i * 3 + 2] ?? 0];
-    const p = turn(m, START_YAW, START_PITCH);
+    const p = turn(m, YAW, PITCH);
     const k = scale / (5.2 - p[2]);
     const dotAt = `M${Math.round(p[0] * k)} ${Math.round(-p[1] * k)}h0`;
     if (i < bodyCount && m[1] > -0.66) body += dotAt;
-    const n = unit(turn([m[0] / 0.67, m[1] / 0.62, m[2] / 0.92], START_YAW, START_PITCH));
+    const n = unit(turn([m[0] / 0.67, m[1] / 0.62, m[2] / 0.92], YAW, PITCH));
     const lit = Math.max(dot(n, key), 0);
     const rim = (1 - Math.abs(n[2])) ** 2 * smooth(-0.15, 0.75, dot(n, rimLight));
     const tint = (seed[i * 4] ?? 0) > 0.93 ? 0.8 : 0;

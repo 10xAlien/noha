@@ -1,0 +1,3001 @@
+/* The shell: the landing hero, sign-in and the browser wallet.
+   Sizes follow the frame itself (container units), so every screen works from 320 to 1920 px wide.
+
+   Two layouts share one set of parts:
+   .flow  landing and sign-in, full screen, everything anchored bottom-left as on the landing page
+   .app   the dashboard: the logo pill has grown into a sidebar, the same parts sit in the stage beside it */
+@property --p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 130;
+}
+
+html:has(.noha),
+body:has(> .noha) {
+  background: #0b0a09;
+}
+.noha {
+  --field: #0b0a09;
+  --lift: #110f0e;
+  --line: rgba(242, 237, 228, 0.14);
+  --hair: rgba(242, 237, 228, 0.09);
+  --paper: #f2ede4;
+  --ash: #b7b1a6;
+  --smoke: #918b81;
+  --signal: #5b6eff;
+  --pale: #95a0ff;
+  --deep: #3340d6;
+  --display: var(--font-lexend), "Geist Variable", system-ui, sans-serif;
+  --wide: var(--font-lexend-giga), system-ui, sans-serif;
+  --text: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+  --pass: cubic-bezier(0.62, 0.02, 0.2, 1);
+  --settle: cubic-bezier(0.16, 0.84, 0.28, 1);
+  --move: 1s var(--pass);
+  position: relative;
+  container-type: size;
+  height: 100vh;
+  height: calc(100dvh - env(safe-area-inset-bottom, 0px));
+  min-height: 504px;
+  overflow: hidden;
+  overflow: clip; /* so that moving the focus cannot scroll it */
+  background: var(--field);
+  color: var(--paper);
+  font: 400 16px / 1.5 var(--text);
+  font-variant-numeric: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+/* The rest of the landing page scrolls in below the hero. */
+.noha.at-landing {
+  height: 100svh;
+}
+/* f = flow, a = app; l left, r right, b height of the button above the bottom edge, s space between number and
+   button, and more of it while a failed payment is explained there */
+.noha > * {
+  --fl: clamp(20px, calc(2.2cqw + 28px), 72px);
+  --fb: 50px;
+  --fs2: 132px;
+  --al: 292px;
+  --ar: clamp(32px, 3.4cqw, 64px);
+  --ab: 38.5cqh;
+  --as: 118px;
+  --more: 24px;
+  --dh: 52px;
+  --colw: clamp(340px, calc((100cqw - 340px) * 0.37), 480px);
+  --big: min(15.5cqw, 27cqh);
+}
+.noha.flow > * {
+  --ml: var(--fl);
+  --mr: var(--fl);
+  --db: var(--fb);
+  --sh: var(--fs2);
+}
+.noha.app > * {
+  --ml: var(--al);
+  --mr: var(--ar);
+  --db: var(--ab);
+  --sh: var(--as);
+}
+/* The button tries the same payment again, so its amount or its recipient stays above the reason. */
+.noha.app:has(:is(.kv, .say) + .hint [role="alert"]) > * {
+  --sh: calc(var(--as) + var(--more));
+}
+
+.noha *,
+.noha *::before,
+.noha *::after {
+  box-sizing: border-box;
+}
+.noha h1,
+.noha h2,
+.noha h3,
+.noha p,
+.noha ul,
+.noha ol,
+.noha dl,
+.noha dd {
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+}
+.noha h2,
+.noha h3 {
+  font: inherit;
+  letter-spacing: inherit;
+}
+.noha ul,
+.noha ol {
+  list-style: none;
+}
+.noha button,
+.noha input {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.noha button {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.noha button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.noha [aria-disabled="true"] {
+  cursor: default;
+}
+.noha a {
+  color: inherit;
+  text-decoration: none;
+}
+.noha :focus-visible {
+  outline: 2px solid var(--pale);
+  outline-offset: 3px;
+  box-shadow: none !important;
+}
+.noha input:not([type="range"], [type="file"]):focus-visible,
+.noha .title:focus {
+  outline: none;
+}
+.noha .rail-top :focus-visible {
+  outline-offset: -4px;
+}
+.noha .real :focus-visible,
+.noha .close:focus-visible {
+  outline-color: var(--deep);
+}
+.noha ::selection {
+  background: rgba(91, 110, 255, 0.45);
+}
+.noha .mono {
+  font: 500 12px / 1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.noha .vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Why a step failed, and the exact code for anyone checking. Some codes are long: one line has to do, and the
+   tooltip has the rest. */
+.noha [role="alert"] {
+  color: var(--paper);
+}
+.noha [role="alert"] small {
+  display: block;
+  margin-top: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--smoke);
+  font-size: 11px;
+}
+.noha [role="alert"] small a {
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* under the number and under the address there is room for four lines */
+.noha .hint [role="alert"] {
+  display: block;
+  font-size: 15px;
+  line-height: 21px;
+  animation: n-fade 0.5s both;
+}
+.noha .hint [role="alert"] small {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0;
+  line-height: inherit;
+  vertical-align: bottom;
+}
+.noha :is(.say + .hint, .beside) [role="alert"] {
+  font-size: 14px;
+  line-height: 19px;
+}
+.noha :is(.kv, .say) + .hint:has([role="alert"]) {
+  margin-top: 4px;
+}
+
+/* ---- the sweep ------------------------------------------------------------
+   Words change the way a monitor redraws. One front crosses the whole screen from left to right, erasing
+   what was there and writing what comes next. --p is the front in hundredths of the screen's width;
+   --ex is where a block starts, so every block meets the same front. */
+.noha .in {
+  animation: n-in 1050ms 90ms var(--pass) both;
+  mask-image: linear-gradient(
+    90deg,
+    #000 calc(var(--p) * 1cqw - var(--ex, 0px) - 13cqw),
+    transparent calc(var(--p) * 1cqw - var(--ex, 0px))
+  );
+}
+.noha .out {
+  animation: n-out 960ms var(--pass) both;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent calc(var(--p) * 1cqw - var(--ex, 0px)),
+    #000 calc(var(--p) * 1cqw - var(--ex, 0px) + 13cqw)
+  );
+}
+@keyframes n-in {
+  from {
+    --p: 0;
+  }
+  to {
+    --p: 114;
+  }
+}
+@keyframes n-out {
+  from {
+    --p: -14;
+  }
+  to {
+    --p: 101;
+  }
+}
+@keyframes n-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- landing hero -------------------------------------------------------- */
+.noha .hero {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+/* its words are placed one by one, so the heading needs a box of its own */
+.noha .hero h1 {
+  height: 100%;
+}
+.noha .hero span {
+  position: absolute;
+  white-space: nowrap;
+}
+.noha .h-the {
+  left: calc(var(--fl) + 0.35cqw);
+  top: calc(50% - var(--big) * 1.017);
+  font: 300 calc(var(--big) * 0.194) / 1 var(--wide);
+  letter-spacing: 0.04em;
+  color: var(--ash);
+}
+.noha .h-signal {
+  left: calc(var(--fl) + 0.2cqw);
+  right: var(--fl);
+  top: calc(50% - var(--big) * 0.832);
+  font: 600 var(--big) / 1 var(--wide);
+  letter-spacing: 0.115em;
+  text-transform: uppercase;
+  mask-image: radial-gradient(
+    ellipse var(--brx, 0px) var(--bry, 0px) at var(--bx, 50%) var(--by, 50%),
+    rgba(0, 0, 0, 0.055) 0 84%,
+    #000 100%
+  );
+}
+.noha .h-key {
+  position: absolute;
+  white-space: nowrap;
+  right: var(--fl);
+  top: calc(50% + var(--big) * 0.024);
+  font: 500 calc(var(--big) * 0.432) / 1.15 var(--display);
+  letter-spacing: 0.012em;
+  z-index: 3;
+  --ex: 52cqw;
+}
+.noha .status {
+  position: absolute;
+  right: var(--fl);
+  bottom: calc(var(--fb) + 4px);
+  z-index: 3;
+  display: flex;
+  gap: 18px;
+  color: var(--ash);
+  --ex: 68cqw;
+}
+.noha .status li + li::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--smoke);
+  margin-right: 18px;
+  vertical-align: middle;
+}
+
+.noha .sig {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ---- the page around the shell ---------------------------------------------
+   On the landing page the site's own header stands where these two pills are, and stays while the page
+   scrolls. It gives way to them for the length of a move. Off the landing page there is only the shell. */
+.noha.at-landing:not(.moving):has(~ .marketing) > :is(.rail, .nav),
+.noha.moving ~ .marketing .masthead,
+.noha.over ~ .marketing .capsule--nav {
+  visibility: hidden;
+}
+.noha:not(.at-landing) ~ .marketing {
+  display: none;
+}
+
+/* ---- the logo pill, which grows into the sidebar --------------------------- */
+.noha .rail {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: calc(var(--fl) - 18px);
+  width: 240px;
+  height: 48px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--lift);
+  overflow: hidden;
+  overflow: clip;
+  transition:
+    height var(--move),
+    left var(--move),
+    width var(--move);
+}
+.noha.app .rail {
+  left: 14px;
+  height: calc(100cqh - 28px);
+}
+.noha .rail-top {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  white-space: nowrap;
+}
+.noha .logo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 46px;
+  padding: 0 16px 0 8px;
+  font: 600 19px / 1 var(--wide);
+  border-radius: 23px;
+  flex: none;
+}
+.noha .logo svg {
+  width: 29px;
+  height: 29px;
+  flex: none;
+}
+.noha .net {
+  position: relative;
+  height: 46px;
+  padding: 0 16px 0 32px;
+  color: var(--ash);
+  border-radius: 23px;
+  transition: color 0.25s;
+  flex: 1;
+  text-align: left;
+}
+.noha .net::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 13px;
+  bottom: 13px;
+  width: 1px;
+  background: var(--line);
+}
+.noha .net i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 24%, transparent);
+}
+.noha .net:hover {
+  color: var(--paper);
+}
+.noha .places {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 74px;
+  --ex: 22px;
+}
+.noha .place {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  color: var(--ash);
+  font: 500 15.5px / 1 var(--text);
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    color 0.25s,
+    background 0.25s;
+}
+.noha .place svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.noha .place:hover {
+  color: var(--paper);
+}
+.noha .place[aria-current] {
+  color: var(--paper);
+  background: rgba(242, 237, 228, 0.085);
+}
+.noha .places hr {
+  border: 0;
+  height: 1px;
+  background: var(--hair);
+  margin: 13px 14px;
+}
+.noha .me {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 126px;
+  padding: 0 14px;
+  --ex: 28px;
+}
+.noha .me::before {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 0;
+  height: 1px;
+  background: var(--hair);
+}
+.noha .who {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 72px;
+  padding-top: 6px;
+  text-align: left;
+  line-height: 1.3;
+}
+.noha .slot {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font: 500 12px / 1 var(--mono);
+}
+.noha.docked .slot {
+  border-color: transparent;
+  font-size: 10px;
+}
+.noha .who b {
+  display: block;
+  font-weight: 500;
+  font-size: 15px;
+}
+.noha .who small {
+  display: block;
+  font-size: 13px;
+  color: var(--ash);
+  white-space: nowrap;
+}
+.noha .me-acts {
+  display: flex;
+  justify-content: space-between;
+}
+.noha .me-acts button {
+  height: 40px;
+  padding: 0 8px;
+  color: var(--ash);
+  font-size: 14px;
+  transition: color 0.25s;
+}
+.noha .me-acts button:hover {
+  color: var(--paper);
+}
+
+/* ---- right-hand pill on the landing page and during sign-in ------------------ */
+.noha .nav {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: calc(var(--fl) - 18px);
+  height: 48px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--lift);
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    width 0.8s var(--pass),
+    opacity 0.5s;
+}
+.noha.app .nav {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    width 0.8s var(--pass),
+    opacity 0.5s,
+    visibility 0s 0.5s;
+}
+.noha .nav .short {
+  display: none;
+}
+.noha .nav .arr {
+  width: 15px;
+  height: 15px;
+}
+/* leaving the dashboard: the button travels down first, the words and the pill arrive behind it */
+.noha.leave .nav {
+  transition-delay: 0s, 0.5s;
+}
+.noha.leave .col .in {
+  animation-delay: 400ms;
+}
+.noha .nav-in {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 4px 0 6px;
+}
+.noha .nav a {
+  height: 46px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  color: var(--ash);
+  transition: color 0.25s;
+  border-radius: 23px;
+}
+.noha .nav a:hover {
+  color: var(--paper);
+}
+.noha .nav .start {
+  height: 38px;
+  border-radius: 19px;
+  background: var(--paper);
+  color: var(--field);
+  font: 600 15px / 1 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 0 18px;
+  margin-left: 8px;
+}
+.noha .nav .start:hover {
+  background: #fff;
+}
+.noha .steps {
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 12px;
+}
+.noha .steps li {
+  display: flex;
+  align-items: center;
+  color: var(--smoke);
+  transition: color 0.5s;
+}
+.noha .steps li + li::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--line);
+  margin: 0 12px;
+}
+.noha .steps .done {
+  color: var(--ash);
+}
+.noha .steps .now {
+  color: var(--paper);
+}
+.noha .steps .now i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+  margin-right: 9px;
+}
+.noha .nav .ghost {
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  padding: 0 15px;
+  margin-left: 10px;
+  color: var(--ash);
+  transition:
+    color 0.25s,
+    border-color 0.25s;
+}
+.noha .nav .ghost:hover {
+  color: var(--paper);
+  border-color: rgba(242, 237, 228, 0.4);
+}
+
+/* ---- the dashboard's top line ------------------------------------------------- */
+.noha .top {
+  position: absolute;
+  z-index: 3;
+  left: var(--al);
+  right: var(--ar);
+  top: 14px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 22px;
+  --ex: var(--al);
+}
+.noha .title {
+  position: absolute;
+  left: 0;
+  top: 0;
+  line-height: 48px;
+  font: 500 26px / 48px var(--display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.noha .ledger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  color: var(--smoke);
+  transition: color 0.25s;
+}
+.noha .ledger:hover {
+  color: var(--paper);
+}
+.noha .late {
+  display: none;
+}
+.noha .ledger svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.9s var(--pass);
+}
+.noha .ledger.spin svg {
+  transform: rotate(360deg);
+}
+.noha .top .net {
+  display: none;
+}
+
+/* ---- words, bottom-left -------------------------------------------------------- */
+.noha .col {
+  position: absolute;
+  z-index: 3;
+  left: var(--fl);
+  bottom: calc(var(--fb) + var(--dh) + 40px);
+  width: min(560px, calc(100cqw - 2 * var(--fl)));
+  --ex: var(--fl);
+}
+.noha .col.a {
+  left: var(--al);
+  bottom: calc(var(--ab) + var(--dh) + 34px);
+  width: calc(100cqw - var(--al) - var(--ar) - var(--colw) - 40px);
+  --ex: var(--al);
+}
+.noha .scr {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+}
+.noha .head {
+  font: 500 min(clamp(40px, 4.5cqw, 72px), 11.5cqh) / 1.02 var(--display);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.noha .col.a .head {
+  font-size: clamp(38px, 3.9cqw, 62px);
+}
+.noha .lead {
+  margin-top: 18px;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--ash);
+  max-width: 27em;
+  text-wrap: pretty;
+}
+.noha .col.a .lead {
+  font-size: 18px;
+  margin-top: 16px;
+}
+.noha .lead.big {
+  font-size: 20px;
+  color: #d6d0c5;
+  max-width: 23.5em;
+  margin: 0;
+}
+.noha .hero-lead {
+  bottom: -8px;
+}
+.noha .pick {
+  display: flex;
+  gap: 28px 36px;
+  margin-top: 34px;
+  flex-wrap: wrap;
+}
+.noha .pick fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.noha .pick legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+  color: var(--ash);
+}
+.noha .chips {
+  display: flex;
+  gap: 6px;
+}
+.noha .chip {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font: 400 16px / 1 var(--display);
+  color: var(--ash);
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s;
+}
+.noha .chip:hover:not(:disabled) {
+  border-color: rgba(242, 237, 228, 0.5);
+  color: var(--paper);
+}
+.noha .chip[aria-pressed="true"] {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--field);
+}
+.noha .chip:disabled {
+  cursor: default;
+}
+.noha .field {
+  display: block;
+  margin-top: 22px;
+}
+.noha .field {
+  position: relative;
+}
+.noha .field button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 46px;
+  padding-left: 14px;
+  color: var(--ash);
+  font-size: 15px;
+}
+.noha .field button:hover {
+  color: var(--paper);
+}
+.noha .field > label {
+  display: block;
+  font-size: 15px;
+  color: var(--ash);
+  margin-bottom: 2px;
+}
+.noha .field input {
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: 400 17px / 1 var(--mono);
+  outline: none;
+  border-radius: 0;
+  /* clear of the button that shows it */
+  padding: 0 60px 0 0;
+  transition: border-color 0.3s;
+}
+.noha .field input:focus {
+  border-color: var(--pale);
+}
+.noha input::placeholder {
+  color: var(--smoke);
+  opacity: 1;
+}
+.noha .file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  border: 1px dashed rgba(242, 237, 228, 0.28);
+  border-radius: 18px;
+  padding: 0 18px;
+  margin-top: 26px;
+  color: var(--ash);
+}
+.noha .file:focus-within {
+  outline: 2px solid var(--pale);
+  outline-offset: 3px;
+}
+.noha .file span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.noha .file:hover {
+  border-color: rgba(242, 237, 228, 0.55);
+  color: var(--paper);
+}
+.noha .file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.noha .code {
+  font: 400 clamp(19px, 2.05cqw, 32px) / 1.6 var(--mono);
+  letter-spacing: 0.015em;
+  word-spacing: 0.12em;
+}
+.noha .addr-c {
+  max-width: 25.5ch;
+}
+.noha .code.key {
+  max-width: 20.5ch;
+  font-size: clamp(17px, 1.75cqw, 26px);
+}
+.noha .code + .hint {
+  margin-top: 12px;
+  max-width: 34em;
+}
+.noha .code + .lead,
+.noha .cap-l {
+  color: var(--ash);
+}
+.noha .cap-l {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 17px;
+  line-height: 28px;
+  margin-bottom: 12px;
+  color: var(--paper);
+}
+
+/* ---- the number: one element from Create to Sent ---------------------------------- */
+.noha .fig {
+  position: absolute;
+  z-index: 3;
+  left: var(--ml);
+  bottom: calc(var(--db) + var(--dh) + var(--sh));
+  width: 0;
+  height: 0;
+  --ex: var(--ml);
+  transition:
+    left var(--move),
+    bottom var(--move);
+}
+.noha .fig.in,
+.noha .fig.out {
+  width: calc(100cqw - var(--ml));
+  height: 260px;
+  margin-bottom: 0;
+}
+.noha .fig-l {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: calc(var(--fs, 160px) * 0.7 + 22px);
+  white-space: nowrap;
+  transition: bottom 0.8s var(--pass);
+}
+.noha .fig-l > div {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 17px;
+  line-height: 28px;
+  color: var(--ash);
+  --ex: var(--ml);
+}
+.noha .fig-l b {
+  font-weight: 400;
+  color: var(--paper);
+}
+.noha .fig-l button,
+.noha .more {
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 15px;
+  border: 1px solid rgba(242, 237, 228, 0.24);
+  color: var(--paper);
+  font: 400 14px / 1 var(--text);
+}
+.noha .fig-l button:hover,
+.noha .more:hover {
+  border-color: var(--paper);
+}
+.noha .fig-l .more,
+.noha .more {
+  display: none;
+}
+/* drawn at 150 px and scaled, so digits, widths and the caret stay in step while it moves */
+.noha .num {
+  position: absolute;
+  left: 0;
+  bottom: -26px;
+  height: 165px;
+  font: 250 150px / 165px var(--wide);
+  font-kerning: none;
+  transform-origin: 0 139px;
+  transform: scale(var(--k, 1)) translateX(calc(var(--lsb, 0.1) * -1em));
+  transition: transform 0.8s var(--pass);
+}
+.noha .num p {
+  display: flex;
+  align-items: baseline;
+  height: 165px;
+}
+.noha .dg {
+  display: inline-block;
+  height: 165px;
+  overflow: hidden;
+  transition: width 0.7s var(--pass);
+  mask-image: linear-gradient(transparent 10%, #000 19%, #000 86.5%, transparent 95%);
+}
+.noha .dg.k {
+  mask-image: linear-gradient(transparent 10%, #000 19%);
+}
+.noha .dg span {
+  display: block;
+  white-space: pre;
+  transition: transform 0.9s var(--pass);
+}
+.noha .typing .dg,
+.noha .typing .dg span {
+  transition-duration: 0.32s;
+  transition-timing-function: var(--settle);
+}
+.noha .blank .dg {
+  color: var(--smoke);
+  opacity: 0.6;
+}
+.noha .num .eeg {
+  width: 1.7em;
+  height: 0.5em;
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.noha .unit {
+  font: 400 0.19em / 1 var(--wide);
+  color: var(--ash);
+  margin-left: 0.9em;
+  letter-spacing: 0.04em;
+}
+.noha .num input {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% + 30px);
+  height: 165px;
+  border: 0;
+  background: none;
+  outline: none;
+  padding: 0;
+  font: 250 150px / 165px var(--wide);
+  font-kerning: none;
+  color: transparent;
+  caret-color: var(--pale);
+}
+
+.noha .under {
+  position: absolute;
+  z-index: 3;
+  left: var(--ml);
+  bottom: calc(var(--db) + var(--dh) + 20px);
+  height: calc(var(--sh) - 44px);
+  width: min(620px, calc(100cqw - var(--ml) - var(--mr) - var(--colw) - 30px));
+  --ex: var(--ml);
+  transition:
+    left var(--move),
+    bottom var(--move),
+    height var(--move);
+}
+/* Otherwise it lies unseen over the sign-in choices. */
+.noha .under:empty {
+  display: none;
+}
+.noha .under .scr {
+  top: 0;
+  bottom: auto;
+}
+.noha .addr {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  height: 44px;
+  margin-top: -9px;
+  color: var(--ash);
+  font: 500 15px / 1 var(--mono);
+  transition: color 0.25s;
+}
+.noha .addr:hover {
+  color: var(--paper);
+}
+.noha .addr svg {
+  width: 17px;
+  height: 17px;
+}
+.noha .to-line {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  height: 46px;
+  margin-top: -8px;
+  transition: border-color 0.3s;
+}
+.noha .to-line:focus-within {
+  border-color: var(--pale);
+}
+.noha .to-line label {
+  width: 52px;
+  color: var(--ash);
+  flex: none;
+}
+.noha .to-line input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: none;
+  outline: none;
+  font: 400 15px / 1 var(--mono);
+  padding: 0;
+  text-overflow: ellipsis;
+}
+.noha .to-line button {
+  flex: none;
+  height: 44px;
+  padding-left: 14px;
+  color: var(--ash);
+  font-size: 15px;
+}
+.noha .to-line button:hover {
+  color: var(--paper);
+}
+.noha .kv {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 2px 0;
+  font-size: 16px;
+  line-height: 24px;
+}
+.noha .kv dt {
+  color: var(--ash);
+}
+.noha .kv dd {
+  font: 400 15px / 24px var(--mono);
+  word-spacing: 0.08em;
+  max-width: 352px;
+}
+.noha .kv .whole {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.noha .hint {
+  color: var(--ash);
+  font-size: 16px;
+  line-height: 26px;
+  text-wrap: balance;
+}
+/* one line stands where it always does, and a second one stays clear of the button */
+.noha .under .hint:not(:has([role="alert"])) {
+  padding-top: calc(13px - 0.65em);
+  line-height: 1.3;
+}
+.noha .hint a {
+  color: var(--paper);
+  border-bottom: 1px solid rgba(242, 237, 228, 0.4);
+}
+.noha .say {
+  display: flex;
+  white-space: nowrap;
+  align-items: baseline;
+  gap: 9px;
+  font-size: 17px;
+  line-height: 34px;
+  color: var(--ash);
+}
+.noha .say input {
+  width: 74px;
+  height: 34px;
+  border: 0;
+  border-bottom: 1px solid rgba(242, 237, 228, 0.4);
+  border-radius: 0;
+  background: none;
+  outline: none;
+  text-align: center;
+  padding: 0;
+  font: 400 19px / 34px var(--display);
+  color: var(--paper);
+}
+.noha .say input:focus {
+  border-color: var(--pale);
+}
+.noha .slide {
+  position: relative;
+  height: 44px;
+  margin-top: -10px;
+  display: flex;
+  align-items: center;
+  max-width: 520px;
+}
+.noha .slide input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: grab;
+}
+.noha .slide input::-webkit-slider-runnable-track {
+  height: 1px;
+  background: linear-gradient(90deg, var(--signal) var(--at), rgba(242, 237, 228, 0.28) var(--at));
+}
+.noha .slide input::-moz-range-track {
+  height: 1px;
+  background: linear-gradient(90deg, var(--signal) var(--at), rgba(242, 237, 228, 0.28) var(--at));
+}
+.noha .slide input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 9px solid var(--field);
+  box-shadow: 0 0 0 1px var(--paper);
+  transition: border-width 0.2s;
+}
+.noha .slide input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 9px solid var(--field);
+  box-shadow: 0 0 0 1px var(--paper);
+}
+.noha .slide input:disabled {
+  cursor: default;
+}
+.noha .slide input:active {
+  cursor: grabbing;
+}
+.noha .slide input:active::-webkit-slider-thumb {
+  border-width: 6px;
+}
+
+/* ---- the one button --------------------------------------------------------------- */
+.noha .dock {
+  position: absolute;
+  z-index: 4;
+  left: var(--ml);
+  bottom: var(--db);
+  height: var(--dh);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition:
+    left var(--move),
+    bottom var(--move),
+    opacity 0.4s;
+}
+.noha.lists .dock {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    left var(--move),
+    bottom var(--move),
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+.noha .cta {
+  position: relative;
+  display: block;
+  height: 52px;
+  border-radius: 26px;
+  background: var(--paper);
+  color: var(--field);
+  border: 1px solid var(--paper);
+  overflow: hidden;
+  transition:
+    width 0.6s var(--pass),
+    background 0.5s,
+    color 0.5s,
+    border-color 0.5s,
+    opacity 0.3s;
+}
+.noha .cta-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 0 23px 0 25px;
+  font: 600 17px / 1 var(--text);
+  white-space: nowrap;
+}
+.noha .cta svg {
+  flex: none;
+}
+.noha .cta .arr {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.35s var(--settle);
+}
+.noha .cta:hover .arr {
+  transform: translateX(4px);
+}
+.noha .cta[aria-disabled="true"] {
+  cursor: default;
+}
+.noha .cta.wait {
+  opacity: 0.5;
+}
+.noha .cta.read {
+  background: var(--field);
+  color: var(--paper);
+  border-color: rgba(242, 237, 228, 0.32);
+  opacity: 1;
+}
+.noha .cta .eeg {
+  width: 74px;
+  height: 22px;
+  stroke: var(--signal);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.noha .eeg path {
+  stroke-dasharray: 0.42 1;
+  animation: n-run 1.15s linear infinite;
+}
+@keyframes n-run {
+  from {
+    stroke-dashoffset: 0.42;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+.noha .alt {
+  display: inline-flex;
+  align-items: center;
+  height: 52px;
+  border-radius: 26px;
+  font: 500 17px / 1 var(--text);
+  padding: 0 16px;
+  color: var(--ash);
+  transition:
+    color 0.25s,
+    border-color 0.25s,
+    opacity 0.4s;
+  white-space: nowrap;
+}
+.noha .alt:hover {
+  color: var(--paper);
+}
+.noha .alt.line {
+  border: 1px solid rgba(242, 237, 228, 0.32);
+  color: var(--paper);
+  padding: 0 25px;
+  font-weight: 600;
+}
+.noha .alt.line:hover {
+  border-color: var(--paper);
+}
+.noha .alt:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- the presence: clock, caption, QR ---------------------------------------------- */
+.noha .clock {
+  position: absolute;
+  z-index: 3;
+  left: var(--sx);
+  top: var(--sy);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: baseline;
+  font: 200 calc(var(--sr) * 0.36) / 1 var(--wide);
+  pointer-events: none;
+  animation: n-fade 0.9s 0.5s both;
+}
+.noha .clock b {
+  font: 500 0.36em / 1 var(--wide);
+  color: var(--pale);
+  margin-left: 0.1em;
+}
+.noha .cap {
+  position: absolute;
+  z-index: 3;
+  right: var(--ar);
+  width: var(--colw);
+  bottom: var(--ab);
+  height: var(--dh);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.35;
+  --ex: calc(100cqw - var(--ar) - var(--colw));
+}
+.noha .cap p {
+  white-space: nowrap;
+}
+.noha .cap p + p {
+  color: var(--ash);
+  font-size: 15px;
+}
+.noha .cap p i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  margin-right: 9px;
+  vertical-align: 1px;
+}
+.noha .renew {
+  flex: none;
+  height: 44px;
+  min-width: 150px;
+  border-radius: 22px;
+  border: 1px solid rgba(242, 237, 228, 0.26);
+  padding: 0 15px;
+  font: 500 15px / 1 var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: border-color 0.25s;
+}
+.noha .renew:hover {
+  border-color: var(--paper);
+}
+.noha .renew .eeg {
+  width: 54px;
+  height: 18px;
+  stroke: var(--signal);
+  fill: none;
+  stroke-width: 1.8;
+}
+.noha .tile {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--sx) - var(--qs) / 2);
+  top: calc(var(--qy) - var(--qs) / 2);
+  width: var(--qs);
+  height: var(--qs);
+  border-radius: 24px;
+  background: var(--paper);
+  animation: n-fade 0.7s 1050ms var(--settle) both;
+}
+.noha .tile.out {
+  animation: n-fade 0.3s reverse both;
+  mask-image: none;
+}
+.noha .tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- the lower half: tables and details --------------------------------------------- */
+.noha .low:not(.in):not(.out) {
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+}
+.noha .low {
+  position: absolute;
+  z-index: 3;
+  left: var(--al);
+  right: var(--ar);
+  top: calc(100cqh - var(--ab) + 38px);
+  bottom: 14px;
+  overflow: auto;
+  scrollbar-width: none;
+  --ex: var(--al);
+}
+.noha .low-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 44px;
+}
+.noha .low-h h2 {
+  font: 500 18px / 1 var(--display);
+}
+.noha .low-h button {
+  height: 44px;
+  color: var(--ash);
+  font-size: 15px;
+  transition: color 0.25s;
+}
+.noha .low-h button:hover {
+  color: var(--paper);
+}
+.noha.at-send .low,
+.noha.at-review .low {
+  opacity: 0.55;
+  transition: opacity 0.8s;
+}
+.noha .low {
+  transition: opacity 0.8s;
+}
+.noha .two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 56px;
+}
+.noha .three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 44px;
+}
+.noha .three h2,
+.noha .two h2 {
+  font: 500 18px / 44px var(--display);
+}
+.noha .three p,
+.noha .two .p {
+  color: var(--ash);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.noha .three a {
+  color: var(--paper);
+  border-bottom: 1px solid rgba(242, 237, 228, 0.4);
+}
+.noha .three code,
+.noha .two code {
+  font: 400 14px / 1.55 var(--mono);
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+.noha .rule {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  height: clamp(36px, 5cqh, 45px);
+  border-top: 1px solid var(--hair);
+}
+.noha .rule span:last-child {
+  color: var(--ash);
+}
+.noha .rule.live span:last-child {
+  color: var(--pale);
+}
+.noha .rule.yes span:last-child {
+  color: var(--paper);
+}
+.noha .rule em {
+  font: 500 13px / 1 var(--mono);
+  color: var(--ash);
+  display: inline-block;
+  width: 28px;
+}
+.noha .fact {
+  border-top: 1px solid var(--hair);
+  padding: clamp(6px, 1.2cqh, 11px) 0 clamp(7px, 1.3cqh, 12px);
+}
+.noha .fact dt {
+  color: var(--ash);
+  font-size: 14px;
+  line-height: 20px;
+}
+.noha .fact dd {
+  font: 400 13px / 1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+.noha .fact dd.t {
+  font: 400 16px / 1.5 var(--text);
+}
+
+.noha table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.noha th,
+.noha td {
+  text-align: left;
+  font-weight: 400;
+  padding: 0 20px 0 0;
+  height: 54px;
+  border-top: 1px solid var(--hair);
+  vertical-align: middle;
+}
+.noha thead th {
+  font: 500 12px / 1.4 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--smoke);
+  height: 38px;
+}
+.noha tbody th {
+  font: 500 16px / 1.2 var(--text);
+}
+.noha td .m {
+  font: 400 14px / 1.4 var(--mono);
+  color: var(--ash);
+  white-space: nowrap;
+}
+.noha td.r,
+.noha th.r {
+  text-align: right;
+  padding-right: 0;
+}
+/* digits are 0.6 em wide. Whatever is still too long runs to the left, where it stays readable */
+.noha td .amt {
+  float: right;
+  font: 400 min(18px, calc(var(--room, 100px) / var(--n) / 0.6)) / 1 var(--display);
+  white-space: nowrap;
+}
+.noha td a {
+  color: var(--ash);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  font: 400 14px / 1 var(--mono);
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+.noha td a:hover {
+  color: var(--paper);
+}
+.noha td svg {
+  width: 12px;
+  height: 12px;
+}
+.noha .receipts tr > :nth-child(1),
+.noha .receipts tr > :nth-child(3) {
+  width: 21%;
+}
+.noha .receipts tr > :nth-child(2) {
+  width: 18%;
+}
+.noha .receipts tr > :nth-child(4) {
+  width: 14%;
+}
+.noha .receipts tr > .tx {
+  width: 15%;
+}
+.noha .receipts tr > .r {
+  width: 11%;
+}
+/* where a column does not fit, what it says stands under the name */
+.noha .narrow {
+  display: none;
+  margin-top: 6px;
+  color: var(--ash);
+}
+.noha .receipts .narrow {
+  font: 400 12px / 1 var(--mono);
+}
+.noha .lab .narrow {
+  font: 400 15px / 1.4 var(--text);
+  text-wrap: pretty;
+}
+
+.noha .low td,
+.noha .low tbody th {
+  height: clamp(38px, 6cqh, 54px);
+}
+.noha .low td a {
+  height: min(44px, 6cqh);
+}
+
+@keyframes n-new {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.noha .fresh th,
+.noha .fresh td {
+  animation: n-new 1.1s 0.25s var(--settle) both;
+}
+
+/* ---- History and Attack Lab ----------------------------------------------------------- */
+.noha .none {
+  padding-top: 14px;
+  color: var(--ash);
+}
+.noha .page {
+  position: absolute;
+  z-index: 3;
+  left: var(--al);
+  right: var(--ar);
+  bottom: 14px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 237, 228, 0.2) transparent;
+  --ex: var(--al);
+}
+.noha .page.hist {
+  top: calc(var(--ty) + 84px);
+}
+.noha .page.lab {
+  top: 96px;
+}
+.noha .mark {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -100%);
+  font: 400 15px / 1 var(--display);
+  white-space: nowrap;
+  --ex: 60cqw;
+}
+.noha .page-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px 40px;
+  flex-wrap: wrap;
+  padding: 22px 0 30px;
+}
+/* what it says changes with every attack, and the button beside or below it stays */
+.noha .page-h > div {
+  flex: 1 1 400px;
+  min-width: 0;
+}
+.noha .page-h .head {
+  font-size: clamp(36px, 3.9cqw, 62px);
+}
+.noha .page-h .lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+  font-size: 17px;
+  max-width: none;
+}
+.noha .page-h .lead::before {
+  content: attr(data-rest);
+  visibility: hidden;
+}
+.noha .page-h .lead > span,
+.noha .page-h .lead::before {
+  grid-area: 1 / 1;
+}
+.noha .lab td {
+  color: var(--ash);
+  font-size: 15.5px;
+  line-height: 1.4;
+  height: 60px;
+}
+.noha .lab tbody th {
+  font: 400 21px / 1.15 var(--display);
+}
+/* where there is no column for it, what a test touches stands under its name */
+.noha .lab th .runs {
+  display: none;
+}
+.noha .runs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.noha .runs::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--smoke);
+  border-radius: 3px;
+}
+.noha .runs.net2 {
+  color: var(--pale);
+}
+.noha .runs.net2::before {
+  background: var(--signal);
+  border-color: var(--signal);
+  border-radius: 50%;
+}
+.noha .runs.sim::before {
+  border-style: dotted;
+  border-radius: 50%;
+}
+.noha .try {
+  min-width: 104px;
+  height: 44px;
+  border-radius: 22px;
+  border: 1px solid rgba(242, 237, 228, 0.26);
+  font: 500 15px / 1 var(--text);
+  color: var(--paper);
+  padding: 0 16px;
+  transition: border-color 0.25s;
+}
+.noha .try:hover {
+  border-color: var(--paper);
+}
+.noha .try[aria-disabled="true"] {
+  padding-right: 0;
+  border-color: transparent;
+  text-align: right;
+  color: var(--pale);
+}
+.noha .try.again {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ash);
+}
+.noha .try.again:hover {
+  color: var(--paper);
+}
+.noha .result {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 18px;
+}
+.noha .result a {
+  color: var(--paper);
+  font: 500 15px / 1 var(--text);
+}
+.noha .solid {
+  height: 52px;
+  border-radius: 26px;
+  background: var(--paper);
+  color: var(--field);
+  font: 600 17px / 1 var(--text);
+  padding: 0 25px;
+}
+
+/* ---- the one page for every disclaimer: paper, not black -------------------------------- */
+.noha .real {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: auto;
+  background: var(--paper);
+  color: #14120f;
+  --ink2: #5d574e;
+  --rule: rgba(20, 18, 15, 0.16);
+  padding: clamp(104px, 17cqh, 168px) max(var(--fl), calc((100cqw - 1200px) / 2)) 64px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 18, 15, 0.3) transparent;
+}
+.noha.app .real {
+  inset: 14px 14px 14px 268px;
+  border-radius: 24px;
+  padding: clamp(48px, 8cqh, 84px) clamp(28px, 4.2cqw, 72px) 40px;
+}
+.noha .real.open {
+  animation: n-open 1000ms var(--pass) both;
+}
+.noha .real.shut {
+  animation: n-shut 700ms var(--pass) both;
+  pointer-events: none;
+}
+@keyframes n-open {
+  from {
+    clip-path: circle(4px at var(--dx, 180px) var(--dy, 38px));
+  }
+  to {
+    clip-path: circle(150cqmax at var(--dx, 180px) var(--dy, 38px));
+  }
+}
+@keyframes n-shut {
+  from {
+    clip-path: circle(150cqmax at var(--dx, 180px) var(--dy, 38px));
+  }
+  to {
+    clip-path: circle(0px at var(--dx, 180px) var(--dy, 38px));
+  }
+}
+.noha .real .head {
+  font-size: clamp(42px, 5.9cqw, 92px);
+  line-height: 0.98;
+  letter-spacing: -0.028em;
+  text-wrap: nowrap;
+}
+.noha.app .real .head {
+  font-size: clamp(40px, 5cqw, 80px);
+}
+.noha .real-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 28px 56px;
+  align-items: end;
+  margin-bottom: clamp(36px, 6cqh, 64px);
+}
+.noha .real-top p {
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.noha .real table {
+  border-bottom: 1px solid var(--rule);
+}
+.noha .real th,
+.noha .real td {
+  border-color: var(--rule);
+  height: 56px;
+}
+.noha .real thead th {
+  color: var(--ink2);
+  height: 38px;
+}
+.noha .real tbody th {
+  font: 400 20px / 1.2 var(--display);
+}
+.noha .real td {
+  color: var(--ink2);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.noha .real .runs {
+  color: #14120f;
+  font: 500 13px / 1 var(--mono);
+}
+.noha .real .runs::before {
+  border-color: #14120f;
+}
+.noha .real .runs.net2 {
+  color: var(--deep);
+}
+.noha .real .runs.net2::before {
+  background: var(--deep);
+  border-color: var(--deep);
+}
+.noha .real .runs.rep::before {
+  border-radius: 50%;
+}
+.noha .real h3 {
+  font: 500 clamp(26px, 2.4cqw, 36px) / 1.12 var(--display);
+  letter-spacing: -0.012em;
+}
+.noha .real-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 24px 56px;
+  margin-top: clamp(44px, 7cqh, 72px);
+}
+.noha .real-two li,
+.noha .real-two .fact {
+  padding: 13px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 17px;
+  line-height: 1.45;
+}
+.noha .real-two .fact dt {
+  color: var(--ink2);
+}
+.noha .real-two .fact dd {
+  font-size: 14.5px;
+}
+.noha .real-two .fact a {
+  border-bottom: 1px solid rgba(20, 18, 15, 0.4);
+}
+.noha .real-f {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin-top: 44px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.noha .real-f a {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.noha .real-f a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.noha .close {
+  position: absolute;
+  z-index: 12;
+  top: 18px;
+  right: calc(var(--fl) - 14px);
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: #14120f;
+  color: var(--paper);
+  font: 600 15px / 1 var(--text);
+}
+.noha.flow.over .rail {
+  z-index: 11;
+}
+.noha.over > .nav {
+  visibility: hidden;
+}
+/* What the open page covers is out of the keyboard's reach until it closes. */
+.noha.app.over .top button,
+.noha.flow.over > :not(.real, .close, .rail, .nav),
+.noha.over ~ .marketing > :not(.masthead) {
+  visibility: hidden;
+  transition: visibility 0s 1s;
+}
+
+.noha .menu {
+  position: absolute;
+  z-index: 9;
+  left: 86px;
+  bottom: 20px;
+  width: 250px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: #171513;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  animation: n-fade 0.25s both;
+}
+.noha .menu p {
+  padding: 12px 14px 14px;
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+.noha .menu p span {
+  display: block;
+  color: var(--ash);
+  font-size: 14px;
+}
+.noha .menu button {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  text-align: left;
+  border-radius: 16px;
+}
+.noha .menu button:hover {
+  background: rgba(242, 237, 228, 0.07);
+}
+/* the top line has it wherever there is one */
+.noha .menu .ledger {
+  display: none;
+}
+.noha .scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  cursor: default;
+}
+
+.noha .tour {
+  position: absolute;
+  z-index: 13;
+  inset: auto var(--ar) 20px auto;
+  width: 372px;
+  margin: 0;
+  padding: 20px 22px 14px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: #171513;
+  color: var(--paper);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  animation: n-fade 0.35s both;
+}
+.noha .tour .mono {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ash);
+}
+.noha .tour h2 {
+  margin: 14px 0 6px;
+  font: 500 24px / 1.15 var(--display);
+  letter-spacing: -0.01em;
+}
+.noha .tour h2 + p {
+  min-height: 4.5em;
+  color: var(--ash);
+  text-wrap: pretty;
+}
+.noha .tour div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.noha .tour button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  color: var(--ash);
+  font: 500 15px / 1 var(--text);
+}
+.noha .tour button:hover {
+  color: var(--paper);
+}
+.noha .tour .go {
+  order: -1;
+  padding: 0 20px;
+  background: var(--paper);
+  color: var(--field);
+  font-weight: 600;
+}
+.noha .tour .end {
+  margin-left: auto;
+}
+.noha .slot2 {
+  display: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--lift);
+  place-items: center;
+  font: 500 12px / 1 var(--mono);
+}
+.noha .tabs {
+  display: none;
+}
+
+/* ---- 640 to 1079: the sidebar keeps its icons --------------------------------------------- */
+@container (max-width: 1079px) {
+  .noha.flow > *,
+  .noha.app > * {
+    --fl: 32px;
+    --al: 106px;
+    --ar: 32px;
+    --ab: 40cqh;
+    --more: 8px;
+    --colw: 0px;
+  }
+  .noha.app .rail {
+    width: 64px;
+  }
+  .noha .logo {
+    max-width: 160px;
+  }
+  .noha.app .logo {
+    max-width: 62px;
+    padding: 0 16px 0 16px;
+    overflow: hidden;
+    transition: max-width 0s 0.3s;
+  }
+  .noha.app .logo span,
+  .noha.app .rail .net {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .noha .logo span,
+  .noha .rail .net {
+    transition:
+      opacity 0.3s,
+      visibility 0.3s,
+      color 0.25s;
+  }
+  .noha .place {
+    padding: 0 13px;
+  }
+  .noha .place span {
+    opacity: 0;
+  }
+  .noha .me {
+    height: 74px;
+    padding: 0 8px;
+  }
+  .noha .me-acts {
+    display: none;
+  }
+  .noha .who {
+    padding-top: 0;
+  }
+  /* unseen, these words are still the name of the button */
+  .noha .who span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .noha .top .net {
+    display: block;
+    flex: none;
+    height: 44px;
+  }
+  .noha .top .net::before {
+    display: none;
+  }
+  .noha .col {
+    width: min(600px, calc(100cqw - 64px));
+  }
+  .noha .col.a {
+    width: calc(100cqw - 138px);
+  }
+  .noha .head {
+    font-size: clamp(38px, 7cqw, 60px);
+  }
+  .noha .col.a .head {
+    font-size: 44px;
+    max-width: 9em;
+  }
+  .noha > * {
+    --ht: min(43.6cqh, calc(100cqh - 246px - 23.2cqw));
+  }
+  .noha .hero .h-the {
+    top: calc(var(--ht) - 3cqw);
+  }
+  .noha .hero .h-signal {
+    top: var(--ht);
+  }
+  .noha .h-key {
+    top: calc(var(--ht) + 15.5cqw);
+  }
+  .noha .status {
+    display: none;
+  }
+  .noha .lab .wide-only {
+    display: none;
+  }
+  .noha .lab .narrow {
+    display: block;
+  }
+  .noha .lab th:first-child {
+    width: 50% !important;
+  }
+  .noha .lab tbody :is(th, td) {
+    padding-block: 15px 16px;
+  }
+  .noha .under {
+    width: calc(100cqw - var(--ml) - var(--mr));
+  }
+  .noha .cap {
+    width: 190px;
+    height: auto;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    text-align: right;
+    margin-bottom: 4px;
+    --ex: calc(100cqw - var(--ar) - 190px);
+  }
+  .noha .under .beside {
+    max-width: calc(100% - 200px);
+  }
+  .noha.app .real {
+    left: 92px;
+  }
+  .noha .real-top,
+  .noha .real-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .noha .real .head {
+    text-wrap: balance;
+  }
+  .noha .three {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .noha .two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+/* ---- short windows: the same parts, closer together ----------------------------------------- */
+@container (min-width: 640px) and (max-height: 639px) {
+  .noha.app > * {
+    --ab: 35cqh;
+    --as: 108px;
+  }
+  .noha .places {
+    top: 62px;
+  }
+  .noha .place {
+    height: clamp(34px, calc((100cqh - 232px) / 8), 44px);
+  }
+  .noha .places hr {
+    margin: 8px 14px;
+  }
+  .noha .low thead {
+    display: none;
+  }
+  .noha .rule {
+    height: 31px;
+  }
+  .noha .two h2,
+  .noha .three h2 {
+    line-height: 36px;
+  }
+  .noha .lead.big {
+    font-size: 17px;
+  }
+  .noha .code.key {
+    max-width: 42.5ch;
+  }
+  .noha :is(.say + .hint, .hint) [role="alert"] {
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .noha .lead [role="alert"] {
+    display: block;
+    font-size: 15px;
+    line-height: 21px;
+  }
+  .noha .lead [role="alert"] small {
+    display: inline-block;
+    max-width: 100%;
+    margin: 0;
+    line-height: inherit;
+    vertical-align: bottom;
+  }
+  /* the title says it too, and the reason needs the room */
+  .noha .scr:has(.addr-c + .hint [role="alert"]) .cap-l {
+    display: none;
+  }
+}
+@container (min-width: 1080px) and (max-height: 699px) {
+  /* all sixteen groups in two rows: eight of them are 25 em wide */
+  .noha .code.key {
+    max-width: none;
+    font-size: min(1.75cqw, 24px, calc((100cqw - var(--al) - var(--ar) - var(--colw) - 40px) / 25));
+  }
+}
+/* why a deposit failed takes the place of the address, which would run into the code beside or above it */
+@container (max-width: 719px) {
+  .noha .scr:has(.addr-c + .hint [role="alert"]) :is(.cap-l, .addr-c) {
+    display: none;
+  }
+}
+/* a phone on its side */
+@container (min-width: 640px) and (max-width: 1079px) and (max-height: 559px) {
+  .noha > * {
+    --big: min(15.5cqw, 19cqh);
+    --ht: calc(100cqh - 246px - 1.5 * var(--big));
+  }
+  .noha .hero .h-the {
+    top: calc(var(--ht) - var(--big) * 0.2);
+  }
+  .noha .h-key {
+    top: calc(var(--ht) + var(--big));
+  }
+}
+@container (min-width: 1080px) and (max-height: 639px) {
+  .noha.app > * {
+    --more: 8px;
+  }
+  /* the rings are small here and leave some of their column */
+  .noha .under .hint:has([role="alert"]) {
+    width: calc(100% + 60px);
+  }
+  .noha .me {
+    height: 108px;
+  }
+  .noha .who {
+    height: 64px;
+  }
+  .noha .me-acts button {
+    height: 36px;
+  }
+}
+/* a whole address would run into the rings */
+@container (min-width: 1080px) and (max-width: 1179px) {
+  .noha .kv .whole {
+    display: none;
+  }
+  .noha .kv .late {
+    display: inline;
+  }
+}
+@container (max-width: 859px) {
+  .noha .receipts .wide-only {
+    display: none;
+  }
+  .noha .receipts .narrow {
+    display: block;
+  }
+  .noha .lab .stops {
+    display: none;
+  }
+}
+/* No room for its name: the steps themselves open Judge Mode, at the step they show. */
+@container (max-width: 779px) {
+  .noha .page-h > div {
+    flex-basis: 100%;
+  }
+  .noha .nav .jm {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 23px;
+    color: transparent;
+  }
+  .noha .nav .jm:hover {
+    color: transparent;
+  }
+  .noha .nav .jm:focus-visible {
+    outline-offset: -3px;
+  }
+}
+/* ---- phones: sidebar becomes a tab bar, the button stays in thumb reach ---------------------- */
+@container (max-width: 639px) {
+  .noha.flow > *,
+  .noha.app > * {
+    --fl: 20px;
+    --fb: 28px;
+    --al: 20px;
+    --ar: 20px;
+    --ab: 268px;
+    --as: 116px;
+    --more: 24px;
+    --fs2: 128px;
+  }
+  .noha .rail,
+  .noha.app .rail {
+    top: 12px;
+    left: 12px;
+    width: 240px;
+    height: 48px;
+  }
+  .noha.app .rail .net,
+  .noha.app .logo span {
+    opacity: 1;
+    visibility: visible;
+  }
+  .noha.app .logo {
+    max-width: none;
+    padding: 0 16px 0 8px;
+  }
+  .noha .places {
+    display: none;
+  }
+  .noha .me {
+    display: none;
+  }
+  .noha .top {
+    left: auto;
+    right: 12px;
+    top: 12px;
+    width: 48px;
+  }
+  .noha .title.out,
+  .noha .top .ledger,
+  .noha .top .net {
+    display: none;
+  }
+  .noha .title {
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .noha .late {
+    display: inline;
+  }
+  .noha .nav {
+    right: 12px;
+    top: 12px;
+  }
+  .noha.at-landing .rail {
+    width: 128px;
+  }
+  .noha .nav-in {
+    padding: 0 4px 0 7px;
+  }
+  .noha .nav a:not(.start) {
+    padding: 0 6px;
+    font: 500 12.5px / 1 var(--text);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .noha .nav .start {
+    gap: 8px;
+    margin-left: 4px;
+    padding: 0 12px;
+  }
+  .noha .nav .long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .noha .nav .short {
+    display: inline;
+  }
+  .noha .steps li:not(.now) {
+    display: none;
+  }
+  .noha .steps li::before {
+    display: none;
+  }
+  .noha .steps {
+    padding: 0 12px 0 10px;
+  }
+  .noha .head,
+  .noha .col.a .head {
+    font-size: 40px;
+  }
+  .noha .lead,
+  .noha .col.a .lead {
+    font-size: 17px;
+    margin-top: 12px;
+  }
+  .noha .lead.big {
+    font-size: 17px;
+  }
+  .noha .col {
+    bottom: calc(var(--fb) + var(--dh) + 28px);
+    width: calc(100cqw - 40px);
+  }
+  .noha .col.a {
+    width: calc(100cqw - 40px);
+    bottom: calc(var(--ab) + var(--dh) + 24px);
+  }
+  /* short windows: the headline stays clear of the words at the bottom */
+  .noha > * {
+    --ht: min(52.2cqh, calc(100cqh - 200px - 27.5cqw));
+  }
+  .noha .hero .h-the {
+    font-size: 22px;
+    top: calc(var(--ht) - 3.2cqh);
+  }
+  .noha .hero .h-signal {
+    top: var(--ht);
+    font-size: 15.3cqw;
+  }
+  .noha .h-key {
+    top: calc(var(--ht) + 16cqw);
+    font-size: 10.5cqw;
+    --ex: 42cqw;
+  }
+  .noha .pick {
+    gap: 18px 26px;
+    margin-top: 22px;
+  }
+  .noha .chips {
+    flex-wrap: wrap;
+    max-width: 238px;
+    gap: 6px;
+  }
+  .noha .cap {
+    left: 20px;
+    right: 20px;
+    width: auto;
+    bottom: auto;
+    top: calc(var(--sy) + var(--sr) + 8px);
+    height: 46px;
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    margin: 0;
+    --ex: 20px;
+  }
+  .noha .low {
+    bottom: 78px;
+    top: calc(100cqh - var(--ab) + 22px);
+  }
+  .noha .low:not(.in):not(.out) {
+    mask-image: linear-gradient(#000 calc(100% - 9px), transparent);
+  }
+  .noha .rule {
+    height: 33px;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .noha .rule em {
+    width: 22px;
+  }
+  .noha .two h2 {
+    line-height: 32px;
+  }
+  .noha .low thead {
+    display: none;
+  }
+  .noha .low td,
+  .noha .low tbody th {
+    height: 50px;
+  }
+  .noha .lab th:first-child {
+    width: 60% !important;
+  }
+  .noha .cta-in {
+    padding: 0 20px 0 22px;
+    font-size: 16px;
+  }
+  .noha .alt {
+    font-size: 16px;
+    padding: 0 12px;
+  }
+  .noha .alt.line {
+    padding: 0 18px;
+  }
+  .noha .dock {
+    gap: 8px;
+  }
+  .noha .page {
+    left: 20px;
+    right: 20px;
+    bottom: 84px;
+  }
+  .noha .page.lab {
+    top: 76px;
+  }
+  .noha .lab tbody th {
+    font-size: 17px;
+  }
+  .noha .lab .narrow {
+    font-size: 14px;
+  }
+  .noha .lab th .runs {
+    display: flex;
+    margin-top: 9px;
+    font: 400 12px / 1 var(--mono);
+  }
+  .noha .lab th .runs:not(.net2) {
+    color: var(--ash);
+  }
+  .noha .lab th .runs::before {
+    width: 7px;
+    height: 7px;
+  }
+  .noha .slim,
+  .noha .kv .whole {
+    display: none;
+  }
+  .noha .hint [role="alert"] {
+    font-size: 14px;
+    line-height: 19px;
+  }
+  /* a receipt is an arrow beside its amount */
+  .noha .receipts {
+    table-layout: fixed;
+  }
+  .noha .receipts tr > * {
+    padding-right: 8px;
+  }
+  .noha .receipts tr > :nth-child(1) {
+    width: auto;
+  }
+  /* nobody on the other side: the name may use that column too */
+  .noha .receipts tr:has(.m:empty) > th {
+    white-space: nowrap;
+  }
+  .noha .receipts tr > :nth-child(2) {
+    width: 94px;
+  }
+  .noha .receipts tr > .tx {
+    width: 30px;
+    padding: 0;
+  }
+  .noha .receipts th.tx {
+    overflow: hidden;
+    color: transparent;
+  }
+  .noha .receipts tr > .r {
+    width: 88px;
+    padding: 0;
+    --room: 88px;
+  }
+  .noha .receipts .m {
+    font-size: 13px;
+  }
+  .noha .receipts .tx a {
+    justify-content: flex-end;
+    width: 44px;
+    margin-left: -14px;
+  }
+  .noha .receipts .tx span {
+    display: none;
+  }
+  .noha .three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .noha .code {
+    font-size: 18.5px;
+  }
+  .noha .under .beside {
+    max-width: none;
+  }
+  .noha .kv dd {
+    font-size: 14px;
+    max-width: 310px;
+  }
+  .noha .kv {
+    font-size: 15px;
+  }
+  .noha .kv,
+  .noha .kv dd {
+    line-height: 22px;
+  }
+  .noha .say {
+    font-size: 16px;
+  }
+  .noha .say,
+  .noha .say input {
+    line-height: 30px;
+  }
+  .noha .under {
+    height: calc(var(--sh) - 40px);
+  }
+  .noha .tabs {
+    position: absolute;
+    z-index: 5;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    height: 60px;
+    padding: 0 7px;
+    border-radius: 30px;
+    border: 1px solid var(--line);
+    background: var(--lift);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .noha .tabs .place {
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 24px;
+    font: 500 11px / 1 var(--text);
+  }
+  .noha .tabs .place svg {
+    width: 20px;
+    height: 20px;
+  }
+  .noha .tabs .place span {
+    opacity: 1;
+  }
+  .noha.app .real,
+  .noha .real {
+    inset: 0;
+    border-radius: 0;
+    padding: 96px 20px 100px;
+    scroll-padding: 76px 0 88px;
+    z-index: 4;
+  }
+  .noha.flow .real {
+    z-index: 10;
+  }
+  .noha.app.over .rail {
+    z-index: 11;
+  }
+  .noha .real td,
+  .noha .real th {
+    padding-right: 10px;
+  }
+  .noha .real table {
+    table-layout: fixed;
+  }
+  .noha .real tbody th {
+    font-size: 16px;
+    width: 31% !important;
+  }
+  .noha .real tbody td:nth-child(2) {
+    width: 26%;
+  }
+  .noha .real td {
+    font-size: 14px;
+  }
+  .noha .real .runs {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .noha .real thead {
+    display: none;
+  }
+  .noha .real td:last-child {
+    padding-block: 10px;
+  }
+  .noha .menu {
+    left: auto;
+    right: 12px;
+    top: 68px;
+    bottom: auto;
+  }
+  .noha .menu .ledger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--ash);
+  }
+  .noha .close {
+    right: 14px;
+    top: 16px;
+  }
+  .noha .tour {
+    inset: 72px 12px auto;
+    width: auto;
+    padding: 16px 18px 10px;
+  }
+  .noha .tour h2 {
+    margin-top: 10px;
+    font-size: 20px;
+  }
+  .noha .tour p {
+    font-size: 15px;
+  }
+  .noha .slot2 {
+    display: grid;
+  }
+}
+@container (max-width: 639px) and (max-height: 779px) {
+  .noha.app > * {
+    --ab: 96px;
+  }
+  /* what stands under the button elsewhere comes up as a sheet, in front of the scrim */
+  .noha .low {
+    display: none;
+  }
+  .noha .fig-l .more,
+  .noha .more {
+    display: inline-block;
+    flex: none;
+  }
+  .noha .lead + .more {
+    margin-top: 14px;
+  }
+  .noha.facts .low:not(.in, .out) {
+    display: grid;
+    z-index: 9;
+    inset: auto 12px 84px;
+    max-height: calc(100cqh - 160px);
+    padding: 10px 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: #171513;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    mask-image: none;
+    animation: n-fade 0.25s both;
+  }
+  .noha .rule {
+    font-size: 15px;
+  }
+  /* four people in a row leave room for the visits beside them, and for the rings above */
+  .noha .chips {
+    max-width: 194px;
+  }
+  .noha .pick {
+    margin-top: 20px;
+  }
+}
+@container (max-width: 639px) and (max-height: 619px) {
+  /* no room under the code. The button has said it, and History keeps the receipt */
+  .noha .addr-c + .hint:not(:has([role="alert"])) {
+    display: none;
+  }
+  .noha.app > * {
+    --as: 96px;
+    --more: 30px;
+  }
+  .noha :is(.say + .hint, .hint) [role="alert"] {
+    font-size: 13px;
+    line-height: 17px;
+  }
+}
+@container (min-width: 640px) and (max-width: 679px) {
+  .noha .nav a:not(.start) {
+    padding: 0 10px;
+  }
+}
+/* ---- narrow phones. The website's own header has the same steps ------------------------------- */
+@container (max-width: 410px) {
+  .noha .nav .start svg {
+    display: none;
+  }
+}
+@container (max-width: 385px) {
+  .noha .logo,
+  .noha.app .logo {
+    gap: 9px;
+    padding: 0 12px 0 8px;
+    font-size: 17px;
+  }
+  .noha .logo svg {
+    width: 27px;
+    height: 27px;
+  }
+  .noha.at-landing .rail {
+    width: 113px;
+  }
+  .noha .nav a:not(.start) {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .noha .cta-in {
+    padding: 0 17px 0 19px;
+  }
+  .noha .alt {
+    padding: 0 8px;
+  }
+  .noha .alt.line {
+    padding: 0 13px;
+  }
+  .noha .fig-l > div {
+    gap: 12px;
+    font-size: 16px;
+  }
+  .noha .under .hint {
+    font-size: 14px;
+  }
+  .noha .kv {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .noha .kv dd {
+    font-size: 13px;
+  }
+  .noha .rule {
+    font-size: 14px;
+  }
+  .noha.flow:not(.at-landing) .rail {
+    width: 151px;
+  }
+  /* only the dot fits */
+  .noha.flow:not(.at-landing) .rail .net {
+    padding: 0;
+    overflow: hidden;
+    text-indent: 60px;
+  }
+}
+/* one more line of words under the headline */
+@container (max-width: 374px) {
+  .noha > * {
+    --ht: min(52.2cqh, calc(100cqh - 225px - 27.5cqw));
+  }
+}
+@container (max-width: 355px) {
+  .noha.at-landing .rail {
+    width: 48px;
+  }
+}
+@container (max-width: 359px) {
+  .noha .head,
+  .noha .col.a .head {
+    font-size: 35px;
+  }
+  .noha .chips {
+    max-width: 178px;
+  }
+  .noha .chip {
+    width: 40px;
+    height: 40px;
+  }
+  .noha .pick {
+    gap: 18px 14px;
+  }
+  .noha .dock {
+    gap: 6px;
+  }
+  .noha .cta-in,
+  .noha .alt {
+    font-size: 14px;
+  }
+  .noha .cta-in {
+    gap: 8px;
+    padding: 0 13px;
+  }
+  .noha .alt.line {
+    padding: 0 10px;
+  }
+  .noha .cap p {
+    font-size: 14px;
+  }
+  .noha .renew {
+    min-width: 0;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  .noha .fig-l > div {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .noha .rule {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .noha .rule em {
+    width: 18px;
+  }
+  .noha .fig-l button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .noha .under .hint {
+    font-size: 13px;
+  }
+  /* your own address: what matters here is the other one */
+  .noha .kv :is(dt, dd):nth-of-type(2) {
+    display: none;
+  }
+  .noha .two h2,
+  .noha .three h2 {
+    font-size: 16px;
+  }
+  .noha .receipts tbody th {
+    font-size: 14px;
+  }
+  .noha .receipts tr > .r {
+    width: 76px;
+    --room: 76px;
+  }
+  .noha .real tbody td:nth-child(2) {
+    width: 31%;
+  }
+}
+/* iPhones zoom the page when a field with text under 16 px takes focus */
+@media (pointer: coarse) {
+  .noha .to-line input,
+  .noha .say input,
+  .noha .field input {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noha *,
+  .noha *::before,
+  .noha *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}

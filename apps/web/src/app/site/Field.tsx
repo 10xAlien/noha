@@ -1,9 +1,9 @@
 "use client";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { heroPlacement, type Word } from "./placement";
 
-// The landing's particle field. Its poster (the children) is the first paint and stays for
-// reduced motion, software-only WebGL and failed loads; three.js loads once the page is idle.
+// The landing's particle field, under the hero. Its still (the children) is the first paint and
+// stays for reduced motion, software-only WebGL and failed loads. three.js loads with the first
+// scroll towards it, so nothing competes with the hero's own drawing.
 export function Field({ children }: { children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const [live, setLive] = useState(false);
@@ -11,38 +11,12 @@ export function Field({ children }: { children: ReactNode }) {
     const element = host.current;
     if (!element) return;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const word = document.querySelector<HTMLElement>("[data-signal]");
-    // The display word's box at scroll 0, from layout offsets, which its intro does not move.
-    const anchor = (): Word => {
-      if (!word) return null;
-      let top = 0;
-      for (let node: HTMLElement | null = word; node; node = node.offsetParent as HTMLElement) {
-        top += node.offsetTop;
-      }
-      return { top, size: Number.parseFloat(getComputedStyle(word).fontSize) || 0 };
-    };
-    // Seat the poster where the field will draw its first frame.
-    let seating = 0;
-    const seat = () => {
-      cancelAnimationFrame(seating);
-      seating = requestAnimationFrame(() => {
-        const { clientWidth: width, clientHeight: height } = element;
-        if (!width || !height) return;
-        const [, lift, fit] = heroPlacement(anchor(), width, height);
-        element.style.setProperty("--fit", fit.toFixed(3));
-        element.style.setProperty("--lift", lift.toFixed(3));
-      });
-    };
-    seat();
-    addEventListener("resize", seat, { passive: true });
-    document.fonts?.ready.then(seat);
-
     let stop: (() => void) | undefined;
     let cancelled = false;
-    let timer = 0;
+    let near = false;
     function begin() {
-      if (cancelled || stop || motion.matches || !element) return;
-      // Hardware WebGL 2 only: software rendering keeps the poster.
+      if (!near || cancelled || stop || motion.matches || !element) return;
+      // Hardware WebGL 2 only: software rendering keeps the still.
       const probe = document.createElement("canvas");
       const context = probe.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
       if (!context) return;
@@ -52,8 +26,7 @@ export function Field({ children }: { children: ReactNode }) {
           if (cancelled || stop || motion.matches) return;
           try {
             stop = mount(element, {
-              stages: Array.from(document.querySelectorAll<HTMLElement>("[data-stage]")),
-              anchor,
+              beats: Array.from(document.querySelectorAll<HTMLElement>("[data-stage]")),
               onReady: () => setLive(true),
               onFail: end,
             });
@@ -69,25 +42,25 @@ export function Field({ children }: { children: ReactNode }) {
       stop = undefined;
       setLive(false);
     }
-    function schedule() {
-      timer = window.setTimeout(() => {
-        if ("requestIdleCallback" in window) requestIdleCallback(begin, { timeout: 1500 });
-        else begin();
-      }, 120);
-    }
     function change() {
       if (motion.matches) end();
       else begin();
     }
-    if (document.readyState === "complete") schedule();
-    else addEventListener("load", schedule, { once: true });
+    // The stage starts right under the fold, so the margin keeps its bare edge from counting.
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        watcher.disconnect();
+        near = true;
+        begin();
+      },
+      { rootMargin: "0px 0px -8px" },
+    );
+    watcher.observe(element);
     motion.addEventListener("change", change);
     return () => {
       cancelled = true;
-      clearTimeout(timer);
-      cancelAnimationFrame(seating);
-      removeEventListener("resize", seat);
-      removeEventListener("load", schedule);
+      watcher.disconnect();
       motion.removeEventListener("change", change);
       end();
     };

@@ -1,11 +1,9 @@
-/* Landing only: the stage, hero, story beats and manifesto. */
+/* Landing only: the stage with its story beats, and the manifesto. The hero is the shell's own,
+   in src/noha. */
 .marketing {
-  /* The stage is the query container for the display word, so the word spans exactly the
-     content width, without the scrollbar. */
   & .stage {
     position: relative;
     isolation: isolate;
-    container-type: inline-size;
   }
   & .field {
     position: sticky;
@@ -17,17 +15,6 @@
     margin-bottom: -100svh;
     overflow: hidden;
     pointer-events: none;
-    /* Stage-0 placement; Field.tsx measures the page and replaces it, so the poster and the
-       first WebGL frame line up. */
-    --fit: 1.24;
-    --lift: 0.04;
-  }
-  @media (max-aspect-ratio: 23/20) {
-    & .field {
-      /* Typical phone values until Field.tsx measures the display word. */
-      --fit: 0.88;
-      --lift: 0.7;
-    }
   }
   & .field canvas {
     position: absolute;
@@ -40,184 +27,33 @@
   & .field[data-live] canvas {
     opacity: 1;
   }
-  & .field__poster {
+  /* Four rows on the lines where particles.ts draws the traces, as long as they are and as faded
+     at the ends. */
+  & .field__still {
     position: absolute;
     left: 50%;
-    top: calc(50% - var(--lift) * 30.5%);
-    width: auto;
-    height: calc(var(--fit) * 100%);
-    max-width: none;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    transition: opacity 1.4s var(--ease);
-  }
-  & .field[data-live] .field__poster {
-    opacity: 0;
-  }
-  & .hero {
-    --sig-fs: calc((100cqi - 2 * var(--pad)) / var(--signal-ratio, 5.88));
-    --key-fs: clamp(36px, 6.4vw, 116px);
-    --title-mb: clamp(16px, 3vh, 40px);
-    position: relative;
-    min-height: 100vh;
-    min-height: 100svh;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto;
-    grid-template-areas:
-      "title title"
-      "foot meta";
-    column-gap: 32px;
-    padding: calc(var(--masthead) + 34px) var(--pad) clamp(24px, 5vh, 52px);
-  }
-  & .hero__foot,
-  & .hero__meta,
-  & .t-the,
-  & .t-key {
-    position: relative;
-    z-index: 4;
-  }
-  /* Small copy that can sit over particles gets a dark halo. */
-  & .t-the {
-    text-shadow:
-      0 0 3px var(--night),
-      0 0 12px var(--night);
-  }
-  & .hero__title {
-    grid-area: title;
-    align-self: center;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    margin-block: var(--title-mb);
-    font-family: var(--display);
-    font-weight: 400;
-    color: var(--paper);
-  }
-  & .t-the {
-    justify-self: start;
-    margin-left: 0.04em;
-    font-size: clamp(22px, 2.7vw, 46px);
-    font-weight: 300;
-    font-variation-settings: "HEXP" 70;
-    line-height: 1;
-    letter-spacing: 0.01em;
-    color: var(--muted);
-  }
-  & .t-signal {
-    position: relative;
-    z-index: 1;
-    display: block;
-    margin-inline: -0.035em;
-    font-size: var(--sig-fs);
-    font-weight: 520;
-    font-variation-settings: "HEXP" 100;
-    line-height: 0.82;
-    letter-spacing: -0.012em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--paper);
-  }
-  & .t-key {
-    justify-self: end;
-    margin-top: 0.12em;
-    font-size: var(--key-fs);
-    font-weight: 400;
-    font-variation-settings: "HEXP" 24;
-    line-height: 0.95;
-    letter-spacing: -0.03em;
-  }
-  & .hero__foot {
-    grid-area: foot;
-    align-self: end;
-    display: grid;
-    gap: 22px;
-    max-width: 450px;
-  }
-  & .hero__lede {
-    font-size: clamp(17px, 1.3vw, 19.5px);
-    line-height: 1.5;
-    color: rgb(242 237 228 / 0.86);
-    text-wrap: pretty;
-  }
-  & .hero__meta {
-    grid-area: meta;
-    align-self: end;
-    display: flex;
-    gap: 8px 18px;
-    flex-wrap: wrap;
-    justify-content: end;
-    color: var(--quiet);
-  }
-  & .hero__meta li {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-  }
-  & .hero__meta li:not(:last-child)::after {
-    content: "";
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: 0.6;
-  }
-  /* Signal traces: between the type and the form. The dark casing cuts through the letters. */
-  & .hero__traces {
-    position: absolute;
-    z-index: 2;
-    left: 0;
-    right: 0;
-    top: 50%;
-    height: clamp(150px, 27vh, 300px);
-    translate: 0 -38%;
+    top: 11.4%;
+    width: 92svh;
+    height: 46.5%;
+    translate: -50% 0;
     display: grid;
     grid-template-rows: repeat(4, 1fr);
-    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 90%, transparent);
+    transition:
+      opacity 1.4s var(--ease),
+      visibility 0s;
   }
   @media (max-aspect-ratio: 23/20) {
-    & .hero__title {
-      align-self: end;
-      margin-top: max(var(--title-mb), calc(0.75 * min(104vw, 62svh) - 100px));
-    }
-    & .hero__traces {
-      position: relative;
-      top: auto;
-      grid-area: title;
-      align-self: end;
-      /* from just above the word down to the foot of "is the key." */
-      height: calc(var(--sig-fs) * 1.75);
-      margin-inline: calc(-1 * var(--pad));
-      margin-bottom: var(--title-mb);
-      translate: none;
+    & .field__still {
+      top: 17.2%;
+      width: 72svh;
+      height: 36.2%;
     }
   }
-  /* Intro: the display type opens along its width axis. */
-  & .t-signal {
-    animation: site-signal-open 1.9s 0.15s var(--ease) both;
-  }
-  & .t-the,
-  & .t-key,
-  & .hero__foot,
-  & .hero__meta,
-  & .hero__traces {
-    animation: site-rise 1.2s var(--ease) both;
-  }
-  & .t-the {
-    animation-delay: 0.3s;
-  }
-  & .t-key {
-    animation-delay: 0.55s;
-  }
-  & .hero__traces {
-    animation-name: site-fade;
-    animation-delay: 0.7s;
-    animation-duration: 2s;
-  }
-  & .hero__foot {
-    animation-delay: 0.75s;
-  }
-  & .hero__meta {
-    animation-delay: 0.95s;
+  & .field[data-live] .field__still {
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, 1.4s;
   }
   & .beats {
     position: relative;
@@ -425,18 +261,6 @@
     transform: translateX(3px);
   }
   @media (max-width: 900px) {
-    & .hero {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1fr auto auto;
-      grid-template-areas:
-        "title"
-        "foot"
-        "meta";
-    }
-    & .hero__meta {
-      justify-content: start;
-      margin-top: 22px;
-    }
     & .manifesto__notes {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -468,8 +292,15 @@
       margin-inline: 0;
     }
     & .beat__inner::before {
-      inset: -40px calc(-1 * var(--pad)) -24px;
-      background: linear-gradient(to bottom, transparent, rgb(11 10 9 / 0.82) 30%, rgb(11 10 9 / 0.92));
+      /* The copy scrolls over the field here, so its scrim fades out below it too. */
+      inset: -40px calc(-1 * var(--pad)) -8vh;
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        rgb(11 10 9 / 0.82) 30%,
+        rgb(11 10 9 / 0.92) calc(100% - 8vh),
+        transparent
+      );
     }
     & .m-line--minds {
       padding-left: 0;
@@ -482,36 +313,9 @@
       transform: translate(0.14em, 0);
     }
   }
-  @media (max-height: 760px) and (min-width: 901px) {
-    & .hero__lede {
-      font-size: 16px;
-    }
-  }
   @media (forced-colors: active) {
-    & .field,
-    & .hero__traces {
+    & .field {
       display: none;
     }
-  }
-}
-@keyframes site-fade {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes site-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
-@keyframes site-signal-open {
-  from {
-    opacity: 0;
-    font-variation-settings: "HEXP" 0;
-    letter-spacing: -0.06em;
-  }
-  35% {
-    opacity: 1;
   }
 }

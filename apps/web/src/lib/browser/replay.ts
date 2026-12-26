@@ -22,12 +22,15 @@ type Replay = {
   wake: { cutoff: number; pairs: [number, number][] };
 };
 
+/** Someone else's recording, or a reading that does not fit. Refusing it is the wallet at work. */
+export class Mismatch extends Error {}
+
 let cache: Replay | undefined;
 
 async function load(): Promise<Replay> {
   if (cache) return cache;
-  const response = await fetch("/evidence/replay-v1.json");
-  if (!response.ok) throw Error("Replay unavailable. Check your connection and try again.");
+  const response = await fetch("/evidence/replay-v1.json").catch(() => undefined);
+  if (!response?.ok) throw Error("Replay unavailable. Check your connection and try again.");
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytesToHex(sha256(bytes)) !== replaySHA256)
     throw Error("Replay checksum failed. Reload to check for an update.");
@@ -73,7 +76,7 @@ export async function replayProbe(template: Reading, person: number, visit: numb
   function match(slot: 0 | 1) {
     const value = score(template, sample, slot);
     if (!(value >= cutoff))
-      throw Error("EEG did not match. Choose a later visit of the enrolled participant.");
+      throw new Mismatch("EEG did not match. Choose a later visit of the enrolled participant.");
     if (!awake(replay.wake)) throw Error("Wake check failed. Signing is locked.");
     return value;
   }

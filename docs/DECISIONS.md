@@ -213,3 +213,22 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - After a testnet reset, deploy the verifier from the committed Wasm under the wallet's own helper and create the wallet again at the same address. Clear the old receipts, because their ledger no longer exists.
 - Restore and extend the published contracts instead of redeploying them, so every published ID and receipt stays valid. A daily workflow does this without secrets.
 - Count an Attack Lab control as blocked only when the contract itself rejects the call.
+
+## 2026-12-26 · One shell from the landing page to the wallet
+
+- Rebuild the browser wallet and the landing hero from the owner's redesign export, on top of the existing vault, chain and history code. This replaces Neural Glass in the wallet. The native console and `/demo` keep it.
+- Mount one shell in the root layout, above the routes. Its canvas, sidebar, number and main button never unmount, so the brain on the landing page turns into the one in the wallet and the balance stays put between screens.
+- Let every step wait at fixed points for the vault or the ledger. Motion cannot announce a result before it exists, and a failure stops the step where it happened.
+- Give the interface one typed contract to the wallet. The export's pretend wallet, sample activity and guessed limits are not shipped. Participants, visits, fees, balances and receipts come from the replay manifest, the account and RPC.
+- Put the wallet's disclaimers on Transparency, which also opens from the Testnet mark on the landing page and during sign-in. Errors, the full address before signing and the warnings before erasing or revoking stay where they are needed.
+- Label the rings and traces on that page as drawn for each participant and visit. They are not readings.
+- Keep the landing links on phones, although the export hides them there, and keep the sections under the hero. The page has one brain now, so the scroll story starts from the four traces and its poster is gone.
+- Hold the signal still for reduced motion and change screens at once.
+- Drive the built wallet in Chrome under its production headers and an in-memory testnet that checks authorizations as the contract does. CI covers payments, the agent, all ten refusals and restore without touching testnet.
+- Draw the QR code from `uqr` modules in place of `qrcode.react`, because the signal's points form it.
+- One button holds every step, so a second press can meet the next one. Accept a press that cannot be undone only after its label has stood for 0.7 seconds, and count a held Enter once. Ask before every erase and revocation, also after a failure.
+- Let signing out end a running attack. What has already left the browser can still reach a ledger. Nothing more is signed or sent, and the next session starts at once.
+- Settle a confirmed step within five seconds even when no read succeeds, and mark the old numbers as delayed. Take a revocation and a renewed heartbeat from their receipts. Never count a heartbeat that Stellar refused.
+- Offer only addresses that the wallet has paid as recent recipients. Anyone can send dust from an address that looks like a known one.
+- Set a long amount smaller instead of rounding it or cutting it off.
+- Keep the amount and the recipient of a failed payment on screen, because the button offers the same payment again. Give an error code one line, and link the ID of a transaction that Stellar has not confirmed.

@@ -2,6 +2,19 @@
 
 See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decisions](DECISIONS.md).
 
+## Wallet redesign · 26 December
+
+- [x] Rebuild the browser wallet and the landing hero from the owner's redesign export over the existing vault, chain and history code. The [decisions](DECISIONS.md) list what was adapted and why.
+- [x] Compare twelve desktop and seven phone recordings of the new interface with the export's own, from the landing page through payment, Receive, Security, the agent, History and Transparency.
+- [x] Drive the built wallet under its production headers over an in-memory testnet with eleven [browser](../tests/browser-wallet.spec.ts) and [failure](../tests/failures.spec.ts) tests. They cover the move from the landing page, every wallet action, all ten refusals, restore, keyboard use, double presses, slow ledgers, outages, a testnet reset, and every screen and failure at fifteen window sizes.
+- [x] Fix the 13 findings of a separate code review, among them a double click that approved a payment and a refused heartbeat that showed as active. Cover them with tests.
+- [x] Pass the same eleven tests in WebKit, and in Chrome behind a local server with the redirects of [vercel.json](../vercel.json).
+- [x] Sweep 34 states of the wallet over 470 window sizes in Chrome and 200 phone sizes in WebKit. Nothing is cut off and no text or control touches another.
+- [x] Run the whole [testnet journey](../tests/journey.spec.ts) at real speed over the in-memory testnet, including the 90-second heartbeat wait and all ten refusals.
+- [x] Audit every wallet screen with axe on desktop and phone until it reports nothing. Fix the heading order, a nested landmark, three button names and a panel that the keyboard could not scroll in Safari.
+- [ ] Run `make test-journey` on Stellar testnet with the new interface.
+- [ ] Try the wallet on a physical phone.
+
 ## Browser wallet · 18 December
 
 - [x] Verify testnet, GitHub and Vercel access. Stop eleven stale local Noha sessions.

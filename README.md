@@ -30,13 +30,13 @@
 
 ## Try it in 5 minutes
 
-1. **Enroll** participant **5** with **Visit 2**. Look for **Replayed EEG · public dataset**. Noha generates a new signing key in your browser.
+1. **Enroll** participant **5** with **Visit 2**. Noha generates a new signing key in your browser. **Testnet** at the top opens the page that says what is real and what is replayed.
 2. **Unlock** with participant **5**, **Visit 4**. Keep the **2 XLM** daily agent limit or set your own. Select **Create and fund**. Friendbot funds a helper that sends **10 test XLM** to your new smart account and pays its transaction fees.
 3. **Receive** shows your `C…` address and QR code. From a second testnet wallet that supports contract addresses, send **1 XLM** to that address. You can open Noha in another browser profile for the second wallet. The balance updates to **11 XLM**. **Fund with Friendbot** is an optional extra 10 XLM deposit.
-4. **Send** **0.25 XLM** back to the sender. Enter the recipient's `G…` or `C…` address, select **Review payment**, check both fields and choose **Approve with EEG**. Noha submits a heartbeat and a separate transfer.
+4. **Send** **0.25 XLM** back to the sender. Enter the recipient's `G…` or `C…` address, select **Review payment**, check the amount and the full address and choose **Approve with EEG**. Noha submits a heartbeat and a separate transfer.
 5. In **History**, open the incoming and outgoing transfers on Stellar Expert. Return to **Wallet** and check the **10.75 XLM** balance.
 6. In **Security**, select **Export backup** and store the recovery code separately from the file. **Sign out**, reload and **Unlock** with participant **5**, **Visit 5**. Check that the address is unchanged.
-7. In **Attack Lab**, select **Forged signature → Run attack**. Open the failed transaction on Stellar Expert. Try the other controls or view the account's agent budget in **Agent guardrails**.
+7. In **Attack Lab**, choose **Run** beside **Forged signature**. **Refused** opens the failed transaction on Stellar Expert. Try the others, or **Run all ten**. **Agent guardrails** shows what your agent can still spend today.
 8. Open **Judge Mode** for a guided review. **Transparency** explains the evidence behind the checks.
 
 For [Stellar Lab](https://lab.stellar.org/), select **Testnet** and invoke `transfer` on the native XLM contract `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Set `from` to your funded testnet sender, `to` to Noha's `C…` address and `amount` to `10000000` stroops for 1 XLM. Sign with the sender and submit. A classic payment form that accepts only `G…` destinations cannot pay a smart account.
@@ -126,17 +126,17 @@ The [account](contracts/noha-guarded/src/lib.rs) measures heartbeat age using le
 
 ## Run modes
 
-| Chip | Source | Actions |
+| Mark | Source | Actions |
 | --- | --- | --- |
-| **Replayed EEG · public dataset** | Hosted app or `make demo` | Browser matching, wake screening, local ML-DSA signing and real Stellar testnet transactions |
+| **Testnet** | Hosted app or `make demo` | Browser matching, wake screening, local ML-DSA signing and real Stellar testnet transactions |
 | **MOCK** | `NOHA_MOCK=1 make demo` or `make dev` | Synthetic signals, simulated balances and local controls. No ledger submissions. |
 | **LIVE** | `make live` on the host with a [Muse S Athena and local LSL publisher](docs/LIVE.md) | Consent, contact checks, measured wake state, blink prompts and local signing. Physical headset validation remains open. |
 
-**MOCK** marks the software admin factors used for real agent revocation and a simulated fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The website's [presence window](https://noha.network/site/how-it-works#step-5) is an illustration. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
+In the wallet, **Transparency** lists what is replayed, local, drawn, simulated or on testnet. **Simulated** marks the software admin factors used for real agent revocation and a fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The website's [presence window](https://noha.network/site/how-it-works#step-5) is an illustration. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
 
 ## Attack Lab
 
-**Run attack** submits a real testnet attempt against your smart account. A **FAILED** transaction still has a hash. Open it on Stellar Expert to check inclusion. The stale-heartbeat case takes more than 90 seconds and needs at least one stroop in the account. If you sent the full balance, use **Receive → Fund with Friendbot** first.
+**Run** submits a real testnet attempt against your smart account. A failed transaction still has a hash. Select **Refused** to open it on Stellar Expert and check inclusion. The stale-heartbeat case takes more than 90 seconds and needs at least one stroop in the account. If you sent the full balance, use **Receive → Fund with Friendbot** first.
 
 | Scenario | What the test demonstrates |
 | --- | --- |
@@ -182,7 +182,7 @@ The factory's reference account is unfunded. Each enrollment uses a new signer a
 
 ## Architecture and repo map
 
-The [browser wallet](apps/web/src/lib/browser) runs without a server session. The [native console](docs/ARCHITECTURE.md) uses a [shared protocol](packages/protocol/README.md) to communicate with the local engine. [Engineering decisions](docs/DECISIONS.md) record the boundaries between modes and signing paths.
+The [browser wallet](apps/web/src/lib/browser) runs without a server session. Its [interface](apps/web/src/noha) is one shell that stays in place from the landing page to the dashboard. The [native console](docs/ARCHITECTURE.md) uses a [shared protocol](packages/protocol/README.md) to communicate with the local engine. [Engineering decisions](docs/DECISIONS.md) record the boundaries between modes and signing paths.
 
 | Path | Responsibility |
 | --- | --- |
@@ -213,7 +213,7 @@ BASE_URL=http://localhost:3000 make test-journey
 BASE_URL=https://noha.network make test-journey
 ```
 
-Run `make test-failures` to break a simulated testnet under the built wallet. It checks that the app recovers from archived contracts, outages, refused fees and a testnet reset.
+Run `make test-failures` to drive the built wallet over a simulated testnet. It covers the move from the landing page, payments, the agent, all ten attacks, backup and restore, keyboard use and windows from 320 to 1920 pixels. It then breaks the testnet and checks that the app recovers from archived contracts, outages, refused fees and a reset.
 
 For the offline walkthrough, start `NOHA_MOCK=1 make demo` and run `NOHA_EXPECT_MODE=MOCK make test-demo`. Run `node scripts/check-links.mjs` to check the documentation and app links.
 

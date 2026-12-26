@@ -6,13 +6,12 @@ const traces = heroTraces();
 const mini = miniTraces();
 const rings = prints();
 
-/** Four channel traces behind the hero's particle form, sliding left in a loop. */
-export function HeroTraces() {
+/** Four channel traces, where the particle field draws its own: its first paint and its still. */
+export function FieldTraces() {
   return (
-    <div className="hero__traces" aria-hidden="true">
+    <div className="field__still">
       {traces.map(({ name, line, events }, i) => (
         <div className="trace" style={{ "--i": i } as CSSProperties} key={name}>
-          <span className="trace__label mono">{name}</span>
           <svg
             className="trace__svg"
             viewBox="0 0 2400 100"
@@ -20,11 +19,7 @@ export function HeroTraces() {
             focusable="false"
             aria-hidden="true"
           >
-            <defs>
-              <path id={`trace-${name}`} vectorEffect="non-scaling-stroke" d={line} />
-            </defs>
-            <use href={`#trace-${name}`} className="trace__casing" />
-            <use href={`#trace-${name}`} className="trace__line" />
+            <path className="trace__line" vectorEffect="non-scaling-stroke" d={line} />
             <path className="trace__event" vectorEffect="non-scaling-stroke" d={events} />
           </svg>
         </div>

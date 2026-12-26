@@ -70,7 +70,7 @@ export function About() {
             <a className="site-link" href="https://phosphoricons.com">
               Phosphor icons
             </a>{" "}
-            · MIT · Geist and Readex Pro · SIL Open Font License
+            · MIT · Geist, Lexend and Readex Pro · SIL Open Font License
           </small>
           <small>
             Replay features adapted from{" "}

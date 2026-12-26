@@ -406,14 +406,25 @@ test("browser-only demo locks on drowsiness, exposes receipts and never calls th
 test("the landing signal runs only when motion is allowed", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(site);
-  const trace = page.locator(".hero .trace__svg").first();
+  const signal = page.locator(".noha canvas.sig");
+  /** Whether the hero's own drawing changes within half a second. */
+  const runs = () =>
+    signal.evaluate(async (canvas: HTMLCanvasElement) => {
+      const before = canvas.toDataURL();
+      await new Promise((done) => setTimeout(done, 500));
+      return canvas.toDataURL() !== before;
+    });
+  const trace = page.locator(".field .trace__svg").first();
   const animation = () => trace.evaluate((el) => getComputedStyle(el).animationName);
   await expect.poll(animation).toBe("site-trace-run");
+  await expect.poll(runs).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(animation).toBe("none");
+  await expect.poll(runs).toBe(false);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The signal is the key.");
-  await expect(page.locator(".field__poster")).toHaveCSS("opacity", "1");
+  await expect.poll(runs).toBe(false);
+  await expect(page.locator(".field__still")).toHaveCSS("opacity", "1");
   await expect(page.locator(".field canvas")).toHaveCount(0);
 });
 

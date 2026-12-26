@@ -1,23 +1,47 @@
 /**
  * An in-memory Stellar testnet behind `fetch`, for tests only. It answers the JSON-RPC
- * calls the wallet makes, so failures travel through the real SDK client.
+ * calls the wallet makes, so failures travel through the real SDK client. It checks every
+ * authorization the way the guarded contract does, and Node's own ML-DSA verifies the signatures.
  */
+import { createPublicKey, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
   Address,
+  Asset,
+  buildAuthorizationEntryPreimage,
   hash,
   Keypair,
   Networks,
   nativeToScVal,
+  StrKey,
   scValToNative,
   type Transaction,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
+import { authDigest } from "../packages/sdk/src/index";
 
-type Contract = { wasm: string; archived: boolean; config?: xdr.ScVal; heartbeat?: number };
+type Contract = {
+  wasm: string;
+  archived: boolean;
+  config?: xdr.ScVal;
+  heartbeat?: number;
+  agentSpent?: bigint;
+  revoked?: boolean;
+};
 type Outcome = xdr.InvokeHostFunctionResult;
 type Closed = { tx: Transaction; ledger: number; at: number; outcome: Outcome; value: xdr.ScVal };
+type Event = {
+  id: string;
+  ledger: number;
+  at: number;
+  hash: string;
+  topic: string[];
+  value: string;
+};
+type Transfer = { from: string; to: string; amount: bigint };
+/** What a wallet has to authorize, and what it moves when it is a payment. */
+type Guarded = { account: string; name: string; payment?: Transfer };
 // biome-ignore lint/suspicious/noExplicitAny: raw JSON-RPC parameters
 type Params = any;
 
@@ -31,6 +55,9 @@ export const wasm = {
   mldsa_verifier: release("mldsa_verifier"),
   noha_guarded: release("noha_guarded"),
 };
+const token = Asset.native().contractId(Networks.TESTNET);
+/** DER prefix of an ML-DSA-44 public key. */
+const spki = Buffer.from("30820532300b06096086480165030403110382052100", "hex");
 const digest = {
   verifier: hex(hash(wasm.mldsa_verifier)),
   guarded: hex(hash(wasm.noha_guarded)),
@@ -55,6 +82,9 @@ export class FakeTestnet {
   accounts = new Map<string, bigint>();
   code = new Map<string, { bytes: Uint8Array; archived: boolean }>();
   contracts = new Map<string, Contract>();
+  /** Native XLM held by smart accounts, in stroops. */
+  balances = new Map<string, bigint>();
+  events: Event[] = [];
   calls: string[] = [];
   sent: Transaction[] = [];
   /** Answer the nth call of a method in place of the ledger, or never answer it. */
@@ -65,6 +95,7 @@ export class FakeTestnet {
   refuse?: (nth: number) => xdr.TransactionResultResult | undefined;
   private pending = new Map<string, Transaction>();
   private closed = new Map<string, Closed>();
+  private nonces = new Set<bigint>();
 
   constructor({ archived = false, deployed = true } = {}) {
     if (!deployed) return;
@@ -75,9 +106,51 @@ export class FakeTestnet {
 
   /** Erase every entry and start counting ledgers again, like a testnet reset. */
   reset() {
-    for (const store of [this.accounts, this.code, this.contracts, this.pending, this.closed])
+    for (const store of [
+      this.accounts,
+      this.code,
+      this.contracts,
+      this.balances,
+      this.pending,
+      this.closed,
+    ])
       store.clear();
+    this.events = [];
     this.ledger = 1_000;
+  }
+
+  /** Someone else pays this wallet. */
+  deposit(from: string, to: string, amount: bigint) {
+    this.close();
+    this.move({ from, to, amount }, hex(hash(`deposit ${this.ledger}`)));
+  }
+
+  private close() {
+    this.ledger += 1;
+    this.now += 5;
+  }
+
+  private move({ from, to, amount }: Transfer, id: string) {
+    for (const [account, change] of [
+      [from, -amount],
+      [to, amount],
+    ] as const)
+      if (StrKey.isValidContract(account))
+        this.balances.set(account, (this.balances.get(account) ?? 0n) + change);
+    this.emit("transfer", [from, to], amount, id);
+  }
+
+  private emit(name: string, accounts: string[], amount: bigint, id: string) {
+    this.events.push({
+      id: `${String(this.ledger).padStart(12, "0")}-${String(this.events.length).padStart(10, "0")}`,
+      ledger: this.ledger,
+      at: this.now,
+      hash: id,
+      topic: [sc.scvSymbol(name), ...accounts.map((a) => Address.fromString(a).toScVal())].map(
+        base64,
+      ),
+      value: base64(nativeToScVal(amount, { type: "i128" })),
+    });
   }
 
   fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -104,6 +177,8 @@ export class FakeTestnet {
     if (fault instanceof Error) throw fault;
     if (fault) return fault;
     if (method === "/friendbot") return this.fund(url.searchParams.get("addr") ?? "");
+    const holder = /^\/accounts\/(G[A-Z2-7]{55})$/.exec(url.pathname)?.[1];
+    if (holder) return new Response("{}", { status: this.accounts.has(holder) ? 200 : 404 });
     const file = /^\/wasm\/(mldsa_verifier|noha_guarded)\.wasm$/.exec(url.pathname)?.[1];
     if (file) return new Response(wasm[file as keyof typeof wasm]);
     if (!(method in this)) throw TypeError(`Unexpected request: ${method}`);
@@ -134,8 +209,76 @@ export class FakeTestnet {
     return { status: "healthy", latestLedger: this.ledger, oldestLedger: 1 };
   }
 
-  getEvents() {
-    return { events: [], cursor: "0", latestLedger: this.ledger, oldestLedger: 1 };
+  getEvents({ startLedger = 0, endLedger = Infinity, filters }: Params) {
+    const wanted: string[][] = filters.flatMap((filter: Params) => filter.topics);
+    const events = this.events
+      .filter(({ ledger }) => ledger >= startLedger && ledger < endLedger)
+      .filter(({ topic }) =>
+        wanted.some((want) => want.every((t, i) => t === "*" || t === "**" || t === topic[i])),
+      )
+      .map(({ id, ledger, at, hash, topic, value }) => ({
+        id,
+        ledger,
+        topic,
+        value,
+        type: "contract",
+        contractId: token,
+        txHash: hash,
+        ledgerClosedAt: new Date(at * 1000).toISOString(),
+        transactionIndex: 1,
+        operationIndex: 0,
+        inSuccessfulContractCall: true,
+      }));
+    return { events, cursor: "0", latestLedger: this.ledger, oldestLedger: 1 };
+  }
+
+  /** Every look at the clock lets one ledger close, so waiting for it ends. */
+  getLatestLedger() {
+    this.close();
+    const zero = new Uint8Array(32);
+    const header = new xdr.LedgerHeader({
+      ledgerVersion: 30,
+      previousLedgerHash: zero,
+      scpValue: new xdr.StellarValue({
+        txSetHash: zero,
+        closeTime: BigInt(this.now),
+        upgrades: [],
+        ext: xdr.StellarValueExt.stellarValueBasic(),
+      }),
+      txSetResultHash: zero,
+      bucketListHash: zero,
+      ledgerSeq: this.ledger,
+      totalCoins: 0n,
+      feePool: 0n,
+      inflationSeq: 0,
+      idPool: 0n,
+      baseFee: 100,
+      baseReserve: 5_000_000,
+      maxTxSetSize: 100,
+      skipList: [zero, zero, zero, zero],
+      ext: xdr.LedgerHeaderExt.v0(),
+    });
+    const metadata = xdr.LedgerCloseMeta.v0(
+      new xdr.LedgerCloseMetaV0({
+        ledgerHeader: new xdr.LedgerHeaderHistoryEntry({
+          hash: zero,
+          header,
+          ext: xdr.LedgerHeaderHistoryEntryExt.v0(),
+        }),
+        txSet: new xdr.TransactionSet({ previousLedgerHash: zero, txs: [] }),
+        txProcessing: [],
+        upgradesProcessing: [],
+        scpInfo: [],
+      }),
+    );
+    return {
+      id: hex(zero),
+      sequence: this.ledger,
+      protocolVersion: 30,
+      closeTime: String(this.now),
+      headerXdr: base64(header),
+      metadataXdr: base64(metadata),
+    };
   }
 
   getFeeStats() {
@@ -191,7 +334,28 @@ export class FakeTestnet {
     }
     if (key.type === "contractData") {
       const contract = key.contractData.contract;
-      const found = this.contracts.get(Address.fromScAddress(contract).toString());
+      const id = Address.fromScAddress(contract).toString();
+      if (id === token) {
+        const [, holder] = scValToNative(key.contractData.key);
+        const amount = this.balances.get(holder);
+        if (amount === undefined) return;
+        const data = xdr.LedgerEntryData.contractData(
+          new xdr.ContractDataEntry({
+            ext: xdr.ExtensionPoint.v0(),
+            contract,
+            key: key.contractData.key,
+            durability: xdr.ContractDataDurability.persistent,
+            val: nativeToScVal(
+              { amount, authorized: true, clawback: false },
+              {
+                type: { amount: ["symbol", "i128"], authorized: ["symbol"], clawback: ["symbol"] },
+              },
+            ),
+          }),
+        );
+        return { data, archived: false };
+      }
+      const found = this.contracts.get(id);
       if (!found) return;
       const data = xdr.LedgerEntryData.contractData(
         new xdr.ContractDataEntry({
@@ -273,8 +437,20 @@ export class FakeTestnet {
     const target = Address.fromScAddress(func.invokeContract.contractAddress).toString();
     const name = func.invokeContract.functionName.toString();
     const wallet = this.contracts.get(target);
+    let payment: Transfer | undefined;
+    if (target === token && name === "transfer") {
+      const [from, to, amount] = func.invokeContract.args.map((arg) => scValToNative(arg));
+      payment = { from, to, amount };
+    }
+    const signer = payment ? payment.from : target;
+    const short = payment && StrKey.isValidContract(signer) && !this.covers(payment);
     const state = nativeToScVal(
-      { agent_spent: 0n, spent: 0n, revoked: false, heartbeat: wallet?.heartbeat ?? null },
+      {
+        agent_spent: wallet?.agentSpent ?? 0n,
+        spent: 0n,
+        revoked: wallet?.revoked ?? false,
+        heartbeat: wallet?.heartbeat ?? null,
+      },
       {
         type: Object.fromEntries(
           ["agent_spent", "spent", "revoked", "heartbeat"].map((k) => [k, ["symbol", null]]),
@@ -284,22 +460,102 @@ export class FakeTestnet {
     const read = name === "config" ? wallet?.config : name === "state" ? state : undefined;
     return {
       keys: [instance(target)],
-      missing: name !== "transfer" && !wallet,
+      missing: payment ? short : !wallet,
       authorized: read
         ? undefined
         : xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
             func.invokeContract,
           ),
+      guarded:
+        !read && StrKey.isValidContract(signer) ? { account: signer, name, payment } : undefined,
       value: read ?? sc.scvVoid(),
-      apply: () => {},
+      apply: (id: string) => {
+        if (payment) {
+          const agent =
+            scValToNative(
+              op.auth?.[0]?.credentials.type === "sorobanCredentialsAddressV2"
+                ? op.auth[0].credentials.addressV2.signature
+                : sc.scvVoid(),
+            )?.rule === 3;
+          const payer = this.contracts.get(payment.from);
+          if (agent && payer) payer.agentSpent = (payer.agentSpent ?? 0n) + payment.amount;
+          this.move(payment, id);
+        } else if (wallet && name === "heartbeat") wallet.heartbeat = this.now;
+        else if (wallet && name === "revoke") wallet.revoked = true;
+      },
     };
   }
 
-  simulateTransaction({ transaction }: { transaction: string }) {
+  private covers({ from, amount }: Transfer) {
+    return (this.balances.get(from) ?? 0n) >= amount;
+  }
+
+  /** The guarded contract's own checks: one route per rule, one use per nonce. */
+  private permits(tx: Transaction, { account, name, payment }: Guarded): boolean {
+    const [op] = tx.operations;
+    const entry = op?.type === "invokeHostFunction" ? op.auth?.[0] : undefined;
+    const wallet = this.contracts.get(account);
+    if (entry?.credentials.type !== "sorobanCredentialsAddressV2" || !wallet?.config) return false;
+    const { address, nonce, signature, signatureExpirationLedger } = entry.credentials.addressV2;
+    if (
+      Address.fromScAddress(address).toString() !== account ||
+      this.nonces.has(nonce) ||
+      signatureExpirationLedger < this.ledger
+    )
+      return false;
+    const proof = scValToNative(signature);
+    const config = scValToNative(wallet.config);
+    const payload = hash(
+      buildAuthorizationEntryPreimage(entry, signatureExpirationLedger, Networks.TESTNET).toXdr(),
+    );
+    const message = authDigest(account, payload, [proof.rule]);
+    const signed = (key: Uint8Array, value?: Uint8Array) =>
+      !!value && Keypair.fromPublicKey(StrKey.encodeEd25519PublicKey(key)).verify(message, value);
+    const fresh = wallet.heartbeat !== undefined && this.now - wallet.heartbeat <= 90;
+    if (proof.rule === 0)
+      return name === "heartbeat" && this.neural(proof.neural, message, config.commitment);
+    if (proof.rule === 1)
+      return !!payment && fresh && this.neural(proof.neural, message, config.commitment);
+    if (proof.rule === 3)
+      return (
+        !!payment &&
+        payment.to === config.merchant &&
+        !wallet.revoked &&
+        this.now < Number(config.agent_until) &&
+        (wallet.agentSpent ?? 0n) + payment.amount <= config.agent_limit &&
+        signed(config.agent, proof.agent)
+      );
+    return (
+      proof.rule === 8 &&
+      name === "revoke" &&
+      !wallet.revoked &&
+      !!proof.owner &&
+      signed(config.guardian, proof.guardian)
+    );
+  }
+
+  private neural(proof: Uint8Array | null, message: Uint8Array, commitment: Uint8Array) {
+    if (!proof) return false;
+    const { public_key, signature } = scValToNative(xdr.ScVal.fromXdr(proof));
+    const key = createPublicKey({
+      key: Buffer.concat([spki, public_key]),
+      format: "der",
+      type: "spki",
+    });
+    const context = Buffer.from("noha:auth:v1");
+    return (
+      hex(hash(public_key)) === hex(commitment) &&
+      verify(null, message, { key, context }, signature)
+    );
+  }
+
+  simulateTransaction({ transaction, authMode }: { transaction: string; authMode: string }) {
     const tx = TransactionBuilder.fromXDR(transaction, Networks.TESTNET) as Transaction;
-    const { keys, missing, authorized, value } = this.call(tx);
+    const { keys, missing, authorized, value, guarded } = this.call(tx);
     if (missing)
       return { error: "HostError: Error(Storage, MissingValue)", latestLedger: this.ledger };
+    if (authMode === "enforce" && guarded && !this.permits(tx, guarded))
+      return { error: "HostError: Error(Auth, InvalidAction)", latestLedger: this.ledger };
     const archived = keys.flatMap((key, i) => (this.touch(key)?.archived ? [i] : []));
     const fee = archived.length ? this.fees.archived : this.fees.live;
     const transactionData = new xdr.SorobanTransactionData({
@@ -319,7 +575,16 @@ export class FakeTestnet {
     const auth = authorized
       ? [
           new xdr.SorobanAuthorizationEntry({
-            credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+            credentials: guarded
+              ? xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+                  new xdr.SorobanAddressCredentials({
+                    address: Address.fromString(guarded.account).toScAddress(),
+                    nonce: BigInt(this.calls.length) << 20n,
+                    signatureExpirationLedger: 0,
+                    signature: sc.scvVoid(),
+                  }),
+                )
+              : xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
             rootInvocation: new xdr.SorobanAuthorizedInvocation({
               function: authorized,
               subInvocations: [],
@@ -380,20 +645,30 @@ export class FakeTestnet {
     const waiting = this.pending.get(id);
     if (waiting) {
       this.pending.delete(id);
-      this.ledger += 1;
-      this.now += 5;
+      this.close();
       const call = this.call(waiting);
+      const [op] = waiting.operations;
+      const refused =
+        call.missing || (call.guarded !== undefined && !this.permits(waiting, call.guarded));
       this.accounts.set(waiting.source, BigInt(waiting.sequence));
+      this.emit("fee", [waiting.source], BigInt(waiting.fee), id);
       for (const key of call.keys) {
         const entry = this.touch(key);
         if (entry) entry.archived = false;
       }
-      call.apply();
+      if (!refused) {
+        const entry = op?.type === "invokeHostFunction" ? op.auth?.[0] : undefined;
+        if (entry?.credentials.type === "sorobanCredentialsAddressV2")
+          this.nonces.add(entry.credentials.addressV2.nonce);
+        call.apply(id);
+      }
       this.closed.set(id, {
         tx: waiting,
         ledger: this.ledger,
         at: this.now,
-        outcome: xdr.InvokeHostFunctionResult.invokeHostFunctionSuccess(new Uint8Array(32)),
+        outcome: refused
+          ? xdr.InvokeHostFunctionResult.invokeHostFunctionTrapped()
+          : xdr.InvokeHostFunctionResult.invokeHostFunctionSuccess(new Uint8Array(32)),
         value: call.value,
       });
     }
