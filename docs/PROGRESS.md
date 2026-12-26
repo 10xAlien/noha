@@ -17,7 +17,8 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 - [x] Run `make test-journey` on Stellar testnet with the new interface from a local build, then both console payments, the receipts on Stellar Expert and all ten connected refusals.
 - [x] Run the six evaluation tests that skip without the OpenNeuro recordings, with the recordings in place. Rebuild all seven contracts and match the release byte for byte.
 - [x] Build the Docker wallet from a clean checkout and pass the same testnet journey against its encrypted vault mirror, without the container.
-- [ ] Repeat the container start and its offline walkthrough. CI runs both on the next push.
+- [x] Put the redesign on [noha.network](https://noha.network) and pass `make test-journey` there. A wallet and a backup made with the previous version both open in it with the same address and balance.
+- [x] Build both containers from scratch. Pass the offline walkthrough in one and the whole testnet journey in the other. Replace the wallet's container and open the wallet again from the encrypted copy in its volume.
 - [ ] Try the wallet on a physical phone.
 
 ## Browser wallet · 18 December
