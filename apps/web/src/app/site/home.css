@@ -4,17 +4,25 @@
   & .stage {
     position: relative;
     isolation: isolate;
+    background: none; /* the brain above pours through it */
+  }
+  & .field-run {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    overflow-anchor: none; /* it grows once the page runs, and must not take the scroll along */
+  }
+  /* Over the hero too: as high as the shell is there. */
+  & .field-run[data-held] {
+    top: calc(-1 * max(100svh, 504px));
   }
   & .field {
     position: sticky;
     top: 0;
-    z-index: 3;
     height: 100vh;
     height: 100svh;
-    margin-bottom: -100vh;
-    margin-bottom: -100svh;
     overflow: hidden;
-    pointer-events: none;
   }
   & .field canvas {
     position: absolute;

@@ -2,6 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { Keypair, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { lanesAt } from "../apps/web/src/noha/lanes";
 import { hurry, origin, serveWallet, touching } from "./built-wallet";
 import { FakeTestnet, reply } from "./fake-testnet";
 
@@ -56,36 +57,98 @@ const transfers = (chain: FakeTestnet) =>
     .filter(([name]) => name === "transfer")
     .map(([, ...transfer]) => transfer);
 
-/** Where the drawing is and how much of it there is, once per frame. */
+/**
+ * How bright the drawing is over the dark page, and where the brain is, once per frame until `ms` after the next
+ * click. The crown of the brain tells where: the recording runs into it further down. The picture is halved three
+ * times, because Firefox would skip most of it on the way to a small one.
+ */
 const film = (page: Page, ms: number) =>
   page.evaluate(
     (ms) =>
-      new Promise<{ at: number; x: number; ink: number }[]>((done) => {
+      new Promise<{ at: number; x: number; light: number; story: boolean }[]>((done) => {
         const signal = document.querySelector<HTMLCanvasElement>(".noha .sig");
-        const probe = new OffscreenCanvas(96, 60).getContext("2d", { willReadFrequently: true });
-        if (!signal || !probe) return done([]);
-        probe.imageSmoothingQuality = "high";
-        const frames: { at: number; x: number; ink: number }[] = [];
+        const [wide, tall] = [innerWidth >> 3, innerHeight >> 3];
+        const halves = [4, 2, 1].map((k) =>
+          new OffscreenCanvas(wide * k, tall * k).getContext("2d", { willReadFrequently: true }),
+        );
+        if (!signal) return done([]);
+        const frames: { at: number; x: number; light: number; story: boolean }[] = [];
         const start = performance.now();
+        let end = Number.POSITIVE_INFINITY;
+        const clicked = () => {
+          end = performance.now() + ms;
+        };
+        addEventListener("click", clicked, { capture: true, once: true });
         const frame = () => {
-          probe.clearRect(0, 0, 96, 60);
-          probe.drawImage(signal, 0, 0, 96, 60);
-          const { data } = probe.getImageData(0, 0, 96, 60);
-          let [x, ink] = [0, 0];
-          for (let i = 0; i < 96 * 60; i++) {
-            const alpha = data[i * 4 + 3] ?? 0;
-            ink += alpha;
-            x += alpha * (i % 96);
+          let picture: HTMLCanvasElement | OffscreenCanvas = signal;
+          for (const half of halves) {
+            if (!half) return done([]);
+            const { canvas } = half;
+            half.fillStyle = "rgb(11, 10, 9)";
+            half.fillRect(0, 0, canvas.width, canvas.height);
+            half.drawImage(picture, 0, 0, canvas.width, canvas.height);
+            picture = canvas;
           }
-          const at = performance.now() - start;
-          frames.push({ at, x: x / ink / 96, ink });
-          if (at < ms) requestAnimationFrame(frame);
+          const data = halves.at(-1)?.getImageData(0, 0, wide, tall).data ?? [];
+          const bright = (i: number) => Math.max(0, (data[i * 4 + 2] ?? 0) - 10);
+          let [x, crown, light, top] = [0, 0, 0, tall];
+          for (let i = 0; i < wide * tall; i++) {
+            const row = Math.floor(i / wide);
+            light += bright(i);
+            if (light > 60) top = Math.min(top, row);
+            if (row > top + 8) continue;
+            crown += bright(i);
+            x += bright(i) * (i % wide);
+          }
+          const now = performance.now();
+          const at = now - start;
+          const story = scrollY > 0 || !!document.querySelector(".at-landing");
+          frames.push({ at, x: x / crown / wide, light, story });
+          if (now < end) requestAnimationFrame(frame);
           else done(frames);
         };
         frame();
       }),
     ms,
   );
+
+type Area = [x: number, y: number, width: number, height: number];
+
+/** How bright the signal is over the dark page, in rows of cells across a part of the window. */
+const light = (page: Page, area: Area, columns: number, rows: number) =>
+  page.evaluate(
+    ([[x, y, width, height], columns, rows]) => {
+      const signal = document.querySelector<HTMLCanvasElement>(".noha .sig");
+      const probe = new OffscreenCanvas(columns, rows).getContext("2d");
+      if (!signal || !probe) return [];
+      const at = signal.getBoundingClientRect();
+      const d = signal.width / at.width;
+      probe.imageSmoothingQuality = "high";
+      probe.fillStyle = "rgb(11, 10, 9)";
+      probe.fillRect(0, 0, columns, rows);
+      const from = [(x - at.x) * d, (y - at.y) * d, width * d, height * d] as const;
+      probe.drawImage(signal, ...from, 0, 0, columns, rows);
+      const { data } = probe.getImageData(0, 0, columns, rows);
+      const cell = (i: number) => Math.max(0, (data[i * 4 + 2] ?? 0) - 10);
+      return Array.from({ length: rows }, (_, row) =>
+        Array.from({ length: columns }, (_, column) => cell(row * columns + column)),
+      );
+    },
+    [area, columns, rows] as const,
+  );
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+/** Two frames later whatever has just changed is on screen. */
+const drawn = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+
+/** The shell measures itself again once the new size is on screen. */
+async function resize(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await drawn(page);
+}
 
 /** Words and controls that run off the side, and controls that something else covers. */
 const lost = (page: Page) =>
@@ -136,11 +199,7 @@ async function fits(
     [320, 800],
     [320, 568],
   ] as const) {
-    await page.setViewportSize({ width, height });
-    // The shell measures itself again once the new size is on screen.
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    );
+    await resize(page, width, height);
     const where = `${screen} at ${width} × ${height}`;
     await expect.poll(() => lost(page), where).toEqual([]);
     await expect.poll(() => touching(page), where).toEqual([]);
@@ -173,9 +232,9 @@ test("the landing page turns into the wallet, and one signal lives through all o
   await expect(shell.getByRole("heading", { name: "Create a wallet." })).toBeVisible();
   expect(await survives()).toBe(true);
   // The brain travels to its new place. It never blinks out and never jumps.
-  const last = frames.at(-1)?.ink ?? 0;
+  const last = frames.at(-1)?.light ?? 0;
   expect(last).toBeGreaterThan(0);
-  expect(Math.min(...frames.map(({ ink }) => ink))).toBeGreaterThan(last / 2);
+  expect(Math.min(...frames.map(({ light }) => light))).toBeGreaterThan(last / 2);
   expect(Math.abs((frames.at(-1)?.x ?? 0) - (frames[0]?.x ?? 0))).toBeGreaterThan(0.1);
   let from = frames[0];
   for (const frame of frames) {
@@ -193,7 +252,8 @@ test("the landing page turns into the wallet, and one signal lives through all o
   await expect(page).toHaveURL(`${origin}/?view=wallet`);
   expect(await survives()).toBe(true);
   // The logo pill has grown into the sidebar.
-  expect(pill).toMatchObject({ width: 240, height: 48 });
+  expect(pill?.width).toBeCloseTo(240);
+  expect(pill?.height).toBeCloseTo(48);
   await expect
     .poll(async () => (await shell.locator(".rail").boundingBox())?.height)
     .toBeGreaterThan(800);
@@ -208,6 +268,115 @@ test("the landing page turns into the wallet, and one signal lives through all o
   await page.goBack();
   await expect(button("Unlock")).toBeVisible();
   await expect(balance).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("scrolling pours the brain into the four waves of the story, and the wallet starts from there", async ({
+  page,
+}) => {
+  const problems = await serveWallet(page, new FakeTestnet());
+  await page.goto(`${origin}/site/`);
+  const signal = page.locator(".noha .sig");
+  const title = page.getByRole("heading", { level: 1 });
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const top = async (part: Locator) => (await part.boundingBox())?.y ?? Number.NaN;
+  /** The share of the signal that lies where the story below draws its waves. */
+  const poured = async () => {
+    const { y, k } = lanesAt(width, height);
+    const rows = (await light(page, [0, 0, width, height], 40, height / 4)).map(sum);
+    const near = (row: number, lane: number) =>
+      Math.abs(row * 4 + 2 - y + (0.8 - 0.53 * lane) * k) < 0.19 * k;
+    return sum(rows.filter((_, row) => [0, 1, 2, 3].some((lane) => near(row, lane)))) / sum(rows);
+  };
+
+  await expect.poll(poured).toBeLessThan(0.65);
+  const first = await top(title);
+  await page.mouse.move(width / 2, height / 2);
+  for (const turns of [1, 2, 3]) {
+    await page.mouse.wheel(0, height / 4);
+    // The words leave and the drawing stays.
+    await expect.poll(() => top(title)).toBeCloseTo(first - (turns * height) / 4, 0);
+    expect(await top(signal)).toBe(0);
+  }
+  await expect.poll(poured).toBeGreaterThan(0.85);
+  // All of it comes back together at the top.
+  await page.mouse.wheel(0, (-3 * height) / 4);
+  await expect.poll(poured).toBeLessThan(0.65);
+  expect(await top(title)).toBeCloseTo(first, 0);
+
+  // Further down the story draws the waves. After a reload the browser glides back to the same place.
+  const place = () => page.evaluate(() => scrollY);
+  await page.mouse.wheel(0, height * 1.5);
+  await expect.poll(place).toBe(height * 1.5);
+  await page.reload();
+  await expect(page.locator(".field-run")).toHaveAttribute("data-held", "true");
+  await drawn(page);
+  await expect.poll(place).toBe(height * 1.5);
+
+  // The waves are still there when the wallet opens, and gather into the brain.
+  await expect(page.locator(".field")).toHaveCSS("opacity", "1");
+  const start = page.getByRole("banner").getByRole("link", { name: /^(Get started|Start)/ });
+  const [frames] = await Promise.all([film(page, 2200), start.click()]);
+  await expect(page).toHaveURL(`${origin}/?view=onboarding`);
+  const left = frames.filter(({ story }) => !story).map(({ light }) => light);
+  expect(left.length).toBeGreaterThan(5);
+  expect(Math.min(...left)).toBeGreaterThan((left.at(-1) ?? 0) / 4);
+  expect(problems).toEqual([]);
+});
+
+test("the recording runs from the left edge into the brain and stays clear of the words", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const problems = await serveWallet(page, new FakeTestnet());
+  const { shell, press } = controls(page);
+  await page.goto(`${origin}/?view=onboarding`);
+  for (const screen of ["Create a wallet.", "Restore a wallet."]) {
+    if (screen.startsWith("Restore")) await press("Restore backup");
+    await expect(shell.getByRole("heading", { name: screen })).toBeVisible();
+    for (const [width, height] of [
+      [1920, 1080],
+      [1600, 900],
+      [1440, 900],
+      [1280, 800],
+      [1280, 720],
+      [1080, 800],
+      [1366, 650],
+      [1440, 640],
+      [1080, 640],
+      [1600, 540],
+      [1024, 768],
+      [768, 1024],
+      [390, 844],
+    ] as const) {
+      await resize(page, width, height);
+      const where = `${screen} at ${width} × ${height}`;
+      const words = await shell
+        .locator(".scr:not(.out)")
+        .locator("h2, p, label, button, input")
+        .evaluateAll((all) =>
+          all
+            .map((el) => el.getBoundingClientRect())
+            .filter(({ width, height }) => width > 2 && height > 2)
+            .map(({ x, y, width, height }): [number, number, number, number] => [
+              x,
+              y,
+              width,
+              height,
+            ]),
+        );
+      expect(words.length, where).toBeGreaterThan(3);
+      const crossed = [];
+      for (const area of words)
+        crossed.push(sum((await light(page, area, Math.ceil(area[2]), Math.ceil(area[3]))).flat()));
+      expect(crossed, where).toEqual(words.map(() => 0));
+      // Only the lowest windows have no room above their words.
+      if (height < 700) continue;
+      const above = await light(page, [0, 0, width, height], width / 4, height / 4);
+      const lit = above[0]?.findIndex((_, column) => above.some((row) => (row[column] ?? 0) > 0));
+      expect(lit, where).toBeLessThan(2);
+    }
+  }
   expect(problems).toEqual([]);
 });
 
@@ -690,6 +859,25 @@ test("the keyboard alone reaches a settled payment", async ({ page }) => {
   await rules.focus();
   await page.keyboard.press("End");
   await expect.poll(() => rules.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});
+
+test("Send puts the cursor in the amount, and never takes it from someone typing", async ({
+  page,
+}) => {
+  const { step, visit, problems } = await open(page, new FakeTestnet());
+  const amount = page.getByLabel("Amount in XLM");
+  const to = page.getByLabel("Recipient address");
+  await step.click();
+  await expect(amount).toBeFocused();
+  await visit("Wallet");
+  await step.click();
+  await to.focus();
+  // Longer than the amount waits for its screen to arrive.
+  await page.waitForTimeout(900);
+  await page.keyboard.type("GABC");
+  await expect(to).toHaveValue("GABC");
+  await expect(amount).toHaveValue("");
   expect(problems).toEqual([]);
 });
 

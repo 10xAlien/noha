@@ -121,8 +121,12 @@ export interface PoseContext {
   agentLeft: number;
   revoked: boolean;
   beating: boolean;
+  /** how far the landing page has scrolled the brain into the story, 0 to 1 */
+  scrolled: number;
   /** the small ring in the sidebar that the presence shrinks into */
   dock: Box | null;
+  /** where the sign-in words start, from the top edge */
+  words: number;
 }
 
 const rings = (n: number) => ({ w0: n, w1: n, w2: n, w3: n });
@@ -147,6 +151,21 @@ function landingPhone(w: number, h: number) {
   const top = Math.min(h * 0.522, h - (w < 375 ? 225 : 200) - w * 0.275) - h * 0.032;
   const r = Math.min(Math.min(w * 0.36, h * 0.155) * 1.08, (top - 62) / 2.31);
   return { cy: Math.min(h * 0.27, top + 7 - r * 1.36), r };
+}
+
+/**
+ * Sign-in on wide windows: the recording runs in from the left edge, above the words. Tall words lift the
+ * presence, and make it a little smaller when it reaches the pills. The lowest windows have no room above their
+ * words, so there the recording starts beside them, if there is room for it.
+ */
+function recorded(w: number, words: number, big: { cx: number; cy: number; r: number }) {
+  // The lowest trace lies 0.373 radii under the centre and swings by 28 px. The brain is 0.72 radii tall
+  // above it, and the pills end at 62.
+  const r = Math.min(big.r, (words - 28 - 74) / 1.093);
+  if (r >= big.r * 0.8)
+    return { cx: big.cx, cy: Math.min(big.cy, words - 28 - r * 0.373), r, tx0: 0, on: 1 };
+  const from = Math.max(w * 0.45, edges(w).fl + 576);
+  return { ...big, tx0: from / w, on: big.cx - big.r * 1.12 - from < 60 ? 0 : 1 };
 }
 
 export function poseFor(screen: Screen, c: PoseContext): Partial<Pose> {
@@ -175,22 +194,23 @@ export function poseFor(screen: Screen, c: PoseContext): Partial<Pose> {
     la: c.beating ? 1 : 0,
     tilt: 0,
     depth: 0,
+    pour: 0,
   };
 
-  // sign-in: larger, on the right, level with the headline's upper half
-  const col = Math.max(420, Math.min(660, w * 0.4));
+  // sign-in: larger, on the right, level with the headline's upper half, and inside the margin on huge screens
+  const col = Math.max(420, Math.min(660, w * 0.4)),
+    br = Math.min(h * 0.285, w * 0.172);
   const mr = Math.min(w * 0.26, h * 0.18, (h - 436) / 1.43);
   const above = (r: number) => ({ cx: w / 2, cy: 72 + r * 1.04, r });
   const pr = Math.min(w * 0.36, h * 0.155);
   const big = wide
-    ? { cx: w - e.fl - col / 2, cy: h * 0.445, r: Math.min(h * 0.285, w * 0.172) }
+    ? { cx: w - e.fl - Math.max(col / 2, br * 1.07), cy: h * 0.445, r: br }
     : z === "mid"
       ? { cx: w - 32 - mr * 1.14, cy: 84 + mr * 1.06, r: mr }
       : above(pr);
   /** Short phones: the words need this many pixels, and a drawing this many radii tall gets the rest. */
   const spare = (words: number, tall: number) =>
     z === "phone" ? above(clamp(32, (h - 80 - words) / tall, pr)) : big;
-  const from = wide ? Math.max(0.45, 566 / w) : 0; // where the traces start: clear of the words
 
   if (screen === "landing") {
     const tall = clamp(0, (h - 640) / 200, 1); // short windows keep the brain clear of the words below it
@@ -212,24 +232,26 @@ export function poseFor(screen: Screen, c: PoseContext): Partial<Pose> {
       labels: 1,
       knock: 1,
       la: 0,
+      pour: c.scrolled,
     };
   }
   // nobody knows yet whether the traces or the rings come next
-  if (screen === "open") return { ...rest, ...big, ...rings(0), tx0: from, tx1: 1, la: 0 };
+  if (screen === "open") return { ...rest, ...big, ...rings(0), tx0: 0, tx1: 1, la: 0 };
   if (screen === "enroll" || screen === "restore") {
-    const place = spare(screen === "enroll" ? 362 : 386, 2.4);
+    const { on, ...place } = wide
+      ? recorded(w, c.words, big)
+      : { ...spare(screen === "enroll" ? 362 : 386, 2.4), tx0: 0, on: 1 };
     // In a very low window the traces lie so close that their names, and the headline, would touch them.
     const low = place.r < 70;
     return {
       ...rest,
       ...place,
       ...rings(0),
-      tl: low && z === "mid" ? 0 : 1,
+      tl: low && z === "mid" ? 0 : on,
       tr: 1,
       ta: 1,
-      tx0: from,
       tx1: 1,
-      labels: low ? 0 : 1,
+      labels: low ? 0 : on,
       la: 0,
     };
   }
@@ -240,7 +262,6 @@ export function poseFor(screen: Screen, c: PoseContext): Partial<Pose> {
       ...rings(1),
       ringLabels: 1,
       la: 0,
-      tx0: from,
     };
   if (screen === "create")
     return { ...rest, ...spare(330, 2.1), ...rings(1), aa: 1, arc: share(c.allowance), la: 0 };

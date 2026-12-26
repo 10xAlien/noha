@@ -81,14 +81,16 @@ export function Noha({
       <Rail {...part} links={links} onHome={onHome} />
       <Nav {...part} links={links} />
       <TopBar {...part} />
-      {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a drawing. The words and buttons say what it shows */}
-      <canvas
-        className="sig"
-        aria-hidden="true"
-        ref={(el) => {
-          d.canvas = el;
-        }}
-      />
+      <div className="stay">
+        {/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: a drawing. The words and buttons say what it shows */}
+        <canvas
+          className="sig"
+          aria-hidden="true"
+          ref={(el) => {
+            d.canvas = el;
+          }}
+        />
+      </div>
       <div className="col">
         <HeroLead {...part} links={links} />
         <SignIn {...part} />

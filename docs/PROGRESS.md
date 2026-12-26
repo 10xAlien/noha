@@ -6,13 +6,18 @@ See the [run commands](../README.md), [architecture](ARCHITECTURE.md) and [decis
 
 - [x] Rebuild the browser wallet and the landing hero from the owner's redesign export over the existing vault, chain and history code. The [decisions](DECISIONS.md) list what was adapted and why.
 - [x] Compare twelve desktop and seven phone recordings of the new interface with the export's own, from the landing page through payment, Receive, Security, the agent, History and Transparency.
-- [x] Drive the built wallet under its production headers over an in-memory testnet with eleven [browser](../tests/browser-wallet.spec.ts) and [failure](../tests/failures.spec.ts) tests. They cover the move from the landing page, every wallet action, all ten refusals, restore, keyboard use, double presses, slow ledgers, outages, a testnet reset, and every screen and failure at fifteen window sizes.
+- [x] Drive the built wallet under its production headers over an in-memory testnet with fourteen [browser](../tests/browser-wallet.spec.ts) and [failure](../tests/failures.spec.ts) tests. They cover the move from the landing page, every wallet action, all ten refusals, restore, keyboard use, double presses, slow ledgers, outages, a testnet reset, and every screen and failure at fifteen window sizes.
 - [x] Fix the 13 findings of a separate code review, among them a double click that approved a payment and a refused heartbeat that showed as active. Cover them with tests.
-- [x] Pass the same eleven tests in WebKit, and in Chrome behind a local server with the redirects of [vercel.json](../vercel.json).
+- [x] Pass the same fourteen tests in WebKit and Firefox, and in Chrome behind a local server with the redirects of [vercel.json](../vercel.json).
 - [x] Sweep 34 states of the wallet over 470 window sizes in Chrome and 200 phone sizes in WebKit. Nothing is cut off and no text or control touches another.
 - [x] Run the whole [testnet journey](../tests/journey.spec.ts) at real speed over the in-memory testnet, including the 90-second heartbeat wait and all ten refusals.
 - [x] Audit every wallet screen with axe on desktop and phone until it reports nothing. Fix the heading order, a nested landmark, three button names and a panel that the keyboard could not scroll in Safari.
-- [ ] Run `make test-journey` on Stellar testnet with the new interface.
+- [x] Pour the hero brain into the four waves of the scroll story again, and run the recording in from the left edge of wide windows. Eight unit tests and two browser tests hold both.
+- [x] Leave the cursor with someone who is already typing a recipient. A rare Firefox failure led to this one, and a browser test holds it.
+- [x] Run `make test-journey` on Stellar testnet with the new interface from a local build, then both console payments, the receipts on Stellar Expert and all ten connected refusals.
+- [x] Run the six evaluation tests that skip without the OpenNeuro recordings, with the recordings in place. Rebuild all seven contracts and match the release byte for byte.
+- [x] Build the Docker wallet from a clean checkout and pass the same testnet journey against its encrypted vault mirror, without the container.
+- [ ] Repeat the container start and its offline walkthrough. CI runs both on the next push.
 - [ ] Try the wallet on a physical phone.
 
 ## Browser wallet · 18 December

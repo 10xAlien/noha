@@ -222,7 +222,9 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Give the interface one typed contract to the wallet. The export's pretend wallet, sample activity and guessed limits are not shipped. Participants, visits, fees, balances and receipts come from the replay manifest, the account and RPC.
 - Put the wallet's disclaimers on Transparency, which also opens from the Testnet mark on the landing page and during sign-in. Errors, the full address before signing and the warnings before erasing or revoking stay where they are needed.
 - Label the rings and traces on that page as drawn for each participant and visit. They are not readings.
-- Keep the landing links on phones, although the export hides them there, and keep the sections under the hero. The page has one brain now, so the scroll story starts from the four traces and its poster is gone.
+- Keep the landing links on phones, although the export hides them there, and keep the sections under the hero.
+- Keep one brain on the landing page and let the scroll pour it into the four waves that the story goes on with. The shell draws this on its own canvas, so it needs no WebGL. The particle field takes over on the same curves and the same clock. For reduced motion the brain leaves with the hero and the waves stand still.
+- Run the recording at sign-in from the left edge of the window into the brain. The export starts it beside the words on wide windows. Here tall words lift the brain instead, and only the lowest windows keep the short waves.
 - Hold the signal still for reduced motion and change screens at once.
 - Drive the built wallet in Chrome under its production headers and an in-memory testnet that checks authorizations as the contract does. CI covers payments, the agent, all ten refusals and restore without touching testnet.
 - Draw the QR code from `uqr` modules in place of `qrcode.react`, because the signal's points form it.

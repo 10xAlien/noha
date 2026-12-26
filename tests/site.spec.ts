@@ -418,6 +418,15 @@ test("the landing signal runs only when motion is allowed", async ({ page }) => 
   const animation = () => trace.evaluate((el) => getComputedStyle(el).animationName);
   await expect.poll(animation).toBe("site-trace-run");
   await expect.poll(runs).toBe(true);
+  // The hero's brain pours into the field below it, which nobody sees before that.
+  const field = page.locator(".field");
+  await expect(field).toHaveCSS("opacity", "0");
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, page.viewportSize()?.height ?? 0);
+  await expect(field).toHaveCSS("opacity", "1");
+  expect((await signal.boundingBox())?.y).toBe(0);
+  await page.mouse.wheel(0, -(page.viewportSize()?.height ?? 0));
+  await expect(field).toHaveCSS("opacity", "0");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(animation).toBe("none");
   await expect.poll(runs).toBe(false);

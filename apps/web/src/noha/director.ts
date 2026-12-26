@@ -11,6 +11,7 @@ import { decimal } from "../lib/amount";
 import { ATTACKS } from "./attacks";
 import { figure } from "./figure";
 import { isAddress, money, parse, signed, xlm } from "./format";
+import { lanesAt, reveal, story } from "./lanes";
 import {
   type Box,
   edges,
@@ -186,6 +187,8 @@ export class Director {
   private opener: HTMLElement | null = null;
   private onClosed: (() => void) | undefined;
   private typing = false;
+  /** when the last frame was drawn */
+  private at = 0;
   private widths = { nav: 0, button: 0 };
   private sized = new WeakSet<HTMLElement>();
 
@@ -354,7 +357,7 @@ export class Director {
     s.visit = this.wallet.enrollVisit;
     s.guest = guest;
     s.guestVisit = visit;
-    s.tick = () => this.tick();
+    s.tick = (now) => this.tick(now);
     this.code();
 
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -365,11 +368,12 @@ export class Director {
     this.measure(true);
     const sizes = new ResizeObserver(() => this.measure());
     sizes.observe(root);
+    // The drawing stays in view longer than the hero: the page scrolls it into the story.
     const view = new IntersectionObserver(([entry]) => {
       this.seen = entry?.isIntersecting ?? true;
       this.pace(this.calm);
     });
-    view.observe(root);
+    view.observe(canvas);
     // Fonts often arrive after the first layout: measure the pills again when they do.
     const onFonts = () => {
       if (!this.alive) return;
@@ -380,7 +384,7 @@ export class Director {
     document.fonts?.addEventListener("loadingdone", onFonts);
     const seconds = setInterval(() => {
       if (!this.calm) return;
-      this.tick();
+      this.tick(performance.now());
       s.draw();
     }, 1000);
     const off = this.wallet.subscribe(this.changed);
@@ -409,14 +413,17 @@ export class Director {
     if (!s) return;
     if (calm || !this.seen) {
       s.stop();
+      this.pour(0);
       if (calm) this.freeze();
-    } else s.start();
+    } else {
+      if (this.state.screen === "landing") s.t = Math.max(s.t, story.t);
+      s.start();
+    }
   }
 
   private freeze() {
     // 9.05 s falls between two beats
     this.signal?.still(this.state.beating && this.state.screen === "wallet" ? 9.05 : 8.2);
-    this.dimHeadline();
   }
 
   /** The wallet's own address: read the vault, and remember which screen was asked for. */
@@ -457,6 +464,7 @@ export class Director {
     this.w = w;
     this.h = h;
     s.size(w, h);
+    s.lanes = lanesAt(w, Math.min(h, innerHeight));
     const p = stage(w, h);
     const phone = sizeOf(w) === "phone";
     const q = Math.round(
@@ -586,6 +594,11 @@ export class Director {
     this.root.style.setProperty("--lsb", String(f.bearing));
   }
 
+  /** Where the words of sign-in start, from the top. An error makes them taller. */
+  private words() {
+    return this.box(this.root?.querySelector(".scr:not(.out)") ?? null)?.y ?? this.h;
+  }
+
   private pose(screen: Screen) {
     const { allowance, beating, data } = this.state;
     return poseFor(screen, {
@@ -595,7 +608,9 @@ export class Director {
       agentLeft: xlm(this.agentLeft()),
       revoked: !!data.agent && ended(data.agent),
       beating,
+      scrolled: this.scrolled(),
       dock: isDocked(screen) ? this.dock() : null,
+      words: this.words(),
     });
   }
 
@@ -614,27 +629,34 @@ export class Director {
       return;
     }
     if (screen === "history") s.set({ led: 0, ly: lineTop(this.w, this.h) });
+    const lowest = s.v.cy + s.v.r * 0.373;
     s.to(v, ms, ease);
-    if (screen === "enroll" && this.h < 700 && sizeOf(this.w) !== "phone") {
-      // short windows: the traces step out while the headline is written where they were
+    if (v.tl && s.v.tl && lowest + 12 > this.words()) {
+      // the traces step out while the words are written where they still are
       const { labels, tl } = v;
       s.to({ labels: 0, tl: 0 }, 220, "out");
-      this.later(() => this.state.screen === "enroll" && s.to({ labels, tl }, 700, "out"), 900);
+      this.later(() => this.state.screen === screen && s.to({ labels, tl }, 700, "out"), 900);
     }
   }
 
-  /** The landing headline dims where the brain passes behind it. */
-  private dimHeadline() {
+  /**
+   * How far the page has scrolled the brain into the story. It has poured out once the words below the hero have
+   * risen to 15% down the window.
+   */
+  private scrolled() {
+    if (this.calm || this.state.screen !== "landing" || !this.h) return 0;
+    return Math.max(0, Math.min(1, scrollY / (this.h * 0.85)));
+  }
+
+  /** Follows the scroll with a little weight. Without a time it is there at once. */
+  private pour(ms: number) {
     const s = this.signal;
-    const r = this.root;
-    if (!r || !s || (this.state.screen !== "landing" && this.state.prev !== "landing")) return;
-    const b = this.box(r.querySelector(".h-signal"));
-    if (!b) return;
+    if (!s || this.state.screen !== "landing") return;
     const { v } = s;
-    r.style.setProperty("--bx", `${v.cx - b.x}px`);
-    r.style.setProperty("--by", `${v.cy - b.y}px`);
-    r.style.setProperty("--brx", `${v.r * 1.2}px`);
-    r.style.setProperty("--bry", `${v.r * 0.93}px`);
+    const left = this.scrolled() - v.pour;
+    v.pour += ms && Math.abs(left) > 0.001 ? left * (1 - Math.exp(-ms / 250)) : left;
+    story.t = s.t;
+    if (story.field) story.field.style.opacity = String(reveal(v.pour));
   }
 
   /** Receipts on the History line: the newest sits at 88% of the width. */
@@ -688,9 +710,10 @@ export class Director {
 
   /* ---- the heartbeat ------------------------------------------------------------------------------ */
 
-  private tick() {
+  private tick(now: number) {
     const s = this.signal;
-    this.dimHeadline();
+    this.pour(Math.min(500, now - this.at));
+    this.at = now;
     if (!s || !this.beatEnd) return;
     const left = (this.beatEnd - performance.now()) / 1000;
     if (left <= 0) {
@@ -762,6 +785,9 @@ export class Director {
       },
       () => {
         this.refocus();
+        // The field has just left with the page, so the points it stood for are back on their waves.
+        if (prev === "landing" && this.signal && this.signal.v.pour > 0.9)
+          this.signal.set({ pour: 0.9 }).draw();
         this.place(
           screen,
           false,
@@ -772,7 +798,12 @@ export class Director {
               : MOVES.page,
         );
         if (screen === "send" && this.state.tour < 0)
-          this.later(() => this.input?.focus({ preventScroll: true }), 500);
+          this.later(() => {
+            // Someone who is already typing a recipient keeps the cursor.
+            if (this.state.screen !== "send" || document.activeElement instanceof HTMLInputElement)
+              return;
+            this.input?.focus({ preventScroll: true });
+          }, 500);
       },
     );
     this.sweep = setTimeout(

@@ -2,8 +2,9 @@
  * The living signal.
  *
  * One canvas and one set of about 2,330 points that never unloads. The same points are the brain on the
- * landing page, the four-channel signature at sign-in, the heartbeat clock in the wallet and the QR code
- * in Receive. Every morph is a change of the numbers in `Pose`, never a swap of one drawing for another.
+ * landing page, the four waves it scrolls into, the four-channel signature at sign-in, the heartbeat clock
+ * in the wallet and the QR code in Receive. Every morph is a change of the numbers in `Pose`, never a swap
+ * of one drawing for another.
  *
  *   const s = new NohaSignal(canvas)
  *   s.set({ cx, cy, r })                 jump to a pose
@@ -14,6 +15,7 @@
  * A new move on a value replaces the move already running on that value, from wherever it is now, so
  * moves can be interrupted at any time without a jump.
  */
+import { height, pulse } from "./lanes";
 
 const TAU = Math.PI * 2;
 const clamp = (v: number, a: number, b: number) => (v < a ? a : Math.min(v, b));
@@ -106,8 +108,10 @@ export interface Pose {
   qx: number;
   qy: number;
   qs: number;
-  /** 1 cuts the recording into the headline it crosses */
+  /** 1 cuts the recording into the headline it crosses, and dims that headline behind the brain */
   knock: number;
+  /** the landing page's scroll: 0 is the brain, 1 is the four waves of the story below it */
+  pour: number;
 }
 
 type Key = keyof Pose;
@@ -361,6 +365,14 @@ function wave(k: number, x: number, t: number, person: number) {
   return y;
 }
 
+/* ---- the landing page's scroll, as shares of `pour` -------------------------------------------------- */
+
+/** by here the brain has drawn its recording in, and by here nothing of its body is left */
+const DRAWN = 0.3;
+const SETTLED = 0.62;
+/** how much later the last point leaves than the first, in lengths of one point's way */
+const STAGGER = 1.3;
+
 interface Point extends Seed {
   front: number;
   s: number;
@@ -374,6 +386,10 @@ interface Point extends Seed {
   j: number;
   loose: boolean;
   v: number;
+  /** the wave it pours into, its place on it from 0 to 1, and how late it leaves the brain */
+  lane: number;
+  u: number;
+  late: number;
 }
 
 export class NohaSignal {
@@ -425,6 +441,7 @@ export class NohaSignal {
     qy: 0,
     qs: 200,
     knock: 0,
+    pour: 0,
   };
 
   /** seconds of life so far. Carry it between pages to continue the same brain */
@@ -442,6 +459,8 @@ export class NohaSignal {
   guestVisit = 4;
   /** replaces the channel names with these, in small circles on the rings */
   names: string[] | null = null;
+  /** where the four waves lie: see lanes.ts */
+  lanes = { x: 0, y: 0, k: 200 };
   /** receipts for the History line, newest first, and where that line starts */
   events: LedgerEvent[] = [];
   ledgerX = 0;
@@ -473,6 +492,8 @@ export class NohaSignal {
   private breath = 1;
   private pulseAt = 0;
   private pulseA = 0;
+  /** when the points started to drift along the waves */
+  private poured = 0;
   /** result of project(): position, perspective */
   private ox = 0;
   private oy = 0;
@@ -518,6 +539,9 @@ export class NohaSignal {
         j: 0,
         loose: false,
         v: 0,
+        lane: 0,
+        u: 0,
+        late: 0,
       });
     }
     // the forehead becomes the two inner rings, the ears the two outer ones
@@ -539,6 +563,18 @@ export class NohaSignal {
         p.v = (0.006 + R() * 0.02) * (k % 2 ? -1 : 1);
       });
       from = upto;
+    }
+    // the brain settles into four layers, and each layer runs out along its own wave
+    const layers = P.slice().sort((p, q) => p.y + p.sw * 0.12 - q.y - q.sw * 0.12);
+    for (let k = 0; k < 4; k++) {
+      const layer = layers.slice(Math.round((n * k) / 4), Math.round((n * (k + 1)) / 4));
+      layer.sort((p, q) => p.x - q.x);
+      layer.forEach((p, i) => {
+        p.lane = k;
+        p.u = (i + R()) / layer.length;
+        // from the back of the head to the forehead, as the words are written
+        p.late = lerp((p.x + 1) / 2, R(), 0.22);
+      });
     }
     this.P = P;
   }
@@ -664,7 +700,8 @@ export class NohaSignal {
     this.pulseAt = -Math.PI / 2 + v.lit * TAU * EASE.pass(ph);
     this.pulseA = Math.sin(ph * Math.PI);
     v.beat = v.la > 0.02 ? Math.max(0, 1 - ph * 2.6) ** 2 * v.la : 0;
-    if (v.ta > 0.004) this.recording();
+    if (v.knock > 0.004 && v.pour < SETTLED) this.shade();
+    if (v.ta > 0.004 && v.pour < DRAWN) this.recording();
     if (v.led > 0.002) this.account();
     if (v.out > 0 && v.out < 1) this.transfer(v.out, 1);
     if (v.inn > 0 && v.inn < 1) this.transfer(1 - v.inn, -1);
@@ -672,6 +709,24 @@ export class NohaSignal {
       this.points();
       this.rings();
     }
+  }
+
+  /** The headline dims where the brain is in front of it. */
+  private shade() {
+    const g = this.g,
+      v = this.v,
+      C = this.colors,
+      al = 0.945 * smooth(v.knock * 4) * (1 - smooth(v.pour / SETTLED));
+    const soft = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    soft.addColorStop(0, `rgba(${C.field},${al})`);
+    soft.addColorStop(0.84, `rgba(${C.field},${al})`);
+    soft.addColorStop(1, `rgba(${C.field},0)`);
+    g.save();
+    g.translate(v.cx, v.cy);
+    g.scale(v.r * 1.2, v.r * 0.93);
+    g.fillStyle = soft;
+    g.fillRect(-1, -1, 2, 2);
+    g.restore();
   }
 
   /** History: the account as a recording, one spike per receipt. */
@@ -813,7 +868,13 @@ export class NohaSignal {
     const scale = clamp(v.r / 260, 0.35, 1.25),
       beatPush = v.beat * 0.02,
       qr = v.qr,
-      grid = this.grid;
+      grid = this.grid,
+      melt = clamp((v.pour - DRAWN * 0.7) / (1 - DRAWN * 0.7), 0, 1),
+      gone = smooth((v.pour - 0.92) / 0.07), // by then the field draws the waves
+      L = this.lanes;
+    // On the waves the points drift along. While nobody sees that, each goes back to its own place.
+    if (melt <= 0 || gone >= 1) this.poured = t;
+    if (gone >= 1) return;
     for (let i = 0; i < P.length; i++) {
       const p = P[i],
         a = p.a + t * p.v,
@@ -863,6 +924,31 @@ export class NohaSignal {
       let X = this.ox,
         Y = this.oy;
       size *= scale * this.of * 1.12;
+      const f = melt * (1 + STAGGER) - p.late * STAGGER;
+      if (f > 0) {
+        // It sinks into its layer first, then runs out along the wave, stirred a little on the way.
+        const q = smooth(f),
+          run = (p.u + (t - this.poured) * (0.03 + 0.008 * p.lane)) % 1,
+          along = run * 2 - 1,
+          near = pulse(p.lane, along, t) ** 2;
+        X = lerp(X, L.x + (along * 2.1 + 0.5) * L.k, smooth(f * 1.25 - 0.25));
+        Y = lerp(
+          Y,
+          L.y - (height(p.lane, along, t) + (p.tone - 0.77) * 0.03) * L.k,
+          smooth(f * 1.25),
+        );
+        if (q < 1) {
+          const stir = Math.sin(q * Math.PI) * v.r * 0.1;
+          X += stir * (noise1(p.x * 2.2 + p.lane * 7 + t * 0.35) * 1.6 + p.sw * 0.35);
+          Y += stir * (noise1(p.y * 2.6 + p.x * 1.7 + 31 - t * 0.3) * 1.6 + Math.sin(p.ph) * 0.35);
+        }
+        size = lerp(size, p.s * 0.62 * (1 + 0.5 * Math.exp(-near * 160)), q);
+        lum = lerp(lum, p.tone * smooth(run / 0.12) * smooth((1 - run) / 0.1), q);
+        // the front that takes the brain apart is live
+        const front = Math.max(0, 1 - Math.abs(f - 0.16) / 0.14);
+        lum += front * 0.5;
+        hot = near < 0.004 || (front > 0.3 && p.tone > 0.7) ? 1 : hot * (1 - q);
+      }
       if (qr > 0 && grid && grid.length) {
         const cell = grid[i % grid.length],
           first = i < grid.length;
@@ -874,7 +960,7 @@ export class NohaSignal {
         lum = lerp(lum, 1, q);
         hot *= 1 - q;
       }
-      lum = clamp(lum, 0, 1) * v.a * v.pts;
+      lum = clamp(lum, 0, 1) * v.a * v.pts * (1 - gone);
       if (lum < 0.03 || size < 0.12) continue;
       B[Math.min(11, (lum * 12) | 0) + (hot > 0.5 ? 12 : 0)].push(X, Y, size);
     }
@@ -1112,7 +1198,9 @@ export class NohaSignal {
       C = this.colors,
       t = this.t,
       S = signature(this.person, this.visit);
-    const amp = clamp(v.r * 0.045, 5, 13),
+    // the brain takes its recording in before it pours
+    const kept = 1 - smooth(v.pour / DRAWN),
+      amp = clamp(v.r * 0.045, 5, 13),
       hold = v.r * 1.12;
     for (let k = 0; k < 4; k++) {
       const w = v[W[k]],
@@ -1183,17 +1271,18 @@ export class NohaSignal {
           g.stroke();
         }
       };
-      if (v.tl > 0.001) line(inL, lerp(inL, v.tx0 * this.w, v.tl), -1);
-      if (v.tr > 0.001) line(inR, lerp(inR, v.tx1 * this.w, v.tr), 1);
-      if (v.labels > 0.01) {
+      if (v.tl > 0.001) line(inL, lerp(inL, v.tx0 * this.w, v.tl * kept), -1);
+      if (v.tr > 0.001) line(inR, lerp(inR, v.tx1 * this.w, v.tr * kept), 1);
+      const named = v.labels * (1 - smooth((v.pour * 2.5) / DRAWN));
+      if (named > 0.01) {
         g.font = `500 10.5px ${this.mono}`;
         g.textBaseline = "middle";
         g.textAlign = "left";
         const lx = v.tx0 * this.w + 24,
           tw = g.measureText(CHANNELS[k]).width;
-        g.fillStyle = `rgba(${C.field},${v.labels})`;
+        g.fillStyle = `rgba(${C.field},${named})`;
         g.fillRect(lx - 7, y0 - 9, tw + 14, 18);
-        g.fillStyle = `rgba(${C.paper},${0.62 * v.labels})`;
+        g.fillStyle = `rgba(${C.paper},${0.62 * named})`;
         g.fillText(CHANNELS[k], lx, y0 + 0.5);
       }
     }

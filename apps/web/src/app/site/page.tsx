@@ -61,8 +61,9 @@ const beats: {
   },
 ];
 
-// The hero above is the shell's, so it can turn into the wallet: see src/noha/Shell.tsx.
-// The field and the copy share one stacking context, so the copy stays in front.
+// The hero above is the shell's, so it can turn into the wallet: see src/noha/Shell.tsx. Its
+// brain pours into the field's four waves. The field and the copy share one stacking context, so
+// the copy stays in front.
 function Stage() {
   return (
     <div className="stage theme-dark">

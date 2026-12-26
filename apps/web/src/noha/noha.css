@@ -33,6 +33,7 @@ body:has(> .noha) {
   --settle: cubic-bezier(0.16, 0.84, 0.28, 1);
   --move: 1s var(--pass);
   position: relative;
+  isolation: isolate;
   container-type: size;
   height: 100vh;
   height: calc(100dvh - env(safe-area-inset-bottom, 0px));
@@ -282,11 +283,6 @@ body:has(> .noha) {
   font: 600 var(--big) / 1 var(--wide);
   letter-spacing: 0.115em;
   text-transform: uppercase;
-  mask-image: radial-gradient(
-    ellipse var(--brx, 0px) var(--bry, 0px) at var(--bx, 50%) var(--by, 50%),
-    rgba(0, 0, 0, 0.055) 0 84%,
-    #000 100%
-  );
 }
 .noha .h-key {
   position: absolute;
@@ -319,13 +315,28 @@ body:has(> .noha) {
   vertical-align: middle;
 }
 
-.noha .sig {
+.noha .stay {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: 2;
   pointer-events: none;
+}
+.noha .sig {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100cqh;
+}
+/* The landing page scrolls its words away and the brain stays, until it has poured into the story below.
+   With Reduce Motion it leaves with the words. */
+@media (prefers-reduced-motion: no-preference) {
+  .noha.at-landing:has(~ .marketing) {
+    overflow-y: visible;
+  }
+  .noha.at-landing:has(~ .marketing) .stay {
+    bottom: -200svh;
+  }
 }
 
 /* ---- the page around the shell ---------------------------------------------

@@ -1,7 +1,7 @@
 // The landing's particle field. Decorative only: nothing here is a reading.
-// Below the hero the particles stream along four EEG traces, curl into an ear with an earbud that
-// sends a signal out, lock into a lattice, collapse into one signature and land on a ledger line
-// as the story scrolls. The brain above them is the shell's own.
+// The shell's brain pours into four waves (src/noha/lanes.ts) and the particles carry on from
+// there: they stream along the waves, curl into an ear with an earbud that sends a signal out,
+// lock into a lattice, collapse into one signature and land on a ledger line as the story scrolls.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -16,31 +16,17 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { FOCAL, isWide, story, WAVES } from "@/noha/lanes";
 import { earForm, latticePoints, seeds } from "./mind";
 
-// The camera: a 35° vertical field of view, 5.2 units from the origin.
-const FOCAL = 1 / Math.tan((17.5 * Math.PI) / 180);
-
-type Place = [shift: number, lift: number, scale: number];
+type Place = readonly [shift: number, lift: number, scale: number];
 // The form at each stage, in world units: the traces, the ear, the lattice, the seal and the
 // ledger. Wide screens keep each form away from the copy that describes it; the ear sits right of
 // its copy, so its signal runs out towards the edge. Narrow screens keep every form in the upper
 // part of the screen. The still in home.css draws the traces in the same place.
 const placements: Record<"wide" | "narrow", Place[]> = {
-  wide: [
-    [-0.36, 0.5, 0.72],
-    [0.62, 0.02, 1.05],
-    [1.2, 0.02, 1.12],
-    [-1.18, 0.02, 1.34],
-    [0, 0.18, 1],
-  ],
-  narrow: [
-    [-0.28, 0.48, 0.56],
-    [-0.32, 0.62, 0.62],
-    [0, 0.56, 0.78],
-    [0, 0.58, 0.9],
-    [0, 0.98, 0.62],
-  ],
+  wide: [WAVES.wide, [0.62, 0.02, 1.05], [1.2, 0.02, 1.12], [-1.18, 0.02, 1.34], [0, 0.18, 1]],
+  narrow: [WAVES.narrow, [-0.32, 0.62, 0.62], [0, 0.56, 0.78], [0, 0.58, 0.9], [0, 0.98, 0.62]],
 };
 
 /** Eases between the places for the stages either side of `stage`. */
@@ -51,7 +37,7 @@ function placement(stage: number, list: Place[]): Place {
   const to = list[Math.min(last, k + 1)] as Place;
   const x = Math.max(0, Math.min(1, stage - k));
   const e = x * x * (3 - 2 * x);
-  return [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * e) as Place;
+  return [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * e) as unknown as Place;
 }
 
 /**
@@ -90,6 +76,7 @@ varying vec4 vColor;
 mat3 yaw(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 mat3 pitch(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
 
+// One of the four waves: the same line as height() in src/noha/lanes.ts.
 vec3 trace(vec4 s, float t) {
   float lane = floor(s.x * 4.0);
   float x = fract(s.y + t * (0.03 + 0.008 * lane)) * 2.0 - 1.0;
@@ -377,7 +364,7 @@ export function mount(host: HTMLElement, { beats, onReady, onFail }: Options) {
   const sizes = new ResizeObserver(resize);
   sizes.observe(host);
   resize();
-  const list = () => (width / height > 1.15 ? placements.wide : placements.narrow);
+  const list = () => (isWide(width, height) ? placements.wide : placements.narrow);
 
   // The first beat is where the story starts, so only the ones after it move it on.
   const marks = beats.slice(1);
@@ -385,7 +372,6 @@ export function mount(host: HTMLElement, { beats, onReady, onFail }: Options) {
   let place = placement(stage, list());
   let frame = 0;
   let last = performance.now();
-  let elapsed = 8;
   let compiled = false;
   let visible = true;
   let stopped = false;
@@ -395,17 +381,19 @@ export function mount(host: HTMLElement, { beats, onReady, onFail }: Options) {
     last = now;
     // Motion advances at most 50 ms a frame; smoothing uses real time (up to 0.5 s), so the
     // morph keeps up with the scroll even when frames are throttled.
-    elapsed += Math.min(0.05, real);
+    // The shell keeps the time while it draws, so both draw the same waves.
+    if (story.t === uniforms.uTime.value) story.t += Math.min(0.05, real);
     const blend = 1 - Math.exp(-Math.min(0.5, real) * 4);
     stage += (storyStage(marks) - stage) * blend;
     const target = placement(stage, list());
-    place = place.map((v, i) => v + ((target[i] ?? v) - v) * blend) as Place;
+    place = place.map((v, i) => v + ((target[i] ?? v) - v) * blend) as unknown as Place;
     const [shift, lift, scale] = place;
-    uniforms.uTime.value = elapsed;
+    uniforms.uTime.value = story.t;
     uniforms.uStage.value = stage;
     uniforms.uPlace.value.set(shift, lift, scale);
     uniforms.uSize.value = (small ? 11 : 10) * dpr * Math.sqrt(Math.max(0.5, scale));
-    renderer.render(scene, camera);
+    // Nobody sees it before the brain has poured. The first frame gets everything ready.
+    if (!shown || host.style.opacity !== "0") renderer.render(scene, camera);
     if (!shown) {
       shown = true;
       onReady();
