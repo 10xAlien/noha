@@ -22,8 +22,11 @@ const [live, deck, video, local] = badges.map(([, link]) => link.replaceAll("&am
 assert.match(live, /^https:\/\//);
 assert.ok(readme.includes(`BASE_URL=${live} make test-journey`), "Check the production test URL");
 assert.equal(deck, pitchDeck, "Pitch deck links differ");
-// The website no longer links the demo video, so the badge opens the README notice.
-assert.equal(video, "#demo-video", "Demo video badge should open the README notice");
+// One YouTube video is both the trailer and the demo video. The website links neither.
+const trailer = readme.match(/<a href="([^"]+)"><img alt="Trailer[^"]*"/)?.[1];
+assert.match(video, /^https:\/\/youtu\.be\/[\w-]{11}$/, "Demo video badge should open YouTube");
+assert.equal(trailer, video, "Trailer and demo video links differ");
+assert.ok(readme.includes(`[Watch on YouTube](${video})`), "Check the Demo video section");
 assert.equal(local, "#quick-start");
 console.log("README badges and app destinations agree.");
 const python = existsSync(new URL("../.venv/bin/python", import.meta.url))

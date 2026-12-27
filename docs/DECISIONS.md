@@ -234,3 +234,7 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Offer only addresses that the wallet has paid as recent recipients. Anyone can send dust from an address that looks like a known one.
 - Set a long amount smaller instead of rounding it or cutting it off.
 - Keep the amount and the recipient of a failed payment on screen, because the button offers the same payment again. Give an error code one line, and link the ID of a transaction that Stellar has not confirmed.
+
+## 2026-12-27 · One video
+
+- Use one 45-second YouTube video as the trailer and the demo video, at the owner's direction. The README says that it shows sample data, because its accounts and balances are not on the ledger. The website links neither.

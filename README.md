@@ -9,8 +9,8 @@
 <p align="center">
   <a href="https://noha.network"><img alt="Live app" src="https://img.shields.io/badge/Live_app-12624E?style=for-the-badge&amp;logo=vercel&amp;logoColor=white"></a>
   <a href="https://www.figma.com/deck/bDO2iofSGTORwdUjRqRVZ6/Noha?node-id=5-1345&amp;t=31hxxnA2l7opsPxr-1"><img alt="Pitch deck" src="https://img.shields.io/badge/Pitch_deck-34334E?style=for-the-badge&amp;logo=figma&amp;logoColor=white"></a>
-  <a href="https://noha.network/story/trailer.mp4"><img alt="Trailer · 1:00" src="docs/assets/trailer.svg"></a>
-  <a href="#demo-video"><img alt="Demo video · coming soon" src="https://img.shields.io/badge/Demo_video-coming_soon-705139?style=for-the-badge"></a>
+  <a href="https://youtu.be/xZwcbyHzh7s"><img alt="Trailer · 0:45" src="docs/assets/trailer.svg"></a>
+  <a href="https://youtu.be/xZwcbyHzh7s"><img alt="Demo video" src="https://img.shields.io/badge/Demo_video-705139?style=for-the-badge&amp;logo=youtube&amp;logoColor=white"></a>
   <a href="#quick-start"><img alt="Run locally" src="https://img.shields.io/badge/Run_locally-17578D?style=for-the-badge&amp;logo=docker&amp;logoColor=white"></a>
 </p>
 <p align="center">An EEG match unlocks a signer on your device. A Stellar smart account limits spending and checks when the signer was last present.</p>
@@ -43,7 +43,7 @@ For [Stellar Lab](https://lab.stellar.org/), select **Testnet** and invoke `tran
 
 ## Demo video
 
-Coming soon
+[Watch on YouTube](https://youtu.be/xZwcbyHzh7s) (0:45). The video shows the interface with sample data. The [live app](https://noha.network/?view=onboarding) sends real Stellar testnet transactions.
 
 ## Quick start
 
