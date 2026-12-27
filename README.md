@@ -13,6 +13,7 @@
   <a href="https://youtu.be/xZwcbyHzh7s"><img alt="Demo video" src="https://img.shields.io/badge/Demo_video-705139?style=for-the-badge&amp;logo=youtube&amp;logoColor=white"></a>
   <a href="#quick-start"><img alt="Run locally" src="https://img.shields.io/badge/Run_locally-17578D?style=for-the-badge&amp;logo=docker&amp;logoColor=white"></a>
 </p>
+<p align="center">Brain-computer interfaces will change how we use computers. When they become everyday devices, your brain waves could be the most natural way to unlock a wallet and confirm a payment. Noha is that wallet. You can try it today on Stellar testnet.</p>
 <p align="center">An EEG match unlocks a signer on your device. A Stellar smart account limits spending and checks when the signer was last present.</p>
 <p align="center">
   <a href=".github/workflows/check.yml"><img alt="CI build and test" src="docs/assets/ci.svg"></a>
@@ -92,6 +93,8 @@ Testnet archives contract data that nobody extends. A [daily workflow](.github/w
 ## What it is
 
 Noha is a browser wallet with a local ML-DSA-44 signer and a [Stellar smart account](contracts/noha-guarded/README.md). The account is created once. Each payment has its own recipient, amount and authorization. You can send up to the available balance to an existing testnet account or contract.
+
+Noha is for the first people to wear a brain-computer interface every day. Their face and voice can already be copied. Their brain waves don't show up in a photo or a call.
 
 ## Why it matters
 

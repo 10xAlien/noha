@@ -235,6 +235,8 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Set a long amount smaller instead of rounding it or cutting it off.
 - Keep the amount and the recipient of a failed payment on screen, because the button offers the same payment again. Give an error code one line, and link the ID of a transaction that Stellar has not confirmed.
 
-## 2026-12-27 · One video
+## 2026-12-27 · One video, and who Noha is for
 
 - Use one 45-second YouTube video as the trailer and the demo video, at the owner's direction. The README says that it shows sample data, because its accounts and balances are not on the ledger. The website links neither.
+- Open the README with the owner's positioning: brain-computer interfaces will become everyday devices, and Noha is a wallet for them that already works on testnet.
+- Say in the README that Noha is for the first people to wear a brain-computer interface every day. The hackathon asks who a project is for. The owner chose this answer because it follows from the opening.
