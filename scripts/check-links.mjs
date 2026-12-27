@@ -8,17 +8,16 @@ import { pitchDeck } from "../apps/web/src/app/site/links.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
-const badges = [
-  ...readme.matchAll(
-    /<a href="([^"]+)"><img alt="([^"]+)" src="(https:\/\/img\.shields\.io\/badge\/[^"]+)">/g,
-  ),
-];
-assert.equal(badges.length, 4, "Expected four judge badges");
-for (const [, , name, src] of badges) {
-  const url = new URL(src.replaceAll("&amp;", "&"));
-  assert.equal(url.searchParams.get("style"), "for-the-badge", name);
-}
-const [live, deck, video, local] = badges.map(([, link]) => link.replaceAll("&amp;", "&"));
+// Images live in the repository, so the README never waits for a badge service.
+assert.doesNotMatch(readme, /<img[^>]+src="https?:/, "Keep README images in docs/assets");
+const [live, deck, video, local] = ["Live app", "Pitch deck", "Demo video", "Run locally"].map(
+  (name) => {
+    const badge = readme.match(new RegExp(`<a href="([^"]+)"><img alt="${name}" src="([^"]+)">`));
+    assert.ok(badge, `${name} badge is missing`);
+    assert.ok(existsSync(new URL(`../${badge[2]}`, import.meta.url)), `${name} badge has no image`);
+    return badge[1].replaceAll("&amp;", "&");
+  },
+);
 assert.match(live, /^https:\/\//);
 assert.ok(readme.includes(`BASE_URL=${live} make test-journey`), "Check the production test URL");
 assert.equal(deck, pitchDeck, "Pitch deck links differ");

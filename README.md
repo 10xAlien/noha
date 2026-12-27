@@ -7,11 +7,11 @@
 <h1 align="center">Noha</h1>
 <p align="center"><strong>Your mind is the key.</strong></p>
 <p align="center">
-  <a href="https://noha.network"><img alt="Live app" src="https://img.shields.io/badge/Live_app-12624E?style=for-the-badge&amp;logo=vercel&amp;logoColor=white"></a>
-  <a href="https://www.figma.com/deck/bDO2iofSGTORwdUjRqRVZ6/Noha?node-id=5-1345&amp;t=31hxxnA2l7opsPxr-1"><img alt="Pitch deck" src="https://img.shields.io/badge/Pitch_deck-34334E?style=for-the-badge&amp;logo=figma&amp;logoColor=white"></a>
+  <a href="https://noha.network"><img alt="Live app" src="docs/assets/live-app.svg"></a>
+  <a href="https://www.figma.com/deck/bDO2iofSGTORwdUjRqRVZ6/Noha?node-id=5-1345&amp;t=31hxxnA2l7opsPxr-1"><img alt="Pitch deck" src="docs/assets/pitch-deck.svg"></a>
   <a href="https://youtu.be/xZwcbyHzh7s"><img alt="Trailer · 0:45" src="docs/assets/trailer.svg"></a>
-  <a href="https://youtu.be/xZwcbyHzh7s"><img alt="Demo video" src="https://img.shields.io/badge/Demo_video-705139?style=for-the-badge&amp;logo=youtube&amp;logoColor=white"></a>
-  <a href="#quick-start"><img alt="Run locally" src="https://img.shields.io/badge/Run_locally-17578D?style=for-the-badge&amp;logo=docker&amp;logoColor=white"></a>
+  <a href="https://youtu.be/xZwcbyHzh7s"><img alt="Demo video" src="docs/assets/demo-video.svg"></a>
+  <a href="#quick-start"><img alt="Run locally" src="docs/assets/run-locally.svg"></a>
 </p>
 <p align="center">Brain-computer interfaces will change how we use computers. When they become everyday devices, your brain waves could be the most natural way to unlock a wallet and confirm a payment. Noha is that wallet. You can try it today on Stellar testnet.</p>
 <p align="center">An EEG match unlocks a signer on your device. A Stellar smart account limits spending and checks when the signer was last present.</p>

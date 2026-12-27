@@ -238,5 +238,6 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 ## 2026-12-27 · One video, and who Noha is for
 
 - Use one 45-second YouTube video as the trailer and the demo video, at the owner's direction. The README says that it shows sample data, because its accounts and balances are not on the ledger. The website links neither.
+- Keep every README badge in the repository. On December 27 shields.io stopped answering, and GitHub showed broken images at the top of the README.
 - Open the README with the owner's positioning: brain-computer interfaces will become everyday devices, and Noha is a wallet for them that already works on testnet.
 - Say in the README that Noha is for the first people to wear a brain-computer interface every day. The hackathon asks who a project is for. The owner chose this answer because it follows from the opening.
