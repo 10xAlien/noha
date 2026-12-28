@@ -216,9 +216,10 @@ test("an unconfirmed transaction points to History and offers no blind retry", a
 
 test("two tabs take turns with one helper", async () => {
   const chain = new FakeTestnet();
-  const { net } = open(chain);
+  const { net, plan } = open(chain);
   await net.create();
-  await Promise.all([net.fund(), open(chain).net.fund()]);
+  // Both tabs read the saved plan. A new one could name a later second for the agent's expiry.
+  await Promise.all([net.fund(), open(chain, plan).net.fund()]);
   expect(chain.sent).toHaveLength(3);
   expect(chain.count("sendTransaction")).toBe(3);
 });
