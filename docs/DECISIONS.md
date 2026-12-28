@@ -257,6 +257,7 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Say that Docker serves a static wallet and deploys nothing. Your browser creates the account.
 - Ship the Phosphor licence beside the website icons, so both static builds carry it. The text is the project's own.
 - Let a row in **History** open to its full hash, ledger and result, because the explorer can lag behind. A row exists only after a ledger has answered, and its result is what that ledger said. The wallet never sends a payment again by itself. **Recent activity** stays as short as it was.
+- Show recovery as three separate cases: the same browser, another browser and another device. Only the first two were tested.
 
 ## 2026-12-28 · A shorter way to a real payment
 

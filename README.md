@@ -56,7 +56,7 @@ Any testnet wallet that can pay a contract address works as the second one. In [
 ### Then try to break it
 
 - **Attack Lab.** Select **Run** beside **Forged signature**. **Refused** opens the failed transaction on Stellar Expert. It proves that Stellar refused that authorization. It cannot show who was at the keyboard. **Run all ten** tries the rest.
-- **Backup.** In **Security**, select **Export backup**. Keep the recovery code private and apart from the file. **Sign out**, reload and **Unlock** with **Visit 5**. The address is unchanged.
+- **Backup.** In **Security**, select **Export backup**. Keep the recovery code private and apart from the file. **Sign out**, reload and **Unlock** with **Visit 5**. The address is unchanged. The backup also [opens the same account in another browser](docs/BROWSER_RECEIPTS.md#restore-in-another-browser).
 - **Transparency** shows the evidence behind each check.
 
 ## Verify on-chain
@@ -118,7 +118,7 @@ Use shell variables or copy [.env.example](.env.example) to `.env`. Run `make de
 
 Use the same browser profile and address. `localhost:3000`, `127.0.0.1:3000` and `noha.network` each keep their own wallet. **Unlock** with a later visit of your enrolled participant. **Sign out** locks the current session. The encrypted vault in IndexedDB survives a reload. Docker also saves a ciphertext copy in the `vaults` volume. Its device key stays in the browser.
 
-Export a backup after creating the account. For a new profile, device or URL, choose **Restore backup**, supply the encrypted ML-KEM file and separate recovery code, then unlock with a later recording. **Reset demo data** erases the local wallet and cached history. It cannot erase public ledger entries or a downloaded backup.
+Export a backup after creating the account. For a new profile, device or URL, choose **Restore backup**, supply the encrypted ML-KEM file and separate recovery code, then unlock with a later recording. [One run between two browsers](docs/BROWSER_RECEIPTS.md#restore-in-another-browser) kept the same account and signer. We have not tried it on a second computer or a phone. **Reset demo data** erases the local wallet and cached history. It cannot erase public ledger entries or a downloaded backup.
 
 ### Troubleshooting
 

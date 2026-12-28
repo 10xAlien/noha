@@ -64,6 +64,36 @@ On 28 December 2026 we compared **History** with RPC for one payment from [`CCD4
 | [`eee3c65f…6c894d27`](https://stellar.expert/explorer/testnet/tx/eee3c65fc6430a2e11087fb2515d01efa00cd58362c199ae02b7d5a26c894d27) | Heartbeat, succeeded in ledger 6,482,912 | `SUCCESS`, ledger 6482912 |
 | [`96a78271…b9869294`](https://stellar.expert/explorer/testnet/tx/96a78271b5083376caf94d392b0212c0bd1ca96d73f9b98b9ea71fc4b9869294) | Sent, succeeded in ledger 6,482,914 | `SUCCESS`, ledger 6482914 |
 
+## Restore in another browser
+
+A backup holds the signing key, so it opens the same account somewhere else. You can check this with your own wallet.
+
+1. In your first browser profile, make [your first payment](../README.md#your-first-payment). Note the address, and the **ML-DSA-44 commitment** in **Security**.
+2. In **Security**, select **Export backup**. Keep the file and the recovery code private and apart from each other.
+3. Open Noha in a second browser profile that never held this wallet. Select **Restore backup**, add the file, enter the code and select **Restore wallet**.
+4. Choose **Visit 5** and select **Unlock**. The address, the commitment and the balance are the same as before.
+5. Send another amount to the same recipient. **History** shows a new heartbeat and a new transfer.
+6. Delete the file and destroy the code if you don't need them any more.
+
+On 28 December 2026 this worked on Stellar testnet with the build that made the [release account](#release-account). The two browsers were separate Chrome processes on one Mac. The backup and its code were deleted afterwards.
+
+- **Smart account in both browsers** [`CCLGDFNDZ7H25CNZIKIRMGYOBF5BYH76OZLGBWTN2JBZJSNDUGJHMPJU`](https://stellar.expert/explorer/testnet/contract/CCLGDFNDZ7H25CNZIKIRMGYOBF5BYH76OZLGBWTN2JBZJSNDUGJHMPJU)
+- **Signer commitment in both browsers** `b8067c22a7a2e7bc2c2187f3a7cb070106af3c9f7a250ebdc5bc37e0b9455899`
+
+| Action | Browser | UTC | Ledger | Balance after | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| You send 0.25 XLM | First, unlocked with Visit 4 | 06:00:11 | 6482790 | 9.75 | [`e74b2f94…c0088e7a`](https://stellar.expert/explorer/testnet/tx/e74b2f94a766115bdfb521793967fdf387ab95a134780a6587ae00a5c0088e7a) |
+| You send a heartbeat | Second, unlocked with Visit 5 | 06:00:41 | 6482796 | 9.75 | [`b73dd75b…f9b4c487`](https://stellar.expert/explorer/testnet/tx/b73dd75b5416ec7bbdca82bc111a6591241af050936552d7111284def9b4c487) |
+| You send 0.50 XLM | Second | 06:00:46 | 6482797 | 9.25 | [`ed72b5e0…30fba8ad`](https://stellar.expert/explorer/testnet/tx/ed72b5e0831efa651489d37453bb4eabef79c8d800e4f3715850273630fba8ad) |
+
+| Way back to a wallet | Tested |
+| --- | --- |
+| Sign out, reload and unlock with a later visit in the same browser | Yes |
+| Restore in another browser on the same computer | Yes |
+| Restore on another computer or a phone | No |
+
+Restoring copies the key. The first browser can still sign, and so can anyone who has both the file and the code.
+
 ## How long it takes
 
 One run of `make demo` from a new clone on 28 December 2026, on a Mac with an M4 chip and 16 GB of memory. Docker had four processors and 4 GB. The Node image and the installed packages were cached. The app itself was built again. Your times depend on your computer, your network and testnet.
