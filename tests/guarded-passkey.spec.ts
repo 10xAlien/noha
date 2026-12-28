@@ -89,7 +89,9 @@ test("A virtual CTAP2 passkey and Field B jointly approve a Guarded payment", as
   const amount = "120.00";
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${localUrl}/?view=security#pair=${pair}`);
-  await expect(page).toHaveURL(`${localUrl}/?view=security`);
+  // This tab was already open, so the link does not reload it. The page reads the secret when it next
+  // connects: the engine drops an unpaired tab after 4 s, and the tab comes back 1.5 s later.
+  await expect(page).toHaveURL(`${localUrl}/?view=security`, { timeout: 15_000 });
   await button("Add passkey").click();
   const dialog = page.getByRole("dialog", { name: "Add a passkey" });
   await dialog.getByRole("button", { name: "Add passkey", exact: true }).click();
