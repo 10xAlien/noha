@@ -251,4 +251,5 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 
 ## 2026-12-28 · Evidence a reader can check
 
+- Rebuild the seven contracts in CI and compare them with the release checksums. A runner on Linux and a Mac produce the same bytes. The README links to the runs on main and claims no status of its own.
 - Keep no exceptions for the secret scanner. The [security guide](SECURITY.md#secret-scan) names each flagged file and shows how to check it.

@@ -16,7 +16,7 @@
 <p align="center">Brain-computer interfaces will change how we use computers. When they become everyday devices, your brain waves could be the most natural way to unlock a wallet and confirm a payment. Noha is that wallet. You can try it today on Stellar testnet.</p>
 <p align="center">An EEG match unlocks a signer on your device. A Stellar smart account limits spending and checks when the signer was last present.</p>
 <p align="center">
-  <a href=".github/workflows/check.yml"><img alt="CI build and test" src="docs/assets/ci.svg"></a>
+  <a href="https://github.com/10xAlien/noha/actions/workflows/check.yml?query=branch%3Amain"><img alt="CI build and test, runs on main" src="docs/assets/ci.svg"></a>
   <a href="LICENSE"><img alt="Apache-2.0" src="docs/assets/licence.svg"></a>
   <a href="deployments/testnet.json"><img alt="Stellar testnet" src="docs/assets/testnet.svg"></a>
 </p>
@@ -197,7 +197,7 @@ The [browser wallet](apps/web/src/lib/browser) runs without a server session. It
 
 ## Tests
 
-Contributors need Node [24.20.0](.node-version), Corepack, uv 0.13.9 and [Rust 1.97.0](rust-toolchain.toml). The [CI workflow](.github/workflows/check.yml) builds the console and contracts, runs checks and opens the Docker walkthrough in a browser.
+Contributors need Node [24.20.0](.node-version), Corepack, uv 0.13.9 and [Rust 1.97.0](rust-toolchain.toml). The [CI workflow](.github/workflows/check.yml) runs these checks on every push, opens the Docker walkthrough in a browser and compares seven rebuilt Wasm files with the [release checksums](contracts/release/SHA256SUMS). See its [runs on main](https://github.com/10xAlien/noha/actions/workflows/check.yml?query=branch%3Amain).
 
 ```sh
 make setup
