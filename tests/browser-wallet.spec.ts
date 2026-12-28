@@ -1033,3 +1033,121 @@ test("a slow ledger shows as loading, and old numbers are marked as delayed", as
   await expect(shell).toContainText(/Ledger 6,442,\d{3}/, { timeout: 30_000 });
   expect(problems).toEqual([]);
 });
+
+test("History shows a receipt in full, and only after a ledger has answered", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await hurry(page);
+  const chain = new FakeTestnet();
+  const shop = Keypair.random().publicKey();
+  chain.accounts.set(shop, 0n);
+  const { shell, press, visit, alert, wallet, problems } = await open(page, chain);
+  const known = chain.sent.length;
+  const receipt = (hash: string) => shell.locator(`tr[data-hash="${hash}"]`);
+  const opener = (hash: string) => receipt(hash).getByRole("button");
+  const whole = shell.locator(".whole-row");
+  const pay = async (xlm: string) => {
+    await visit("Send");
+    await page.getByLabel("Amount in XLM").fill(xlm);
+    await page.getByLabel("Recipient address").fill(shop);
+    await press("Review payment");
+    await press("Approve with EEG");
+  };
+  const hashOf = (i: number) => Buffer.from(chain.sent[i]?.hash() ?? []).toString("hex");
+
+  // The heartbeat lands, and no answer comes for the payment that follows it.
+  chain.intercept = (method) =>
+    method === "getTransaction" && chain.sent.length === known + 2
+      ? reply({
+          status: "NOT_FOUND",
+          latestLedger: chain.ledger,
+          latestLedgerCloseTime: String(chain.now),
+        })
+      : undefined;
+  await pay("0.25");
+  await expect(alert).toContainText("has not confirmed this transaction yet", { timeout: 90_000 });
+  const [heartbeat, payment] = [hashOf(known), hashOf(known + 1)];
+  await expect(alert.getByRole("link")).toHaveAttribute("href", `${explorer}/tx/${payment}`);
+  await visit("History");
+  await expect(receipt(heartbeat)).toBeVisible();
+  await expect(receipt(payment)).toHaveCount(0);
+  await expect(shell).not.toContainText("Succeeded");
+
+  // Then a ledger includes it. The wallet finds it by itself and has not paid again.
+  chain.intercept = undefined;
+  chain.getTransaction({ hash: payment });
+  await expect(receipt(payment)).toBeVisible({ timeout: 60_000 });
+  expect(chain.sent).toHaveLength(known + 2);
+  expect(transfers(chain).slice(1)).toEqual([[wallet, shop, 2_500_000n]]);
+
+  // The ledger closes too late for the next payment. It holds that transaction, and undid it.
+  chain.intercept = (method) => {
+    if (method === "getTransaction" && chain.sent.length === known + 4) {
+      chain.intercept = undefined;
+      chain.now += 100;
+    }
+    return undefined;
+  };
+  await pay("0.5");
+  await expect(alert).toBeVisible({ timeout: 90_000 });
+  const late = hashOf(known + 3);
+  expect(transfers(chain)).toHaveLength(2);
+  await visit("History");
+  await expect(receipt(late)).toContainText("Refused");
+
+  // The keyboard opens one receipt at a time. Each gives the answer that RPC gives for its hash.
+  for (const hash of [heartbeat, late, payment]) {
+    await opener(hash).focus();
+    await page.keyboard.press("Enter");
+    await expect(opener(hash)).toHaveAttribute("aria-expanded", "true");
+    await expect(whole).toHaveCount(1);
+    const { status, ledger } = chain.getTransaction({ hash }) as { status: string; ledger: number };
+    expect(status).toBe(hash === late ? "FAILED" : "SUCCESS");
+    await expect(whole).toContainText(
+      `${hash === late ? "Failed" : "Succeeded"} in ledger ${ledger.toLocaleString("en-US")} on `,
+    );
+    await expect(whole).toContainText(hash);
+  }
+  await expect(whole).toContainText(`To${shop}`);
+  await whole.getByRole("button", { name: "Copy" }).click();
+  await expect(whole.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(payment);
+  await expect(receipt(payment).getByRole("link")).toHaveAttribute(
+    "href",
+    `${explorer}/tx/${payment}`,
+  );
+
+  // Nothing is cut off, and nothing runs out of the page.
+  for (const width of [320, 390, 768, 860, 1080, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(whole).toBeVisible();
+    const spill = await shell.locator(".page.hist").evaluate((list) => {
+      const wide = (el: Element) => el.scrollWidth - el.clientWidth;
+      return [list, ...list.querySelectorAll(".whole-row dd")].map(wide);
+    });
+    expect(
+      spill.filter((over) => over > 0),
+      `at ${width}px`,
+    ).toEqual([]);
+    for (const target of [opener(payment), whole.getByRole("button")])
+      expect((await target.boundingBox())?.height, `at ${width}px`).toBeGreaterThanOrEqual(44);
+    // The time under the name stays inside its row.
+    const [time, line] = [receipt(payment).locator(".narrow"), receipt(payment)];
+    if (await time.isVisible()) {
+      const [low, edge] = [await time.boundingBox(), await line.boundingBox()];
+      if (!low || !edge) throw Error("No row on screen");
+      expect(edge.y + edge.height - (low.y + low.height), `at ${width}px`).toBeGreaterThan(5);
+    }
+  }
+  await opener(payment).click();
+  await expect(whole).toHaveCount(0);
+
+  // Recent activity stays as short as it was.
+  await visit("Wallet");
+  await expect(shell.locator(".low tbody tr")).toHaveCount(3);
+  await expect(shell.locator(".low tbody button")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});

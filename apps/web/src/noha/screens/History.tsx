@@ -19,7 +19,12 @@ export function History({ d, s }: Part) {
         </span>
       ))}
       <section className={cx("page hist", cls)}>
-        {activity.length ? <Receipts rows={activity} fresh={s.fresh} /> : <Nothing s={s} />}
+        {activity.length ? (
+          // Two of the six columns leave the table where noha.css hides .wide-only.
+          <Receipts rows={activity} fresh={s.fresh} columns={d.w > 859 ? 6 : 4} />
+        ) : (
+          <Nothing s={s} />
+        )}
       </section>
     </>
   );

@@ -4,7 +4,7 @@ Each link opens a transaction or contract on Stellar Expert. Testnet erases its 
 
 ## Release account
 
-On 28 December 2026 a local build of this release ran in new Chrome profiles on macOS. It enrolled participant 5 with Visit 2 and unlocked with Visit 4. The [independent RPC checks](../tests/journey-chain.ts) confirmed each amount, recipient, status and balance.
+On 28 December 2026 a local build of commit `d68feb6` ran in new Chrome profiles on macOS. Later commits in this release changed text and how **History** shows a receipt, not how the wallet signs or pays. The run enrolled participant 5 with Visit 2 and unlocked with Visit 4. The [independent RPC checks](../tests/journey-chain.ts) confirmed each amount, recipient, status and balance.
 
 - **Smart account** [`CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY`](https://stellar.expert/explorer/testnet/contract/CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY)
 - **Helper, fee payer and only merchant** [`GBSWG4UXVFBUZOVZIICQ36LPNWAPCTP757TEHQ7EVOU5IIAB264ZG54H`](https://stellar.expert/explorer/testnet/account/GBSWG4UXVFBUZOVZIICQ36LPNWAPCTP757TEHQ7EVOU5IIAB264ZG54H)
@@ -28,6 +28,41 @@ Two new browser profiles on the same day replayed the same recording. Each made 
 | The second wallet sends 1 XLM | 05:53:31 | 6482710 | 11.00 | 9.00 | [`80bc7c6d…2eb6c83d`](https://stellar.expert/explorer/testnet/tx/80bc7c6d742631c84022c95ee9092cfdd0d538012871e4b733e618b92eb6c83d) |
 | The first wallet sends a heartbeat | 05:53:46 | 6482713 | 11.00 | 9.00 | [`3f58c970…e0827ccc`](https://stellar.expert/explorer/testnet/tx/3f58c9706cbdc9a72ea36a31a6a0882fb1c9c843f08a6f98a1e7f308e0827ccc) |
 | The first wallet returns 0.25 XLM | 05:53:51 | 6482714 | 10.75 | 9.25 | [`9bc1f72d…70650e80`](https://stellar.expert/explorer/testnet/tx/9bc1f72dec32349af358bb1505f25ed0df72b4708f65cf20e2f41ffd70650e80) |
+
+## Check a transaction without the explorer
+
+Stellar Expert indexes testnet on its own schedule. It can show "Transaction not found" for a payment that a ledger already holds. In **History**, select a row's name to see its full hash, ledger and result. The wallet read all three from Stellar RPC. It lists a transaction only after a ledger has answered for it.
+
+You can ask RPC yourself. Copy the hash from that row. This request only reads. It signs and sends nothing.
+
+```sh
+HASH=paste-the-hash-here
+curl -s https://soroban-testnet.stellar.org -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getTransaction","params":{"hash":"'"$HASH"'"}}' |
+  grep -oE '"(status|ledger|createdAt|oldestLedger)":"?[A-Z_0-9]+"?'
+```
+
+| Answer | What it means |
+| --- | --- |
+| `SUCCESS` | That ledger holds the transaction and applied it. |
+| `FAILED` | That ledger holds the transaction and undid it. No test XLM left your account. The helper still paid the network fee. |
+| `NOT_FOUND` with ledger 0 | RPC doesn't know. The transaction may still be waiting, or it may be older than `oldestLedger`. This is not a failure, and a hash alone is not a success. |
+
+Testnet RPC keeps about seven days. For older transactions ask Horizon, which answers with `"successful"` and the ledger.
+
+```sh
+curl -s "https://horizon-testnet.stellar.org/transactions/$HASH" |
+  grep -oE '"(successful|ledger|created_at)": *("[^"]*"|[a-z0-9]+)'
+```
+
+If the wallet says that Stellar has not confirmed a payment yet, the payment can still go through. The wallet doesn't pay again by itself. Look in **History** before you send another, or ask RPC. The message ends in a link, and the hash is the last part of its address. A payment that no ledger included within four minutes has expired and can't go through any more.
+
+On 28 December 2026 we compared **History** with RPC for one payment from [`CCD4WOGFJTOLLCE4VOQW4VD4756D5JKMO7PTCKEFOTLWVIZYEZLSEJQQ`](https://stellar.expert/explorer/testnet/contract/CCD4WOGFJTOLLCE4VOQW4VD4756D5JKMO7PTCKEFOTLWVIZYEZLSEJQQ), with a local build of this release.
+
+| Transaction | **History** says | RPC says |
+| --- | --- | --- |
+| [`eee3c65f…6c894d27`](https://stellar.expert/explorer/testnet/tx/eee3c65fc6430a2e11087fb2515d01efa00cd58362c199ae02b7d5a26c894d27) | Heartbeat, succeeded in ledger 6,482,912 | `SUCCESS`, ledger 6482912 |
+| [`96a78271…b9869294`](https://stellar.expert/explorer/testnet/tx/96a78271b5083376caf94d392b0212c0bd1ca96d73f9b98b9ea71fc4b9869294) | Sent, succeeded in ledger 6,482,914 | `SUCCESS`, ledger 6482914 |
 
 ## How long it takes
 

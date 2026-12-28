@@ -41,7 +41,7 @@ This release is for people who evaluate wallets. It lets you test how a brain re
 2. **Unlock** with **Visit 4**. Keep the **2 XLM** daily agent limit and select **Create and fund**. Friendbot funds a helper, which sends **10 test XLM** to your new smart account and pays its fees.
 3. Open **Agent guardrails** and copy the address under **Allowed merchant**. It belongs to your own helper.
 4. Open **Send**, paste the address and enter **0.25**. Select **Review payment**, check the amount and the full address, then select **Approve with EEG**. The balance falls from **10.00** to **9.75 XLM**.
-5. Open **History**. **Heartbeat** and **Sent** are two separate transactions, and each row opens Stellar Expert.
+5. Open **History**. **Heartbeat** and **Sent** are two separate transactions. Select a name for its full hash, ledger and result, or the link for Stellar Expert.
 
 This is a payment from you to your own helper. It is not a deposit from outside. For that, use two wallets.
 
@@ -128,7 +128,8 @@ Each error says what happened and what to do next. The small line below it holds
 | --- | --- | --- |
 | **Friendbot could not fund your helper** | The testnet faucet is down or busy. Your account plan is saved. | Wait a few minutes, then select **Try again**. |
 | **Stellar testnet is not answering** or **is limiting requests** | The public RPC is down or rate-limits your network. The app has already retried for about 15 seconds. | Check your connection, then select **Try again**. |
-| **Stellar has not confirmed this transaction yet** | The transaction was sent, but no ledger has included it. | Check **History** before you send again. |
+| **Stellar has not confirmed this transaction yet** | The transaction was sent, but no ledger has included it. | Check **History** before you send again, or [ask Stellar RPC](docs/BROWSER_RECEIPTS.md#check-a-transaction-without-the-explorer). |
+| Stellar Expert shows **Transaction not found** | The explorer has not indexed the transaction yet. | Select the row's name in **History** for the result, or [ask Stellar RPC](docs/BROWSER_RECEIPTS.md#check-a-transaction-without-the-explorer). |
 | **Stellar reset its testnet** | A [testnet reset](https://developers.stellar.org/docs/networks) erased every account and contract. | Select **Resume setup**. The app deploys the verifier from the committed Wasm and creates your wallet again at the same address. Earlier balances and receipts are gone. |
 | `make demo` does not start | Docker is not running or a port is taken. | Run `make doctor`. |
 
@@ -259,7 +260,7 @@ BASE_URL=http://localhost:3000 make test-journey
 BASE_URL=https://noha.network make test-journey
 ```
 
-Run `make test-failures` to drive the built wallet over a simulated testnet. It covers the move from the landing page, payments, the agent, all ten attacks, backup and restore, keyboard use and windows from 320 to 1920 pixels. It then breaks the testnet and checks that the app recovers from archived contracts, outages, refused fees and a reset.
+Run `make test-failures` to drive the built wallet over a simulated testnet. It covers the move from the landing page, payments, receipts, the agent, all ten attacks, backup and restore, keyboard use and windows from 320 to 1920 pixels. It then breaks the testnet and checks that the app recovers from archived contracts, outages, refused fees and a reset.
 
 For the offline walkthrough, start `NOHA_MOCK=1 make demo` and run `NOHA_EXPECT_MODE=MOCK make test-demo`. Run `node scripts/check-links.mjs` to check the documentation and app links.
 

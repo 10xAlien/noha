@@ -256,6 +256,7 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Name what the wallet uses today apart from what is archived. The README lists one dated account with the code that RPC returned for it. The V1 contracts keep their evidence in a section of their own.
 - Say that Docker serves a static wallet and deploys nothing. Your browser creates the account.
 - Ship the Phosphor licence beside the website icons, so both static builds carry it. The text is the project's own.
+- Let a row in **History** open to its full hash, ledger and result, because the explorer can lag behind. A row exists only after a ledger has answered, and its result is what that ledger said. The wallet never sends a payment again by itself. **Recent activity** stays as short as it was.
 
 ## 2026-12-28 · A shorter way to a real payment
 

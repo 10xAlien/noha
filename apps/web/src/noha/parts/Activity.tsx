@@ -1,6 +1,6 @@
 /* Receipts, in Recent activity and in History. */
-import type { CSSProperties } from "react";
-import { ledger, short, signed, txLink, when } from "../format";
+import { type CSSProperties, Fragment, useState } from "react";
+import { ledger, moment, short, signed, txLink, when } from "../format";
 import { isMoney, sizeOf } from "../poses";
 import { cx, group, type Part } from "../view";
 import type { Activity as Row } from "../wallet";
@@ -13,7 +13,68 @@ const Amount = ({ text }: { text: string }) => (
   </span>
 );
 
-export function Receipts({ rows, fresh }: { rows: Row[]; fresh: string[] }) {
+/**
+ * What a row cuts short, for when the explorer has not caught up. Only a ledger's answer counts as a result:
+ * a hash alone says nothing, and neither does the absence of a refusal.
+ */
+function Whole({ a, columns }: { a: Row; columns: number }) {
+  const [copy, setCopy] = useState("Copy");
+  return (
+    <tr className="whole-row">
+      <td colSpan={columns}>
+        <dl>
+          <div className="fact">
+            <dt>Result</dt>
+            <dd className="t">
+              {a.ledger
+                ? `${a.refused ? "Failed" : "Succeeded"} in ledger ${ledger(a.ledger)} on ${moment(a.at)}`
+                : "No ledger has answered yet."}
+            </dd>
+          </div>
+          <div className="fact">
+            <dt>
+              Transaction hash
+              <button
+                type="button"
+                onClick={() =>
+                  navigator.clipboard.writeText(a.hash).then(
+                    () => setCopy("Copied"),
+                    () => setCopy("Select it to copy"),
+                  )
+                }
+              >
+                {copy}
+              </button>
+            </dt>
+            <dd>{a.hash}</dd>
+          </div>
+          {a.counterparty && (
+            <div className="fact">
+              <dt>{a.kind === "Received" ? "From" : "To"}</dt>
+              <dd>{a.counterparty}</dd>
+            </div>
+          )}
+        </dl>
+      </td>
+    </tr>
+  );
+}
+
+/** With a number of `columns`, every row can open and show the whole receipt. */
+export function Receipts({
+  rows,
+  fresh,
+  columns,
+}: {
+  rows: Row[];
+  fresh: string[];
+  columns?: number;
+}) {
+  const [open, setOpen] = useState("");
+  // A row gets its event ID a moment after its hash. It stays the same row, open and in focus.
+  const keys = rows.map(({ hash, id }, i) =>
+    rows.findIndex((row) => row.hash === hash) === i ? hash : id,
+  );
   return (
     <table className="receipts">
       <thead>
@@ -35,36 +96,48 @@ export function Receipts({ rows, fresh }: { rows: Row[]; fresh: string[] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((a) => (
-          <tr
-            key={a.id}
-            data-hash={a.hash}
-            className={fresh.includes(a.hash) ? "fresh" : undefined}
-          >
-            <th scope="row">
-              {a.kind}
-              <span className="m narrow">{when(a.at)}</span>
-            </th>
-            <td>
-              <span className="m" title={a.counterparty}>
-                {a.counterparty ? short(a.counterparty) : ""}
-              </span>
-            </td>
-            <td className="wide-only">
-              <span className="m">{when(a.at)}</span>
-            </td>
-            <td className="wide-only">
-              <span className="m">{ledger(a.ledger)}</span>
-            </td>
-            <td className="tx">
-              <a href={txLink(a.hash)} title={a.hash} target="_blank" rel="noreferrer">
-                <span>{short(a.hash)}</span> <Out />
-              </a>
-            </td>
-            <td className="r">
-              <Amount text={a.refused ? "Refused" : signed(a.amount)} />
-            </td>
-          </tr>
+        {rows.map((a, i) => (
+          <Fragment key={keys[i]}>
+            <tr data-hash={a.hash} className={fresh.includes(a.hash) ? "fresh" : undefined}>
+              <th scope="row">
+                {columns ? (
+                  <button
+                    type="button"
+                    aria-expanded={open === keys[i]}
+                    onClick={() => setOpen(open === keys[i] ? "" : (keys[i] ?? ""))}
+                  >
+                    {a.kind}
+                    <svg viewBox="0 0 13 13" aria-hidden="true">
+                      <path d="M3 5l3.5 3.5L10 5" />
+                    </svg>
+                  </button>
+                ) : (
+                  a.kind
+                )}
+                <span className="m narrow">{when(a.at)}</span>
+              </th>
+              <td>
+                <span className="m" title={a.counterparty}>
+                  {a.counterparty ? short(a.counterparty) : ""}
+                </span>
+              </td>
+              <td className="wide-only">
+                <span className="m">{when(a.at)}</span>
+              </td>
+              <td className="wide-only">
+                <span className="m">{ledger(a.ledger)}</span>
+              </td>
+              <td className="tx">
+                <a href={txLink(a.hash)} title={a.hash} target="_blank" rel="noreferrer">
+                  <span>{short(a.hash)}</span> <Out />
+                </a>
+              </td>
+              <td className="r">
+                <Amount text={a.refused ? "Refused" : signed(a.amount)} />
+              </td>
+            </tr>
+            {columns && open === keys[i] && <Whole a={a} columns={columns} />}
+          </Fragment>
         ))}
       </tbody>
     </table>
