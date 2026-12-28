@@ -260,6 +260,8 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Show recovery as three separate cases: the same browser, another browser and another device. Only the first two were tested.
 - Compare the owner with the agent on one account, one recipient and one expired heartbeat. The guide names the helper as the merchant and claims no real shop. It keeps the simulated clock test apart from the testnet run.
 - `make verify-browser-replay` rebuilds the shipped replay in a temporary folder and compares it with the app's copy. It never downloads and never writes to the app. A missing recording is reported as not checked, which is not a pass.
+- Keep the text for the Build page in [submission.md](submission.md). It names what is replayed in its second paragraph, dates its receipts and lists every simulated part in one table. The owner pastes it by hand.
+- Use one video as the trailer and the demo, and say so next to the link. One of its screens still says **Four checks on every payment**, so the README and the Build text correct that.
 
 ## 2026-12-28 · A shorter way to a real payment
 

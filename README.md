@@ -88,7 +88,7 @@ These are small studies of repeated recordings. [Methods, failures and limits](d
 
 ## Demo video
 
-[Watch on YouTube](https://youtu.be/xZwcbyHzh7s) (0:45). The video shows the interface with sample data. The [live app](https://noha.network/?view=onboarding) sends real Stellar testnet transactions.
+[Watch on YouTube](https://youtu.be/xZwcbyHzh7s) (0:45). The **Trailer** and **Demo video** badges open this same video. It shows the interface with sample data. One screen in it says **Four checks on every payment**. Those four are for payments you approve. Your agent has limits of its own. The [live app](https://noha.network/?view=onboarding) sends real Stellar testnet transactions.
 
 ## Quick start
 
@@ -146,7 +146,7 @@ Noha is for the first people to wear a brain-computer interface every day. Their
 
 ## Why it matters
 
-A background agent can keep asking a wallet to spend after its owner leaves. Noha gives delegated spending a merchant, an expiry and a daily budget. The account also enforces a 90-second presence window on owner payments. Compare the [accepted payment and expired attempt](deployments/expiry.json), or repeat the boundary check with `make proof-control`.
+A background agent can keep asking a wallet to spend after its owner leaves. Noha gives delegated spending a merchant, an expiry and a daily budget. The account also refuses your own payment when your last signed heartbeat is more than 90 seconds old. Compare the [accepted payment and expired attempt](deployments/expiry.json), or repeat the boundary check with `make proof-control`.
 
 ## How it works
 
@@ -183,7 +183,7 @@ The [account](contracts/noha-guarded/src/lib.rs) measures heartbeat age using le
 | **MOCK** | `NOHA_MOCK=1 make demo` or `make dev` | Synthetic signals, simulated balances and local controls. No ledger submissions. |
 | **LIVE** | `make live` on the host with a [Muse S Athena and local LSL publisher](docs/LIVE.md) | Consent, contact checks, measured wake state, blink prompts and local signing. Physical headset validation remains open. |
 
-In the wallet, **Transparency** lists what is replayed, local, drawn, simulated or on testnet. **Simulated** marks the software admin factors used for real agent revocation and a fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The website's [presence window](https://noha.network/site/how-it-works#step-5) is an illustration. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
+In the wallet, **Transparency** lists what is replayed, local, drawn, simulated or on testnet. **Simulated** marks the software admin factors used for real agent revocation and a fee-payer compromise that assumes access to a test key. The EEG controls use deliberately modified inputs. The website's [heartbeat window](https://noha.network/site/how-it-works#step-5) is an illustration. The [recorded walkthrough](apps/web/src/app/demo/page.tsx) uses simulated payments. The two-minute research film covers an earlier lab study. A wake estimate cannot establish a medical diagnosis.
 
 ## Attack Lab
 
@@ -295,7 +295,7 @@ The public app ships derived features. It needs no headset access or upload of p
 
 ## Datasets and licences
 
-The demo uses derived features from Richard Sugden's HEROIC Muse 2 recordings (CC BY 4.0) and a separate Bitbrain Open Access Sleep recording by López-Larraz et al. (CC0). The browser checks the [pinned SHA-256](apps/web/src/lib/browser/replay-manifest.json) before matching. See [dataset credits, checksums and licences](docs/datasets.md) for all studies.
+The demo uses derived features from Richard Sugden's HEROIC Muse 2 recordings (CC BY 4.0) and a separate Bitbrain Open Access Sleep recording by López-Larraz et al. (CC0). The browser checks the [pinned SHA-256](apps/web/src/lib/browser/replay-manifest.json) before matching. `make verify-browser-replay` [rebuilds the features](docs/datasets.md#reproduce-it) from the public recordings and compares them. See [dataset credits, checksums and licences](docs/datasets.md) for all studies.
 
 ## Tech stack
 

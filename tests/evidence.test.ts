@@ -220,7 +220,8 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
   const site = ["kit.tsx", "page.tsx", "pages.tsx", "steps.tsx"]
     .map((f) => read(`apps/web/src/app/site/${f}`))
     .join("\n");
-  const docs = `${readme}\n${site}\n${read("apps/web/src/app/demo/page.tsx")}`;
+  const submission = read("docs/submission.md");
+  const docs = `${readme}\n${submission}\n${site}\n${read("apps/web/src/app/demo/page.tsx")}`;
   const journal = read("docs/TRANSACTIONS.md");
   const receipts = read("docs/BROWSER_RECEIPTS.md");
   const onchain = read("docs/onchain.md");
@@ -254,6 +255,7 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
     contracts.allowlist.contractId,
   ];
   expect(new Set(readme.match(/\bC[A-Z2-7]{55}\b/g))).toEqual(new Set(expected));
+  for (const id of submission.match(/\bC[A-Z2-7]{55}\b/g) ?? []) expect(expected).toContain(id);
   for (const id of [
     muse.receipts.payment.hash,
     singleDate.receipts.payment.hash,
