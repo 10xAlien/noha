@@ -1,11 +1,55 @@
 # Browser wallet receipts
 
-On 18 December 2026 the same [Playwright journey](../tests/journey.spec.ts) ran against [Vercel](https://noha-stellar.vercel.app) and a fresh clone started with `make demo`. Both used public recordings and Stellar testnet. Each link opens a transaction or contract on Stellar Expert.
+Each link opens a transaction or contract on Stellar Expert. Testnet erases its history from time to time, so a link can stop working. Every run used public recordings and disposable accounts.
+
+## Release account
+
+On 28 December 2026 a local build of this release ran in new Chrome profiles on macOS. It enrolled participant 5 with Visit 2 and unlocked with Visit 4. The [independent RPC checks](../tests/journey-chain.ts) confirmed each amount, recipient, status and balance.
+
+- **Smart account** [`CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY`](https://stellar.expert/explorer/testnet/contract/CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY)
+- **Helper, fee payer and only merchant** [`GBSWG4UXVFBUZOVZIICQ36LPNWAPCTP757TEHQ7EVOU5IIAB264ZG54H`](https://stellar.expert/explorer/testnet/account/GBSWG4UXVFBUZOVZIICQ36LPNWAPCTP757TEHQ7EVOU5IIAB264ZG54H)
+
+| Action | UTC | Ledger | Status | Balance after | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| Create the smart account | 05:52:21 | 6482696 | `SUCCESS` | 0.00 | [`e6a72439…ad6253b4`](https://stellar.expert/explorer/testnet/tx/e6a72439f7871df247a82e261610aa9c093859a2faa230fdf2c572e3ad6253b4) |
+| Deposit 10 XLM from the helper | 05:52:31 | 6482698 | `SUCCESS` | 10.00 | [`cdef0aef…ab27eab9`](https://stellar.expert/explorer/testnet/tx/cdef0aef8dfce9cd9e4401e6c4bcfa980aa19b19a428c314b62b40dbab27eab9) |
+| Send a heartbeat | 05:52:46 | 6482701 | `SUCCESS` | 10.00 | [`e12e3370…c5fe7c56`](https://stellar.expert/explorer/testnet/tx/e12e3370984f85a9d95aeb29dd8752580fae1c23f6e520bada56d489c5fe7c56) |
+| You send 0.25 XLM to the helper | 05:52:51 | 6482702 | `SUCCESS` | 9.75 | [`d57c3d77…936b7691`](https://stellar.expert/explorer/testnet/tx/d57c3d77c73a61e5cb0ec27182128f5ea8e773ac726fe8dc6dd126f4936b7691) |
+
+The payment used the address under **Allowed merchant**, copied from the screen. It went to the wallet's own helper, so it shows an owner payment and not a deposit from outside.
+
+## Two wallets
+
+Two new browser profiles on the same day replayed the same recording. Each made its own signing key, so they got different accounts, [`CD3WV7DKG7UG5IWYXGC34OBUN27KLNA6B6OPQNRYWC5WPLL7SPE536AV`](https://stellar.expert/explorer/testnet/contract/CD3WV7DKG7UG5IWYXGC34OBUN27KLNA6B6OPQNRYWC5WPLL7SPE536AV) and [`CAVBCP2IHISHYC5RECOTDWYFVJOEF4SUT7KJKW5Y6S4UTH7PPHCABX6B`](https://stellar.expert/explorer/testnet/contract/CAVBCP2IHISHYC5RECOTDWYFVJOEF4SUT7KJKW5Y6S4UTH7PPHCABX6B).
+
+| Action | UTC | Ledger | First wallet | Second wallet | Transaction |
+| --- | --- | --- | --- | --- | --- |
+| Both are created and funded | | | 10.00 | 10.00 | |
+| The second wallet sends 1 XLM | 05:53:31 | 6482710 | 11.00 | 9.00 | [`80bc7c6d…2eb6c83d`](https://stellar.expert/explorer/testnet/tx/80bc7c6d742631c84022c95ee9092cfdd0d538012871e4b733e618b92eb6c83d) |
+| The first wallet sends a heartbeat | 05:53:46 | 6482713 | 11.00 | 9.00 | [`3f58c970…e0827ccc`](https://stellar.expert/explorer/testnet/tx/3f58c9706cbdc9a72ea36a31a6a0882fb1c9c843f08a6f98a1e7f308e0827ccc) |
+| The first wallet returns 0.25 XLM | 05:53:51 | 6482714 | 10.75 | 9.25 | [`9bc1f72d…70650e80`](https://stellar.expert/explorer/testnet/tx/9bc1f72dec32349af358bb1505f25ed0df72b4708f65cf20e2f41ffd70650e80) |
+
+## How long it takes
+
+One run of `make demo` from a new clone on 28 December 2026, on a Mac with an M4 chip and 16 GB of memory. Docker had four processors and 4 GB. The Node image and the installed packages were cached. The app itself was built again. Your times depend on your computer, your network and testnet.
+
+| From | To | Seconds |
+| --- | --- | --- |
+| `make demo` | First page over HTTP | 21 |
+| Opening the page | Controls ready to use | 0.4 |
+| **Create and fund** | 10.00 XLM on screen | 26 |
+| **Approve with EEG** | [`bff76772…93b73624`](https://stellar.expert/explorer/testnet/tx/bff7677228be175b39f2c4f8fd06acc1dc31c1889ccac161485b9c6793b73624) confirmed, after its heartbeat | 15 |
+
+A first build also downloads the Node image and the packages. That was not timed.
+
+## 18 December 2026
+
+On 18 December 2026 the same [Playwright journey](../tests/journey.spec.ts) ran against [Vercel](https://noha-stellar.vercel.app) and a fresh clone started with `make demo`. Both used public recordings and Stellar testnet.
 
 - **Vercel** [`CDWLNVCXA2ADLV5FFZBJ2YQQMXPMHIABUGJBLAMSBMLUQ3DQL3KRZVLN`](https://stellar.expert/explorer/testnet/contract/CDWLNVCXA2ADLV5FFZBJ2YQQMXPMHIABUGJBLAMSBMLUQ3DQL3KRZVLN)
 - **Docker** [`CDUAEJ34C4WLZITXPA4E6YKSKQPP4GQFA4GZMZ7F56U36OFJ52YYBTHR`](https://stellar.expert/explorer/testnet/contract/CDUAEJ34C4WLZITXPA4E6YKSKQPP4GQFA4GZMZ7F56U36OFJ52YYBTHR)
 
-## Confirmed transactions
+### Confirmed transactions
 
 The [independent RPC checks](../tests/journey-chain.ts) verified the payment amount, recipient, transaction status and account balance. The balance rose from 10 to 11.25 XLM, then fell to 11 after the owner payment. All ten refusal tests left it at 11. The agent payment brought it to 10.90 XLM.
 
@@ -23,7 +67,7 @@ Each run enrolled participant 5 with visit 2, unlocked with visit 4 and reopened
 
 In a separate [20 XLM payment](https://stellar.expert/explorer/testnet/tx/e2507872b288348418f8262b42b76df3ad309dde828288d0ba2be67a04b34391), the hosted wallet sent its entire balance to another smart account. RPC returned zero stroops for the sender after confirmation.
 
-## Attack Lab refusals
+### Attack Lab refusals
 
 Each transaction below reached a ledger with status `FAILED`. For the first six scenarios the browser checks the local refusal, then submits a heartbeat without valid wallet authorization. The ledger confirms that authorization failed. It cannot attest to an EEG reading. See the [control descriptions](../README.md#attack-lab).
 
@@ -40,7 +84,7 @@ Each transaction below reached a ledger with status `FAILED`. For the first six 
 | Expired heartbeat | [`e3d76af8…ec4dd131`](https://stellar.expert/explorer/testnet/tx/e3d76af8fc94c11574a3dbd249cde51c536ab88952b9f14e0ec3062fec4dd131) | [`ef87e523…d213d893`](https://stellar.expert/explorer/testnet/tx/ef87e5238a3dab81371737e991296321c08f93b8a37e650f7dac8302d213d893) |
 | Fee payer alone (simulated compromise) | [`dd580928…164a0491`](https://stellar.expert/explorer/testnet/tx/dd580928d4e7a1bf6b6cd0d9d3e9b578ec7140d1e69aa868e87c7c0b164a0491) | [`91e99a0a…798222f1`](https://stellar.expert/explorer/testnet/tx/91e99a0a5361386512042ef88e6910ffbd8de369d755b36baf205bce798222f1) |
 
-Testnet data can expire. Follow the [walkthrough](../README.md#try-it-in-5-minutes) or run the same journey again with a fresh browser context.
+Testnet data can expire. Follow the [walkthrough](../README.md#try-it) or run the same journey again with a fresh browser context.
 
 ```sh
 BASE_URL=http://localhost:3000 make test-journey

@@ -14,33 +14,50 @@
   <a href="#quick-start"><img alt="Run locally" src="docs/assets/run-locally.svg"></a>
 </p>
 <p align="center">Brain-computer interfaces will change how we use computers. When they become everyday devices, your brain waves could be the most natural way to unlock a wallet and confirm a payment. Noha is that wallet. You can try it today on Stellar testnet.</p>
-<p align="center">An EEG match unlocks a signer on your device. A Stellar smart account limits spending and checks when the signer was last present.</p>
+<p align="center">An EEG match unlocks a signer on your device. A Stellar smart account refuses your payment unless it carries a signed heartbeat from the last 90 seconds.</p>
 <p align="center">
   <a href="https://github.com/10xAlien/noha/actions/workflows/check.yml?query=branch%3Amain"><img alt="CI build and test, runs on main" src="docs/assets/ci.svg"></a>
   <a href="LICENSE"><img alt="Apache-2.0" src="docs/assets/licence.svg"></a>
   <a href="deployments/testnet.json"><img alt="Stellar testnet" src="docs/assets/testnet.svg"></a>
 </p>
 
-## 30-second judge path
+<a id="30-second-judge-path"></a><a id="try-it-in-5-minutes"></a>
 
-> [!TIP]
-> [Open Noha](https://noha.network/?view=onboarding) and select **Judge Mode** for a guided tour. For a real transaction, follow [Try it in 5 minutes](#try-it-in-5-minutes). No headset or existing wallet is required.
+## Try it
+
+This release is for people who evaluate wallets. It lets you test how a brain recording gates a payment signer and check each result on a public ledger. You need a browser, but no headset and no wallet of your own.
 
 > [!IMPORTANT]
-> Stellar testnet only. Noha is unaudited. Use free test XLM and keep your recovery code private. Anyone with access to your browser can replay the same public recordings.
+> Transactions are real and use free test XLM on Stellar testnet. The brain recordings are public and replayed, so they can't prove that a person is present. Anyone who uses your browser profile can replay them too. Noha is unaudited. Never use it with real funds.
 
-## Try it in 5 minutes
+**[Open Noha](https://noha.network/?view=onboarding)**, or start Docker, run `make demo` in a clone of this repository and open [localhost:3000](http://localhost:3000). [Quick start](#quick-start) covers Docker, ports and problems. Then choose one.
 
-1. **Enroll** participant **5** with **Visit 2**. Noha generates a new signing key in your browser. **Testnet** at the top opens the page that says what is real and what is replayed.
-2. **Unlock** with participant **5**, **Visit 4**. Keep the **2 XLM** daily agent limit or set your own. Select **Create and fund**. Friendbot funds a helper that sends **10 test XLM** to your new smart account and pays its transaction fees.
-3. **Receive** shows your `C…` address and QR code. From a second testnet wallet that supports contract addresses, send **1 XLM** to that address. You can open Noha in another browser profile for the second wallet. The balance updates to **11 XLM**. **Fund with Friendbot** is an optional extra 10 XLM deposit.
-4. **Send** **0.25 XLM** back to the sender. Enter the recipient's `G…` or `C…` address, select **Review payment**, check the amount and the full address and choose **Approve with EEG**. Noha submits a heartbeat and a separate transfer.
-5. In **History**, open the incoming and outgoing transfers on Stellar Expert. Return to **Wallet** and check the **10.75 XLM** balance.
-6. In **Security**, select **Export backup** and store the recovery code separately from the file. **Sign out**, reload and **Unlock** with participant **5**, **Visit 5**. Check that the address is unchanged.
-7. In **Attack Lab**, choose **Run** beside **Forged signature**. **Refused** opens the failed transaction on Stellar Expert. Try the others, or **Run all ten**. **Agent guardrails** shows what your agent can still spend today.
-8. Open **Judge Mode** for a guided review. **Transparency** explains the evidence behind the checks.
+- **Judge Mode** is a guided tour. It sends nothing.
+- **Create and fund** makes a disposable wallet. Its payments are real testnet transactions.
 
-For [Stellar Lab](https://lab.stellar.org/), select **Testnet** and invoke `transfer` on the native XLM contract `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Set `from` to your funded testnet sender, `to` to Noha's `C…` address and `amount` to `10000000` stroops for 1 XLM. Sign with the sender and submit. A classic payment form that accepts only `G…` destinations cannot pay a smart account.
+### Your first payment
+
+1. **Enroll** participant **5** with **Visit 2**. Your browser makes a random signing key. **Testnet** at the top opens the page that says what is real and what is replayed.
+2. **Unlock** with **Visit 4**. Keep the **2 XLM** daily agent limit and select **Create and fund**. Friendbot funds a helper, which sends **10 test XLM** to your new smart account and pays its fees.
+3. Open **Agent guardrails** and copy the address under **Allowed merchant**. It belongs to your own helper.
+4. Open **Send**, paste the address and enter **0.25**. Select **Review payment**, check the amount and the full address, then select **Approve with EEG**. The balance falls from **10.00** to **9.75 XLM**.
+5. Open **History**. **Heartbeat** and **Sent** are two separate transactions, and each row opens Stellar Expert.
+
+This is a payment from you to your own helper. It is not a deposit from outside. For that, use two wallets.
+
+### Pay between two wallets
+
+1. Open Noha in another browser profile and create a second wallet the same way. Both replay the same recording, but each makes its own key and gets its own address.
+2. Copy the first wallet's `C…` address from **Receive**. Send **1 XLM** to it from the second wallet. A new first wallet goes from **10** to **11 XLM**.
+3. From the first wallet, send **0.25 XLM** back to the second wallet's `C…` address. The first wallet now holds **10.75 XLM**.
+
+Any testnet wallet that can pay a contract address works as the second one. In [Stellar Lab](https://lab.stellar.org/), select **Testnet** and invoke `transfer` on the native XLM contract `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Set `from` to your funded testnet sender, `to` to Noha's `C…` address and `amount` to `10000000` stroops for 1 XLM. Sign with the sender and submit. A classic payment form that accepts only `G…` destinations cannot pay a smart account.
+
+### Then try to break it
+
+- **Attack Lab.** Select **Run** beside **Forged signature**. **Refused** opens the failed transaction on Stellar Expert. It proves that Stellar refused that authorization. It cannot show who was at the keyboard. **Run all ten** tries the rest.
+- **Backup.** In **Security**, select **Export backup**. Keep the recovery code private and apart from the file. **Sign out**, reload and **Unlock** with **Visit 5**. The address is unchanged.
+- **Transparency** shows the evidence behind each check.
 
 ## Demo video
 
@@ -48,15 +65,18 @@ For [Stellar Lab](https://lab.stellar.org/), select **Testnet** and invoke `tran
 
 ## Quick start
 
-With Docker and Compose running, run this command from the repository root.
+You need Docker with Compose. Start it, then run these from the repository root.
 
 ```sh
+make doctor
 make demo
 ```
 
-Open [localhost:3000](http://localhost:3000) and follow the [walkthrough](#try-it-in-5-minutes). Without Make, use `docker compose up`. Both build the [same service](compose.yaml). The first build downloads dependencies. Public EEG features ship with the app. Press Ctrl-C to stop.
+`make doctor` checks Docker, Compose, ports 3000 and 8787, the testnet RPC and Friendbot. Each line that starts with **FIX** says what to do. If it can't reach Docker, run `docker context show` to see which daemon your terminal uses and `docker info` to see whether that one is running. Any local daemon works.
 
-The wallet needs no API keys, environment file, local Stellar installation or private recording. Run `make doctor` to diagnose Docker, ports or public testnet connectivity. If a confirmation takes longer than expected, check **History** before submitting again.
+When `make demo` prints **Open http://localhost:3000**, open [that address](http://localhost:3000) and follow [Try it](#try-it). Without Make, use `docker compose up`. Both build the [same service](compose.yaml). The first build downloads a Node image and the packages. [Measured start-up times](docs/BROWSER_RECEIPTS.md#how-long-it-takes) say what was cached. Public EEG features ship with the app. Press Ctrl-C to stop.
+
+The wallet needs no API keys, environment file, local Stellar installation or private recording. If a confirmation takes longer than expected, check **History** before submitting again.
 
 ### Optional overrides
 
@@ -64,7 +84,7 @@ Use shell variables or copy [.env.example](.env.example) to `.env`. Run `make de
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `NOHA_PORT` | `3000` | Local web port. Changing the port changes the browser origin. Export a backup first. |
+| `NOHA_PORT` | `3000` | Local web port. The browser keeps a separate wallet for each address, so a new port starts without yours. Export a backup first. |
 | `NOHA_MOCK` | `0` | Set to `1` to run the offline simulator with synthetic signals and no testnet submissions. |
 | `NOHA_ENGINE_PORT` | `8787` | Loopback port reserved by Compose for the optional mock engine. |
 | `NOHA_BROWSER` | Auto | Optional Playwright channel for `make test-journey`. Uses installed Chrome on macOS or Playwright Chromium. |
@@ -72,7 +92,7 @@ Use shell variables or copy [.env.example](.env.example) to `.env`. Run `make de
 
 ### Returning to your wallet
 
-Use the same browser profile and URL. **Unlock** with a later visit of your enrolled participant. **Sign out** locks the current session. The encrypted vault in IndexedDB survives a reload. Docker also saves a ciphertext copy in the `vaults` volume. Its device key stays in the browser.
+Use the same browser profile and address. `localhost:3000`, `127.0.0.1:3000` and `noha.network` each keep their own wallet. **Unlock** with a later visit of your enrolled participant. **Sign out** locks the current session. The encrypted vault in IndexedDB survives a reload. Docker also saves a ciphertext copy in the `vaults` volume. Its device key stays in the browser.
 
 Export a backup after creating the account. For a new profile, device or URL, choose **Restore backup**, supply the encrypted ML-KEM file and separate recovery code, then unlock with a later recording. **Reset demo data** erases the local wallet and cached history. It cannot erase public ledger entries or a downloaded backup.
 

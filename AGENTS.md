@@ -11,7 +11,7 @@ A Stellar testnet smart account checks signatures, presence and spending rules.
 
 ## Run and test
 
-- With Docker, run `make doctor`, then `make demo` or `docker compose up`. Open [localhost](http://localhost:3000). Use `NOHA_MOCK=1 make demo` for local simulation.
+- With Docker, run `make doctor`, then `make demo` or `docker compose up`. If it can't reach Docker, `docker context show` names the daemon in use. Open [localhost](http://localhost:3000). The browser keeps one wallet per address and port. Use `NOHA_MOCK=1 make demo` for local simulation.
 - For development use [Node](.node-version), Corepack, uv and rustup. Run `make setup` and `corepack pnpm exec playwright install chromium`. Use `make dev` for mock controls or [`make live`](docs/LIVE.md) for a native headset.
 - Run `make check` and `make test` before each commit. Run `make build` to verify the web build.
 - Use `make deploy-testnet` to deploy the checksummed Wasm and update [public IDs](deployments/testnet.json). Rebuild with `make contracts`. Use testnet funds only.

@@ -253,3 +253,9 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 
 - Rebuild the seven contracts in CI and compare them with the release checksums. A runner on Linux and a Mac produce the same bytes. The README links to the runs on main and claims no status of its own.
 - Keep no exceptions for the secret scanner. The [security guide](SECURITY.md#secret-scan) names each flagged file and shows how to check it.
+
+## 2026-12-28 · A shorter way to a real payment
+
+- Start the README with a payment that needs one browser profile. The recipient is the wallet's own helper, copied from **Agent guardrails**. It shows a heartbeat and a transfer, and the page says that it is not a deposit from outside. The route between two wallets stays right below it.
+- Say near the top that the recordings are public replays which anyone with the browser profile can use. A reader needs that before the first step.
+- Give start-up times as one dated run with its cache state. They depend on the computer, the network and testnet, so the README promises none.
