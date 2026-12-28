@@ -93,6 +93,37 @@ residual risks. Report suspected issues privately to the project owner with
 the affected revision and a redacted description. Exclude keys, recordings
 and identifying details.
 
+## Secret scan
+
+[Gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1 reports 12 alerts, one in each file below. None is a credential. We compared every flagged value with its public source on December 28, 2026. The repository keeps no list of exceptions, so a new scan shows the same alerts and any new one stands out.
+
+Scan the history and a clean export of the tree from the repository root. `--redact` keeps the values out of the reports. Gitleaks exits with 1 while alerts remain.
+
+```sh
+scan=$(mktemp -d)
+gitleaks git --redact --report-path "$scan/history.json" .
+mkdir "$scan/tree" && git archive HEAD | tar -x -C "$scan/tree"
+(cd "$scan/tree" && gitleaks dir --redact --report-path "$scan/tree.json" .)
+node -p 'process.argv.slice(1).map((f) => JSON.parse(fs.readFileSync(f)).map((a) => a.File).sort().join("\n")).join("\n\n")' "$scan"/*.json
+rm -r "$scan"
+```
+
+| Flagged path | What it is |
+| --- | --- |
+| `deployments/console.json`, `demo-payment.json`, `eeg.json`, `expiry.json`, `first-payment.json`, `guarded.json`, `intermediate.json`, `muse-console.json` and `muse-v4-console.json` | The public address of testnet's native XLM contract. The command below derives it from the network's name. |
+| `scripts/browser_proof.py` | The name of a public elliptic curve in a type check |
+| `services/neuro/tests/test_live_api.py` | A list of variable names in a function call |
+| `services/neuro/tests/test_vault_acvp.py` | The SHA-256 of a public NIST test file, which the test checks before it uses the file |
+
+```sh
+cd packages/sdk && node -p '
+const { Asset, Networks } = require("@stellar/stellar-sdk");
+const files = "console demo-payment eeg expiry first-payment guarded intermediate muse-console muse-v4-console";
+files.split(" ").every((f) => require(`../../deployments/${f}.json`).token === Asset.native().contractId(Networks.TESTNET))'
+```
+
+A real credential would have to be revoked before anything else. Report one privately, without its value.
+
 ## Guarded V2 and storage controls
 
 [Guarded V2](../contracts/noha-guarded/README.md) runs in the local host and on a separate [Stellar testnet account](../deployments/guarded.json). Its agent may spend within a fixed budget without a heartbeat. Larger delegated transfers require a fresh heartbeat and neural signature, plus the owner passkey when the everyday allowance is exceeded. The owner and guardian can permanently revoke the agent under rule 8. Revocation leaves the heartbeat and direct spending rules intact.

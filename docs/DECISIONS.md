@@ -241,3 +241,7 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Keep every README badge in the repository. On December 27 shields.io stopped answering, and GitHub showed broken images at the top of the README.
 - Open the README with the owner's positioning: brain-computer interfaces will become everyday devices, and Noha is a wallet for them that already works on testnet.
 - Say in the README that Noha is for the first people to wear a brain-computer interface every day. The hackathon asks who a project is for. The owner chose this answer because it follows from the opening.
+
+## 2026-12-28 · Evidence a reader can check
+
+- Keep no exceptions for the secret scanner. The [security guide](SECURITY.md#secret-scan) names each flagged file and shows how to check it.
