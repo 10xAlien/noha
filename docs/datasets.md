@@ -8,12 +8,30 @@ The [generator](../scripts/browser_replay.py) uses the [single-date reader](../d
 
 A separate replay uses the Bitbrain Open Access Sleep recording from participant 8, listed below. This participant contributed to wake calibration. The [screen](../ml/eval/awake.py) selected the first 80-second interval with waking labels and 11 eligible pairs of wake estimates, starting at second 422. The [browser](../apps/web/src/lib/browser/replay.ts) checks both margins of every pair against the original headband threshold. This recording demonstrates the wake rule independently of HEROIC. It provides no measurement of the HEROIC participant's current state.
 
-The [replay asset](../apps/web/public/evidence/replay-v1.json) includes derived features, credits and source digests. Both Vercel and Docker serve these same bytes. The browser checks the [manifest](../apps/web/src/lib/browser/replay-manifest.json) before enrollment and unlock. Rebuild with the development environment from `make setup` using the commands below. The readers verify the source files before processing.
+The [replay asset](../apps/web/public/evidence/replay-v1.json) includes derived features, credits and source digests. Both Vercel and Docker serve these same bytes. The browser checks the [manifest](../apps/web/src/lib/browser/replay-manifest.json) before enrollment and unlock.
+
+### Reproduce it
+
+You can rebuild the replay from the public recordings and compare it with the app's copy. This needs the development environment from `make setup`.
 
 ```sh
-.venv/bin/python -c 'from data import boas; [boas.verified(k, download=True) for k in boas.HASHES if k.startswith("sub-8_")]'
-PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.browser_replay
+make fetch-browser-replay
+make verify-browser-replay
 ```
+
+The first command downloads 143 MB once into `data/cache/`: the HEROIC archive from Zenodo and the two files of participant 8's night from OpenNeuro. It compares each file with its pinned SHA-256. The second command downloads nothing and never changes the app's files. It runs the generator in a temporary folder and compares every recording, every wake pair and the SHA-256 of the whole asset. A match prints this:
+
+```text
+HEROIC recordings  19 of 19 match. 8 people, 11 later visits
+BOAS wake pairs    11 of 11 match. Participant 8 from second 422
+Rebuilt SHA-256    866c408f529975939056bb47897cb71a64ad5ec12a472bf8840dc24354c4158a
+```
+
+`Error 1` means that the app's copy differs, and the output says where. `Error 2` means that nothing was checked, because a recording is missing or is not the pinned one. The result above comes from a Mac with Apple silicon. Another processor may round the last digit differently, and the command then says by how much.
+
+A match shows where the bytes come from. It says nothing about accuracy. The generator keeps only what matched. That is eight of the 12 people in the study and 11 of the 20 later visits. [The full results](metrics.md) count the nine visits that failed.
+
+To change the asset on purpose, run the generator itself with `PYTHONPATH=services/neuro:. .venv/bin/python -m scripts.browser_replay`.
 
 ## Other walkthroughs
 

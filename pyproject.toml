@@ -24,7 +24,7 @@ replay = [
 
 [tool.pytest.ini_options]
 pythonpath = ["services/neuro", "."]
-testpaths = ["services", "data", "apps/mock", "ml"]
+testpaths = ["services", "data", "apps/mock", "ml", "scripts"]
 addopts = "-ra"
 markers = ["slow: requires local public recordings or longer runtimes"]
 

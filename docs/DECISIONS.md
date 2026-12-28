@@ -259,6 +259,7 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Let a row in **History** open to its full hash, ledger and result, because the explorer can lag behind. A row exists only after a ledger has answered, and its result is what that ledger said. The wallet never sends a payment again by itself. **Recent activity** stays as short as it was.
 - Show recovery as three separate cases: the same browser, another browser and another device. Only the first two were tested.
 - Compare the owner with the agent on one account, one recipient and one expired heartbeat. The guide names the helper as the merchant and claims no real shop. It keeps the simulated clock test apart from the testnet run.
+- `make verify-browser-replay` rebuilds the shipped replay in a temporary folder and compares it with the app's copy. It never downloads and never writes to the app. A missing recording is reported as not checked, which is not a pass.
 
 ## 2026-12-28 · A shorter way to a real payment
 
