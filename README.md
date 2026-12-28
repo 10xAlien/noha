@@ -56,6 +56,7 @@ Any testnet wallet that can pay a contract address works as the second one. In [
 ### Then try to break it
 
 - **Attack Lab.** Select **Run** beside **Forged signature**. **Refused** opens the failed transaction on Stellar Expert. It proves that Stellar refused that authorization. It cannot show who was at the keyboard. **Run all ten** tries the rest.
+- **Your agent.** In **Agent guardrails**, select **Pay as agent** for **0.10 XLM**. It needs no heartbeat. It can pay only your helper, up to your daily limit, until it expires or you revoke it. [Compare it with your own payment](docs/BROWSER_RECEIPTS.md#compare-your-payment-with-the-agents).
 - **Backup.** In **Security**, select **Export backup**. Keep the recovery code private and apart from the file. **Sign out**, reload and **Unlock** with **Visit 5**. The address is unchanged. The backup also [opens the same account in another browser](docs/BROWSER_RECEIPTS.md#restore-in-another-browser).
 - **Transparency** shows the evidence behind each check.
 
@@ -68,6 +69,8 @@ A build of this release made this wallet on 28 December 2026. Stellar RPC return
 | **Create and fund** made a [Guarded account](contracts/noha-guarded/README.md) | [`CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY`](https://stellar.expert/explorer/testnet/contract/CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY) runs code `f6bf2d77…bab1415b` |
 | It trusts the shared [ML-DSA verifier](contracts/mldsa-verifier/README.md) | [`CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y`](https://stellar.expert/explorer/testnet/contract/CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y) runs code `ae3b6217…a4d77293` |
 | You sent 0.25 XLM with a fresh heartbeat | `SUCCESS` [`d57c3d77…936b7691`](https://stellar.expert/explorer/testnet/tx/d57c3d77c73a61e5cb0ec27182128f5ea8e773ac726fe8dc6dd126f4936b7691) |
+| You sent one stroop 100 seconds after the last heartbeat | `FAILED` [`126ef442…dcb6f21d`](https://stellar.expert/explorer/testnet/tx/126ef4420e90514b6a1311f862b8dac92799ff48759c9a4cc5a0f271dcb6f21d) |
+| Your agent sent 0.10 XLM ten seconds later. It needs no heartbeat | `SUCCESS` [`168e4e18…79e09aee`](https://stellar.expert/explorer/testnet/tx/168e4e185f3fbe9db9e67b7a1e9bd4cb268d0cf25b4fa355ab96144a79e09aee) |
 
 [All receipts](docs/BROWSER_RECEIPTS.md) · [Full hashes and how to check your own account](docs/onchain.md#current-wallet) · [Release manifest](deployments/testnet.json)
 

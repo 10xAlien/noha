@@ -16,7 +16,34 @@ On 28 December 2026 a local build of commit `d68feb6` ran in new Chrome profiles
 | Send a heartbeat | 05:52:46 | 6482701 | `SUCCESS` | 10.00 | [`e12e3370…c5fe7c56`](https://stellar.expert/explorer/testnet/tx/e12e3370984f85a9d95aeb29dd8752580fae1c23f6e520bada56d489c5fe7c56) |
 | You send 0.25 XLM to the helper | 05:52:51 | 6482702 | `SUCCESS` | 9.75 | [`d57c3d77…936b7691`](https://stellar.expert/explorer/testnet/tx/d57c3d77c73a61e5cb0ec27182128f5ea8e773ac726fe8dc6dd126f4936b7691) |
 
-The payment used the address under **Allowed merchant**, copied from the screen. It went to the wallet's own helper, so it shows an owner payment and not a deposit from outside.
+The payment used the address under **Allowed merchant**, copied from the screen. It went to the wallet's own helper, so it shows an owner payment and not a deposit from outside. The same account [continues below](#compare-your-payment-with-the-agents) with an expired heartbeat and an agent payment.
+
+## Compare your payment with the agent's
+
+This shows what the heartbeat controls and what it doesn't. Use a new wallet with the default limit of 2.00 XLM a day. The merchant is your own helper. No shop is involved.
+
+Before each step, write down the balance in **Wallet** and what the agent can still spend in **Agent guardrails**. **History** has the time and the ledger.
+
+1. **Start.** Select **Create and fund**, then copy **Allowed merchant** in **Agent guardrails**. The balance is 10.00 XLM, the agent can spend 2.00, and **History** has no **Heartbeat**.
+2. **You pay.** Send 0.25 XLM to that address and select **Approve with EEG**. **History** gets a **Heartbeat** and a **Sent**. The balance is 9.75. The agent can still spend 2.00.
+3. **You pay too late.** In **Attack Lab**, run **Stale heartbeat**. It sends a heartbeat, waits until that is more than 90 seconds old and then tries to send one stroop, 0.0000001 XLM, to the same address. **Refused** opens the failed transaction. The balance and the allowance stay the same.
+4. **The agent pays.** In **Agent guardrails**, select **Pay as agent** for 0.10 XLM. **History** gets a **Sent** and no new **Heartbeat**. The balance is 9.65, and the agent can still spend 1.90 today.
+
+The [release account](#release-account) did this on 28 December 2026.
+
+| Step | UTC | Ledger | Since the last heartbeat | Status | Balance | Agent can still spend | Transaction |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| You send a heartbeat | 05:52:46 | 6482701 |  | `SUCCESS` | 10.00 | 2.00 | [`e12e3370…c5fe7c56`](https://stellar.expert/explorer/testnet/tx/e12e3370984f85a9d95aeb29dd8752580fae1c23f6e520bada56d489c5fe7c56) |
+| You send 0.25 XLM | 05:52:51 | 6482702 | 5 s | `SUCCESS` | 9.75 | 2.00 | [`d57c3d77…936b7691`](https://stellar.expert/explorer/testnet/tx/d57c3d77c73a61e5cb0ec27182128f5ea8e773ac726fe8dc6dd126f4936b7691) |
+| Attack Lab sends a heartbeat | 05:53:06 | 6482705 |  | `SUCCESS` | 9.75 | 2.00 | [`f08a48d9…1c4160d6`](https://stellar.expert/explorer/testnet/tx/f08a48d9791b318e387713b1a262304ad5e318174c62cb13539855ab1c4160d6) |
+| You send one stroop | 05:54:46 | 6482725 | 100 s | `FAILED` | 9.75 | 2.00 | [`126ef442…dcb6f21d`](https://stellar.expert/explorer/testnet/tx/126ef4420e90514b6a1311f862b8dac92799ff48759c9a4cc5a0f271dcb6f21d) |
+| The agent sends 0.10 XLM | 05:54:56 | 6482727 | 110 s | `SUCCESS` | 9.65 | 1.90 | [`168e4e18…79e09aee`](https://stellar.expert/explorer/testnet/tx/168e4e185f3fbe9db9e67b7a1e9bd4cb268d0cf25b4fa355ab96144a79e09aee) |
+
+The last two steps have the same account, the same recipient and the same expired heartbeat. The owner's payment failed, and ten seconds later the agent's went through. The heartbeat limits what you approve. The agent is limited by its merchant, its daily allowance, its expiry and your power to revoke it.
+
+A ledger closes about every five seconds, so this run can't show the exact second. `make proof-control` tests that on a simulated clock. The contract accepts a payment 90 seconds after the heartbeat and refuses it at 91.
+
+Both [18 December runs](#confirmed-transactions) revoked an agent on testnet. They didn't try another agent payment afterwards. The [contract tests](../contracts/noha-guarded/src/test/lifecycle.rs) do.
 
 ## Two wallets
 

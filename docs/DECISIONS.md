@@ -258,6 +258,7 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Ship the Phosphor licence beside the website icons, so both static builds carry it. The text is the project's own.
 - Let a row in **History** open to its full hash, ledger and result, because the explorer can lag behind. A row exists only after a ledger has answered, and its result is what that ledger said. The wallet never sends a payment again by itself. **Recent activity** stays as short as it was.
 - Show recovery as three separate cases: the same browser, another browser and another device. Only the first two were tested.
+- Compare the owner with the agent on one account, one recipient and one expired heartbeat. The guide names the helper as the merchant and claims no real shop. It keeps the simulated clock test apart from the testnet run.
 
 ## 2026-12-28 · A shorter way to a real payment
 

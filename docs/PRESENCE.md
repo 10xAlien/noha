@@ -50,6 +50,17 @@ The browser wallet in Docker and on Vercel requests a [signed heartbeat](../apps
 
 The [replay check](../apps/web/src/lib/browser/replay.ts) uses disjoint HEROIC readings for unlock and signing. Both steps check all eleven pairs of wake margins from a separate BOAS interval. Reusing these public examples demonstrates the authorization path. Only the [native headset path](LIVE.md) evaluates live sensor input during a review.
 
+## Your payments and your agent's
+
+Only the owner's rules check the heartbeat. The agent signs with its own Ed25519 key. For its payments the account checks the merchant, the daily allowance, the expiry and whether you have revoked it. So the agent can pay while you are away. [Compare both on your own wallet](BROWSER_RECEIPTS.md#compare-your-payment-with-the-agents).
+
+Two tests cover the 90-second limit.
+
+| Test | Clock | Result |
+| --- | --- | --- |
+| `make proof-control` | Simulated, moved by the test | The contract accepts a payment 90 seconds after the heartbeat and refuses it at 91 |
+| [A payment on testnet](BROWSER_RECEIPTS.md#compare-your-payment-with-the-agents) | Real ledgers, about five seconds apart | An owner payment failed 100 seconds after its heartbeat. The agent's went through at 110 |
+
 ## Mock controls
 
 The [mock service](../apps/mock/README.md#presence) has its own operator-controlled presence state. While present, an open socket renews a simulated heartbeat every 30 seconds. Drowsy and Asleep clear pending approvals and stop renewal. Returning to Awake requires a fresh challenge. These states come from the controls, independent of any EEG classification.
