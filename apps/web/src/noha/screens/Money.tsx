@@ -207,16 +207,16 @@ function AgentLine({ d, s }: Part) {
   );
 }
 
-/** Beside the balance: who is awake, and the heartbeat. */
+/** Beside the balance: where the wake check comes from, and the heartbeat. */
 export function Presence({ d, s }: Part) {
   const renewing = s.busy === "renew";
   const again = s.error?.from === "renew" && s.error.retry;
   return (
     <>
       {shown(s, "wallet") && (
-        <section className={cx("cap", sweep(s, "wallet"))} aria-label="Presence">
+        <section className={cx("cap", sweep(s, "wallet"))} aria-label="Heartbeat">
           <div>
-            <p>Participant {s.data.enrolled ?? s.person} is awake</p>
+            <p>Wake check · BOAS replay</p>
             <p aria-live="polite">
               {s.beating && <i />}
               {presence(s)}

@@ -21,7 +21,7 @@ const beats: {
     key: "read",
     label: "Read",
     title: "Four channels, one\u00a0signal.",
-    body: "A headband reads two channels over your forehead and two behind your ears. Noha compares each new reading with your enrolled signal on your device.",
+    body: "A Muse 2 headband recorded two channels over the forehead and two behind the ears. Noha compares a later recording with the enrolled one, on your device.",
     proof: "AF7 · AF8 · TP9 · TP10",
   },
   {
@@ -55,8 +55,8 @@ const beats: {
   {
     key: "settle",
     label: "Settle",
-    title: "The ledger checks everything.",
-    body: "Your Stellar smart account verifies the signature, a heartbeat from the last 90 seconds and your spending limits before any test XLM moves.",
+    title: "The ledger checks the\u00a0rules.",
+    body: "Your Stellar smart account verifies the signature and a heartbeat from the last 90 seconds before a payment you approve. Your agent can pay one merchant within its daily limit without a heartbeat.",
     proof: "Soroban smart account · Stellar testnet",
   },
 ];
@@ -108,13 +108,13 @@ function Manifesto() {
             </span>
           </span>{" "}
           <span className="m-line m-line--minds">
-            Minds don’t<span className="m-dot">.</span>
+            Add a signal<span className="m-dot">.</span>
           </span>
         </h2>
         <div className="manifesto__notes" data-reveal>
           <p className="manifesto__lead">
-            Faces and voices can be copied. Noha compares a fresh reading with the brain signal you
-            enrolled, on your device.
+            Noha locks a random signing key behind an EEG match, on your device. This demo replays
+            public recordings, so anyone using the same browser can repeat the match.
           </p>
           <div className="qa">
             <p className="qa__q mono">Can Noha read my thoughts?</p>
@@ -133,14 +133,15 @@ function Manifesto() {
         <div className="proof" data-reveal>
           <p className="proof__figure site-score">
             <strong>13–14/15</strong>
-            <span>owners passed both readings a month later</span>
+            <span>lab-cap owners passed both readings a month later</span>
           </p>
           <p className="proof__figure">
             <strong>0/1,125</strong>
-            <span>attempts by other people got in</span>
+            <span>repeated lab-cap attempts by other people got in</span>
           </p>
           <p className="proof__source mono">
-            Weighted model · 16 people · three runs ·{" "}
+            Weighted model · 16 people · three runs. With a headband, 8 of 12 people passed on at
+            least one later visit ·{" "}
             <a href="/site/research">
               Compare all studies
               <Icon name="arrow-right" />

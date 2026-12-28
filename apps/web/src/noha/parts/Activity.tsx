@@ -80,7 +80,7 @@ export const Nothing = ({ s }: { s: Part["s"] }) => (
   </p>
 );
 
-/** The latest payments. Heartbeats, one for every payment, are in History. */
+/** The latest payments. Heartbeats, one for every owner payment, are in History. */
 export function RecentActivity({ d, s }: Part) {
   const g = group(s, isMoney);
   if (!g.on) return null;

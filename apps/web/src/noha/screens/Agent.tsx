@@ -3,7 +3,7 @@ import { sizeOf } from "../poses";
 import { cx, type Part, shown, sweep } from "../view";
 
 const RULES = [
-  { when: "Within allowance", what: "Agent can sign", yes: true },
+  { when: "Within allowance", what: "Pays without a heartbeat", yes: true },
   { when: "Over budget", what: "Needs your approval" },
   { when: "Unknown merchant", what: "Refused" },
   { when: "After revocation", what: "Refused for good" },
@@ -32,7 +32,7 @@ export function AgentFacts({ d, s }: Part) {
         <h2>One agent, one merchant</h2>
         <dl>
           <div className="fact">
-            <dt>Allowed merchant</dt>
+            <dt>Allowed merchant, your funding helper</dt>
             <dd>{agent.merchant}</dd>
           </div>
           <div className="fact">

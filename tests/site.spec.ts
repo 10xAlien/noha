@@ -403,6 +403,30 @@ test("browser-only demo locks on drowsiness, exposes receipts and never calls th
   expect(connections).toEqual([]);
 });
 
+test("the website ties the heartbeat to owner payments and claims no live reading", async ({
+  page,
+}) => {
+  const read = async (path: string) => {
+    await page.goto(`${site}${path}`);
+    return ((await page.locator("body").textContent()) ?? "").replace(/\s+/g, " ");
+  };
+  const [home, steps, security, faq] = [
+    await read(""),
+    await read("/how-it-works"),
+    await read("/security"),
+    await read("/faq"),
+  ];
+  // The wake check replays someone else's sleep recording, and the agent pays without a heartbeat.
+  for (const words of [home, steps, security, faq])
+    expect(words).not.toMatch(/Minds don’t|reads awake|is awake|checks on every payment/);
+  for (const words of [home, security]) expect(words).toContain("Four checks on owner payments.");
+  expect(home).toContain("BOAS participant 8, a different person");
+  for (const words of [home, steps]) expect(words).toContain("own payments need no heartbeat");
+  expect(home).toContain("With a Muse S, 3 of 21 people completed both checks on both dates.");
+  expect(security).toContain("Allowed without a heartbeat, to one merchant");
+  expect(faq).toContain("The agent can still pay its merchant within the daily limit.");
+});
+
 test("the landing signal runs only when motion is allowed", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(site);

@@ -242,6 +242,13 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 - Open the README with the owner's positioning: brain-computer interfaces will become everyday devices, and Noha is a wallet for them that already works on testnet.
 - Say in the README that Noha is for the first people to wear a brain-computer interface every day. The hackathon asks who a project is for. The owner chose this answer because it follows from the opening.
 
+## 2026-12-28 · Say what the replay shows
+
+- Name the source of the wake check beside the balance. The recording comes from BOAS participant 8, a different person from the selected HEROIC participant, so the wallet no longer says that anyone is awake.
+- Tie the heartbeat and the four checks to owner payments. The agent pays one merchant within its daily limit without a heartbeat, and the wallet, the website and the tour now say so.
+- Say that the signing key is random and that anyone using the same browser can replay the unlock. The website no longer says that minds can’t be copied.
+- Show the headband results beside the lab-cap results, and say that the lab-cap attempts come from the same 16 people.
+
 ## 2026-12-28 · Evidence a reader can check
 
 - Keep no exceptions for the secret scanner. The [security guide](SECURITY.md#secret-scan) names each flagged file and shows how to check it.

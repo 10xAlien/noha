@@ -429,6 +429,11 @@ test("a wallet receives, pays, limits its agent, stops attacks and comes back fr
     await expect(address).toHaveText(grouped(wallet));
     await expect(shell.getByRole("img", { name: "QR code for this address" })).toBeVisible();
     await visit("Wallet");
+    // The wake check replays another study's recording. Nothing here may say that someone is awake.
+    await expect(shell.getByRole("region", { name: "Heartbeat" })).toContainText(
+      "Wake check · BOAS replay",
+    );
+    await expect(shell).not.toContainText("awake");
     chain.deposit(shop, wallet, 12_500_000n);
     await expect(balance).toHaveText("11.25", { timeout: 30_000 });
   });
@@ -470,6 +475,9 @@ test("a wallet receives, pays, limits its agent, stops attacks and comes back fr
 
   await test.step("the agent pays within its allowance until it is revoked", async () => {
     await visit("Agent guardrails");
+    await expect(shell.getByRole("region", { name: "Agent rules" })).toContainText(
+      "Pays without a heartbeat",
+    );
     await page.getByLabel("Agent payment in XLM").fill("5");
     await press("Pay as agent");
     await expect(shell).toContainText("Over today’s allowance.");
@@ -601,6 +609,8 @@ test("every screen fits from 320 to 1920 pixels and keeps its button in view", a
   await visit("Receive");
   await fits(page, "Receive");
   await visit("Security");
+  await expect(shell.getByRole("heading", { name: "Four checks on owner payments" })).toBeVisible();
+  await expect(shell).toContainText("Own limits, no heartbeat");
   await fits(page, "Security");
   await visit("Agent guardrails");
   await fits(page, "Agent guardrails");
@@ -620,6 +630,12 @@ test("every screen fits from 320 to 1920 pixels and keeps its button in view", a
   await fits(page, "History", { docked: false });
   await visit("Transparency");
   await expect(shell.getByRole("heading", { name: /What’s real/ })).toBeVisible();
+  await expect(shell.getByRole("row", { name: /^Wake check Replayed/ })).toContainText(
+    "BOAS participant 8, a different person",
+  );
+  await expect(shell.getByRole("row", { name: /^Agent payment Testnet/ })).toContainText(
+    "Needs no heartbeat",
+  );
   await fits(page, "Transparency", { docked: false });
   expect(problems).toEqual([]);
 });
@@ -930,6 +946,8 @@ test("what cannot be undone asks every time, also after a failure", async ({ pag
     await page.getByLabel("Agent payment in XLM").press("Enter");
     await expect(shell).toContainText("0.10 of 2.00 XLM spent.", { timeout: 60_000 });
     expect(chain.contracts.get(wallet)?.revoked).toBeUndefined();
+    // The agent needs no heartbeat. This account has never sent one.
+    expect(chain.contracts.get(wallet)?.heartbeat).toBeUndefined();
   });
 
   await test.step("an attack holds up erasing, and the question comes back", async () => {

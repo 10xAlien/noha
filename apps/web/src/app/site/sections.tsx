@@ -122,7 +122,7 @@ export function Flow({ head = true, rail }: { head?: boolean; rail?: ReactNode }
           </li>
 
           <li className="step step--unlock" id="step-2" data-step>
-            <StepText n={2} label="Unlock" title="Your signal unlocks the key.">
+            <StepText n={2} label="Unlock" title="A matching visit unlocks the key.">
               <p>
                 Choose Visit 4 from the same participant. Noha checks reading A against both
                 enrollment readings and checks wake evidence from a separate recording.
@@ -136,7 +136,7 @@ export function Flow({ head = true, rail }: { head?: boolean; rail?: ReactNode }
               <div className="prints__pair">
                 <div className="print print--owner">
                   <Print who="owner" />
-                  <p className="print__who mono">You, a month later</p>
+                  <p className="print__who mono">Same person, later visit</p>
                   <p className="print__verdict">Unlocks.</p>
                 </div>
                 <div className="print print--other">
@@ -243,11 +243,12 @@ export function Flow({ head = true, rail }: { head?: boolean; rail?: ReactNode }
           </li>
 
           <li className="step step--present" id="step-5" data-step>
-            <StepText n={5} label="Stay present" title="Heartbeats keep the account open.">
+            <StepText n={5} label="Heartbeat" title="A heartbeat opens owner payments.">
               <p>
                 A signed heartbeat starts a 90-second spending window on Stellar. Each owner payment
-                requests a new heartbeat. An idle wallet sends none. Noha signs only while its wake
-                check reads awake.
+                requests a new heartbeat. An idle wallet sends none. The wake check before it
+                replays a recorded sample, so it says nothing about you now. The agent’s own
+                payments need no heartbeat.
               </p>
             </StepText>
             <p className="window__big" aria-hidden="true">
@@ -306,7 +307,7 @@ export function Flow({ head = true, rail }: { head?: boolean; rail?: ReactNode }
               </span>
               <div className="term">
                 <span className="mono">Later recording</span>
-                <strong>Fresh reading</strong>
+                <strong>Matching reading</strong>
                 <small className="mono">For unlock</small>
               </div>
               <span className="op op--eq" aria-hidden="true">
@@ -347,9 +348,9 @@ const checks = [
   ],
   [
     "chain",
-    "Present, and within limits",
-    "The account checks the owner’s heartbeat and enforces a separate daily limit for the agent.",
-    "Spending policy",
+    "Check the heartbeat",
+    "The account refuses an owner payment without a signed heartbeat from the last 90 seconds.",
+    "90-second window",
   ],
 ];
 
@@ -361,11 +362,11 @@ export function Checks({ kicker = "Security" }: { kicker?: string }) {
         <header className="checks__head" data-reveal>
           <p className="kicker mono">{kicker}</p>
           <h2 className="checks__title" id="checks-title">
-            Four checks, one payment.
+            Four checks on owner payments.
           </h2>
           <p className="checks__intro">
-            Each check can stop a payment. Two run on your device and two run inside the account
-            contract on Stellar testnet. The software is unaudited.
+            Each check can stop a payment you approve. Two run on your device and two run inside the
+            account contract on Stellar testnet. The software is unaudited.
           </p>
         </header>
         <div className="lanes" data-reveal>
@@ -387,8 +388,9 @@ export function Checks({ kicker = "Security" }: { kicker?: string }) {
             <h3 className="rules__title">Your rules, enforced on chain.</h3>
             <p>
               Choose a daily allowance for one agent and one merchant when you create the account.
-              The contract checks the merchant, the expiry and what the agent already spent that
-              day. Your own payments can use the full balance.
+              The agent pays with its own key and needs no heartbeat. The contract checks the
+              merchant, the expiry and what the agent already spent that day. Your own payments can
+              use the full balance.
             </p>
             <p className="rules__link mono">
               <a href={consoleLink("agents")}>
@@ -399,7 +401,7 @@ export function Checks({ kicker = "Security" }: { kicker?: string }) {
           </div>
           <dl className="rules__table">
             {[
-              ["Within allowance", "Agent can sign"],
+              ["Within allowance", "Pays without a heartbeat"],
               ["Over budget", "Requires owner approval"],
               ["Unknown merchant", "Refused"],
               ["After revocation", "Refused permanently"],
@@ -511,8 +513,9 @@ export function Lab() {
             Don’t trust us. Attack it.
           </h2>
           <p className="lab__intro">
-            Six attacks are checked in your browser. Three are real attempts against your own
-            testnet account, and the refusal is a ledger receipt. One is simulated.
+            Six attacks are refused in your browser. Three are real attempts against your own
+            testnet account. One is simulated. All ten leave a failed testnet transaction, which
+            shows that Stellar refused it, not why.
           </p>
           <a className="button button--primary" href={consoleLink("attacks")}>
             Open the Attack Lab
@@ -554,9 +557,18 @@ export function Lab() {
 const sources: [string, Scope, string][] = [
   ["EEG signal", "Replayed", "Public HEROIC Muse 2 recordings"],
   ["Unlock", "Local", "A later recording unlocks the enrolled signer"],
-  ["Wake check", "Replayed", "A separate BOAS recording supplies 11 pairs of wake estimates"],
-  ["Key and signature", "Local", "Encrypted vault and ML-DSA-44 signing"],
+  [
+    "Wake check",
+    "Replayed",
+    "80 seconds from BOAS participant 8, a different person in a sleep study",
+  ],
+  ["Key and signature", "Local", "A random ML-DSA-44 key in an encrypted vault"],
   ["Owner payment", "Testnet", "A signed heartbeat and any amount up to the balance"],
+  [
+    "Agent payment",
+    "Testnet",
+    "One merchant and a daily limit until it expires. Needs no heartbeat",
+  ],
   ["Attack Lab", "Testnet", "Local checks and real testnet refusal receipts"],
   ["Quantum break", "Simulated", "The fee payer is assumed compromised"],
   ["Admin factors", "Simulated", "Software credentials authorize agent revocation"],
@@ -602,12 +614,14 @@ export function Honest() {
           <h3 className="limits__title">What the tests show, and what they don’t.</h3>
           <ul className="limits__list">
             <li>
-              The Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person
-              attempts a month after enrollment. The three runs used the same lab recordings.
+              With a lab cap, the Weighted model verified 65 to 67 of 75 owner attempts and 0 of
+              1,125 other-person attempts a month after enrollment. The three runs used the same
+              recordings of 16 people.
             </li>
             <li>
               On Muse 2 recordings, 8 of 12 people completed both checks on at least one later
-              visit.
+              visit. The wallet offers only visits that succeeded. With a Muse S, 3 of 21 people
+              completed both checks on both dates.
             </li>
             <li>
               The wallet matches recorded EEG. The live inlet validates stream metadata; it cannot

@@ -7,7 +7,7 @@ const labels = [
   "Unlock the key",
   "Create the account",
   "Sign the payment",
-  "Stay present",
+  "Send a heartbeat",
   "Recover",
 ];
 export function HowItWorks() {

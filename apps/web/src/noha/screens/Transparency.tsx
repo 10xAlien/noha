@@ -16,10 +16,23 @@ const MARK: Record<Source, string> = {
 const SOURCES: [part: string, source: Source, detail: string][] = [
   ["EEG signal", "Replayed", "Public HEROIC recordings, made with a Muse 2 headband"],
   ["Unlock", "Local", "Reading A of a later visit opens the vault, reading B authorizes signing"],
-  ["Wake check", "Replayed", "A separate 80-second BOAS recording"],
+  [
+    "Wake check",
+    "Replayed",
+    "80 seconds from BOAS participant 8, a different person in a sleep study",
+  ],
   ["Rings and traces", "Drawn", "An illustration for each participant and visit, not raw EEG"],
-  ["Key and signature", "Local", "Encrypted vault and ML-DSA-44 signing"],
-  ["Owner payment", "Testnet", "Rechecks your recording and signs a new heartbeat"],
+  ["Key and signature", "Local", "A random ML-DSA-44 key in an encrypted vault"],
+  [
+    "Owner payment",
+    "Testnet",
+    "Rechecks the recording and signs a new heartbeat, good for 90 seconds",
+  ],
+  [
+    "Agent payment",
+    "Testnet",
+    "One merchant and a daily limit until it expires. Needs no heartbeat",
+  ],
   [
     "Attack Lab",
     "Testnet",
@@ -32,8 +45,8 @@ const SOURCES: [part: string, source: Source, detail: string][] = [
 const LIMITS = [
   "Public recordings can be replayed by anyone with access to this browser. They cannot prove physical presence.",
   "The examples in this demo were selected for successful returns.",
-  "The Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment.",
-  "On Muse 2 recordings, 8 of 12 people completed both checks on at least one later visit.",
+  "With a lab cap, the Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The same 16 people supplied every attempt.",
+  "On Muse 2 recordings, 8 of 12 people completed both checks on at least one later visit. With a Muse S, 3 of 21 did so on both dates.",
   "The live inlet checks stream metadata. It cannot authenticate a headset.",
   "The testnet fee payer still uses Ed25519.",
 ];

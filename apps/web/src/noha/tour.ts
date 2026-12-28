@@ -24,7 +24,7 @@ export const TOUR: { title: string; text: string; screen: Screen }[] = [
   },
   {
     title: "Send",
-    text: "Enter another G or C address and review the amount. A confirmed heartbeat opens a 90-second window for the signed payment.",
+    text: "Enter another G or C address and review the amount. A confirmed heartbeat opens a 90-second window for the payment you sign.",
     screen: "send",
   },
   {
@@ -39,12 +39,12 @@ export const TOUR: { title: string; text: string; screen: Screen }[] = [
   },
   {
     title: "Agent guardrails",
-    text: "Try a delegated payment within the on-chain limit. Revoke the agent to disable its authority for good.",
+    text: "Try a delegated payment. It needs no heartbeat, only the allowed merchant and today’s limit. Revoking the agent is for good.",
     screen: "agent",
   },
   {
     title: "Attack Lab",
-    text: "Run an attack. Its failed transaction, with a ledger number, shows that Stellar refused the authorization.",
+    text: "Run an attack. This browser catches the first six. Each failed transaction shows that Stellar refused the authorization.",
     screen: "lab",
   },
   {

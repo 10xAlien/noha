@@ -313,6 +313,10 @@
     & .m-line--minds {
       padding-left: 0;
     }
+    /* Each figure stays on one line, inside its column. */
+    & .proof__figure strong {
+      font-size: min(44px, 8.6vw);
+    }
     /* "copied." gets its own line here: echo sideways, clear of the line above. */
     & .m-copied::before {
       transform: translate(0.07em, 0);

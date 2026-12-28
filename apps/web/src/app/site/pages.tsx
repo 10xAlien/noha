@@ -103,7 +103,7 @@ export function Security() {
               items={[
                 [
                   "Someone else wears the headset",
-                  "Weighted model · 0/1,125 other-person signatures observed per lab run",
+                  "Repeated lab-cap attempts by the same people · 0/1,125 signed per run",
                 ],
                 [
                   "A recording of your signal",
@@ -116,10 +116,14 @@ export function Security() {
                   </>,
                 ],
                 [
-                  "Spending after you leave",
+                  "An owner payment after 90 seconds",
                   <>
                     Expired heartbeat · <Receipt kind="expired" />
                   </>,
+                ],
+                [
+                  "Agent spending while you are away",
+                  "Allowed without a heartbeat, to one merchant within the daily limit, until it expires or you revoke it",
                 ],
                 [
                   "The fee payer’s key is compromised",
@@ -143,7 +147,7 @@ export function Security() {
           <div className="site-panel">
             <Notes>
               {[
-                "The Weighted model verified 65 to 67 of 75 owner attempts a month later.",
+                "With a lab cap, the Weighted model verified 65 to 67 of 75 owner attempts a month later.",
                 "The lab model accepted 2 to 3 of 231 other-person attempts on Muse 2. With a signal check, the wearable model accepted 0 of 440 on later visits.",
                 "The earlier joint model verified 1 to 3 of 1,125 attempts by other people.",
                 "The 61-channel cap accepted 1 of 675 attempts by other people.",
@@ -178,7 +182,7 @@ const groups = [
     [
       [
         "What happens if I take the headset off?",
-        "The local headset trial requires a usable signal. In browser replay, Noha checks public recordings. The contract refuses owner payments when the last signed heartbeat is over 90 seconds old.",
+        "The local headset trial requires a usable signal. Browser replay cannot tell, because it checks public recordings. The contract refuses owner payments when the last signed heartbeat is over 90 seconds old. The agent can still pay its merchant within the daily limit.",
       ],
       [
         "How do I restore my vault?",
@@ -190,7 +194,7 @@ const groups = [
       ],
       [
         "How accurate is it?",
-        "The Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The three runs used the same lab recordings. On Muse 2 recordings, 8 of 12 people completed both checks on at least one later visit. The research page reports both wearable studies.",
+        "With a lab cap, the Weighted model verified 65 to 67 of 75 owner attempts and 0 of 1,125 other-person attempts a month after enrollment. The three runs used the same recordings of 16 people. On Muse 2 recordings, 8 of 12 people completed both checks on at least one later visit. With a Muse S, 3 of 21 did so on both dates. The research page reports both wearable studies.",
       ],
     ],
   ],
@@ -207,7 +211,7 @@ const groups = [
       ],
       [
         "Can an AI agent spend for me?",
-        "In Agent guardrails, the demo agent can pay only your helper. Its budget resets daily at midnight UTC. Revoking the agent permanently disables those payments.",
+        "In Agent guardrails, the demo agent can pay only your helper, without a heartbeat from you. Its budget resets daily at midnight UTC. Revoking the agent permanently disables those payments.",
       ],
       [
         "Do I need a passkey?",

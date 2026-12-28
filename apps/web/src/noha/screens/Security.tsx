@@ -30,7 +30,7 @@ export function SecurityWords({ d, s }: Part) {
             ) : asking === "reset" ? (
               loss(d.wallet.mirrored)
             ) : (
-              "It sits in an encrypted vault that opens only for your signal. Export a backup before you clear this browser."
+              "It’s random, not made from EEG. Anyone using this browser can replay the unlock. Back up before you clear its data."
             )}
           </p>
           {!asking && <Details d={d} s={s} />}
@@ -45,7 +45,7 @@ const CHECKS = [
   { name: "EEG match", where: "On your device" },
   { name: "Payment review", where: "On your device" },
   { name: "ML-DSA-44 signature", where: "On Stellar testnet", live: true },
-  { name: "Spending policy", where: "On Stellar testnet", live: true },
+  { name: "Heartbeat within 90 seconds", where: "On Stellar testnet", live: true },
 ];
 
 export function SecurityFacts({ s }: Part) {
@@ -54,7 +54,7 @@ export function SecurityFacts({ s }: Part) {
   return (
     <section className={cx("low two", sweep(s, "security"))}>
       <div>
-        <h2>Four checks on every payment</h2>
+        <h2>Four checks on owner payments</h2>
         {CHECKS.map((c, i) => (
           <p key={c.name} className={cx("rule", c.live && "live")}>
             <span>
@@ -64,6 +64,13 @@ export function SecurityFacts({ s }: Part) {
             <span>{c.where}</span>
           </p>
         ))}
+        <p className="rule">
+          <span>
+            <em />
+            Agent payments
+          </span>
+          <span>Own limits, no heartbeat</span>
+        </p>
       </div>
       <div>
         <h2>{`Participant ${enrolled}, Visit ${visit}`}</h2>
