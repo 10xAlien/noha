@@ -4,7 +4,7 @@ The SDK constructs the OpenZeppelin authorization digest, external signer map an
 
 ## Console
 
-The [engine](../../services/neuro/noha/testnet.py) starts `smoke.mts --console` with a private pipe for [browser approval](../../docs/INTENT.md#browser-approval). Docker stores separate local testnet payer keys for the wallet and Attack Lab in `.noha/`. The SDK handles the payer signatures and RPC connection. The engine checks the invocation digest and signs with the enrolled vault. Run `make verify-console FILE=proof.json` for a downloaded Docker proof or `make verify-console` for the archived example. The proof includes every signed heartbeat in order. Docker proofs use the local manifest in `.noha/testnet.json` when present.
+The [engine](../../services/neuro/noha/testnet.py) starts `smoke.mts --console` with a private pipe for [browser approval](../../docs/INTENT.md#browser-approval). The SDK handles the payer signatures and RPC connection. The engine checks the invocation digest and signs with the enrolled vault. Run `make verify-console FILE=proof.json` for a downloaded proof or `make verify-console` for the archived example. The proof includes every signed heartbeat in order. The wallet in Docker and on Vercel doesn't use this console. It signs in the browser.
 
 ## Public testnet integration
 

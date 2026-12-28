@@ -59,6 +59,30 @@ Any testnet wallet that can pay a contract address works as the second one. In [
 - **Backup.** In **Security**, select **Export backup**. Keep the recovery code private and apart from the file. **Sign out**, reload and **Unlock** with **Visit 5**. The address is unchanged.
 - **Transparency** shows the evidence behind each check.
 
+## Verify on-chain
+
+A build of this release made this wallet on 28 December 2026. Stellar RPC returned the code of both contracts, and it matches the [release checksums](contracts/release/SHA256SUMS).
+
+| What happened | On Stellar testnet |
+| --- | --- |
+| **Create and fund** made a [Guarded account](contracts/noha-guarded/README.md) | [`CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY`](https://stellar.expert/explorer/testnet/contract/CATVCCGTLBVWPKU354ANH3BCKLKXNZZQSK7SAF7TKMVYK3L3VUVEC5IY) runs code `f6bf2d77…bab1415b` |
+| It trusts the shared [ML-DSA verifier](contracts/mldsa-verifier/README.md) | [`CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y`](https://stellar.expert/explorer/testnet/contract/CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y) runs code `ae3b6217…a4d77293` |
+| You sent 0.25 XLM with a fresh heartbeat | `SUCCESS` [`d57c3d77…936b7691`](https://stellar.expert/explorer/testnet/tx/d57c3d77c73a61e5cb0ec27182128f5ea8e773ac726fe8dc6dd126f4936b7691) |
+
+[All receipts](docs/BROWSER_RECEIPTS.md) · [Full hashes and how to check your own account](docs/onchain.md#current-wallet) · [Release manifest](deployments/testnet.json)
+
+Testnet erases its history from time to time, so a link can stop working. Your own wallet leaves new receipts.
+
+### The studies behind the match
+
+| Study | Result | Limit |
+| --- | --- | --- |
+| HEROIC, a headband | 8 of 12 people passed both readings on at least one later visit | The demo offers only visits that passed |
+| UNIVERSE, another headband | 3 of 21 people passed both checks on both dates | The other 18 did not |
+| Month-apart lab cap | 65–67 of 75 owner attempts passed, and 0 of 1,125 by others | The same 16 people supplied every attempt. This is not the wallet's error rate |
+
+These are small studies of repeated recordings. [Methods, failures and limits](docs/metrics.md)
+
 ## Demo video
 
 [Watch on YouTube](https://youtu.be/xZwcbyHzh7s) (0:45). The video shows the interface with sample data. The [live app](https://noha.network/?view=onboarding) sends real Stellar testnet transactions.
@@ -172,22 +196,21 @@ In the wallet, **Transparency** lists what is replayed, local, drawn, simulated 
 
 For the first six checks, the [local gate](apps/web/src/lib/browser/vault.ts) verifies the refusal and the [transaction runner](apps/web/src/lib/browser/chain.ts) submits a heartbeat without valid owner authorization. The receipt proves the authorization failure. The EEG decision stays local. The offline simulator produces no explorer links for new attempts.
 
-## Verify on-chain
+## Archived V1 evidence
 
-[Compare the Vercel and Docker receipts](docs/BROWSER_RECEIPTS.md) for both smart accounts, incoming payments, transfers, revocations and all 20 failed attempts.
+The first version used one account contract with separate policies. The wallet no longer uses them. Testnet history expires, so `make verify-archive` checks the signed copies offline.
 
-[Earlier payment and ten Attack Lab receipts](docs/DEMO_RECEIPTS.md) · [Release manifest](deployments/testnet.json) · [Wasm checksums](contracts/release/SHA256SUMS) · [Archived ledger journal](docs/TRANSACTIONS.md)
+[Earlier payment and ten Attack Lab receipts](docs/DEMO_RECEIPTS.md) · [Archived ledger journal](docs/TRANSACTIONS.md) · [V1 contracts](contracts/README.md)
 
-| Contract | Stellar testnet ID |
+| V1 contract | Stellar testnet ID |
 | --- | --- |
-| ML-DSA verifier | [`CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y`](https://stellar.expert/explorer/testnet/contract/CD6XSRTUXFU7W7PH4GMKJEDTQTGC3Q6H3V3M3SQPSTKMOKKAXIIITO7Y) |
 | Presence policy | [`CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4`](https://stellar.expert/explorer/testnet/contract/CC6HYYVOZCDN3JKNJODUJ5Y4GHEFRXVER3VMVC7BQ2LUC2JF5YPZG2J4) |
 | Spending policy | [`CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54`](https://stellar.expert/explorer/testnet/contract/CBLMNTCQCM5DTGZAC5RSQ5CFDXAR5F5RV4YWKVUUP6FJGNPGJ5AZ7O54) |
 | Recipient allowlist | [`CBG5GKKUM4AXNLUTVV6FBXJ5LN535YWW5CVWQZUPVDAQZZUTT5YL6HNC`](https://stellar.expert/explorer/testnet/contract/CBG5GKKUM4AXNLUTVV6FBXJ5LN535YWW5CVWQZUPVDAQZZUTT5YL6HNC) |
 | Factory | [`CC4NECSLEFMBVTM7H22LNZFMIIIFFZKDJT7K4P5OCJWHRC3MCNRTKUYV`](https://stellar.expert/explorer/testnet/contract/CC4NECSLEFMBVTM7H22LNZFMIIIFFZKDJT7K4P5OCJWHRC3MCNRTKUYV) |
 | Reference account | [`CBZOCZRNSA5OXODPGXEEJINEKKGFZUPEMNTTQRSJ3NIFIBFULNEYARNP`](https://stellar.expert/explorer/testnet/contract/CBZOCZRNSA5OXODPGXEEJINEKKGFZUPEMNTTQRSJ3NIFIBFULNEYARNP) |
 
-The factory's reference account is unfunded. Each enrollment uses a new signer and a separate Guarded account. Find its address in **Receive**. The V1 policies, factory and reference account above document the earlier implementation. See the [Muse payment](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) and the [expired payment](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). Testnet history expires. Run `make verify-archive` for the signed offline evidence or `make verify-console FILE=proof.json` for a downloaded proof.
+The factory's reference account is unfunded. See the [Muse payment](https://stellar.expert/explorer/testnet/tx/0c05eb66b854d778a7d8ce38ff5b58845b14f926ff1434021b39a67de9fa33dc) and the [expired payment](https://stellar.expert/explorer/testnet/tx/15b982b2060c589ca142a93350d6ae27bb9a74b5fdd78035496f8fa274a57910). `make verify-console FILE=proof.json` checks a downloaded proof.
 
 <details>
 <summary>Archived testnet accounts and sample transactions</summary>

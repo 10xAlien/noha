@@ -222,6 +222,9 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
     .join("\n");
   const docs = `${readme}\n${site}\n${read("apps/web/src/app/demo/page.tsx")}`;
   const journal = read("docs/TRANSACTIONS.md");
+  const receipts = read("docs/BROWSER_RECEIPTS.md");
+  const onchain = read("docs/onchain.md");
+  const checksums = read("contracts/release/SHA256SUMS");
   const eeg = JSON.parse(read("deployments/eeg.json"));
   const browser = JSON.parse(read("deployments/console.json"));
   const muse = JSON.parse(read("deployments/muse-console.json"));
@@ -232,7 +235,10 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
     "account" | "allowlist" | "factory" | "verifier" | "presence" | "spending",
     { contractId: string }
   > = JSON.parse(read("deployments/testnet.json")).contracts;
+  // The account that this release made. The receipts guide lists it with each of its transactions.
+  const release = receipts.match(/\*\*Smart account\*\* \[`(C[A-Z2-7]{55})`\]/)?.[1] ?? "";
   const expected = [
+    release,
     browser.wallet,
     muse.wallet,
     singleDate.wallet,
@@ -261,7 +267,14 @@ test("status, developer links and UI receipts match the shipped evidence", () =>
     expect(readme).toContain(id);
   }
   expect(site).toContain(expiry.receipts.invalidSignature.hash);
-  for (const hash of docs.match(/\b[0-9a-f]{64}\b/g) ?? []) expect(journal).toContain(hash);
+  for (const hash of docs.match(/\b[0-9a-f]{64}\b/g) ?? [])
+    expect(`${journal}\n${receipts}`).toContain(hash);
+  expect(onchain).toContain(release);
+  for (const name of ["noha_guarded", "mldsa_verifier"]) {
+    const code = checksums.match(new RegExp(`^([0-9a-f]{64}) +${name}\\.wasm$`, "m"))?.[1] ?? name;
+    expect(onchain).toContain(code);
+    expect(readme).toContain(`${code.slice(0, 8)}…${code.slice(-8)}`);
+  }
   const targets = read("Makefile")
     .split("\n")
     .filter((s) => /^[a-z][a-z0-9 -]*:/.test(s))

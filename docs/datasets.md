@@ -23,7 +23,7 @@ The [static walkthrough](../scripts/site_replay.py) replays relative band powers
 
 ## Additional experiments
 
-Each dataset retains its own terms. Apache-2.0 covers the Noha code.
+Each dataset retains its own terms. Apache-2.0 covers the Noha code. We compared every licence below with its publisher on December 28, 2026. The figshare page for the Ahn recordings leaves its licence field empty, so that row follows the README inside the dataset.
 
 | Source and credit | Licence | Use in Noha |
 | --- | --- | --- |

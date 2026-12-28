@@ -253,6 +253,9 @@ Codex now owns the UI implementation alongside the platform. The [design handoff
 
 - Rebuild the seven contracts in CI and compare them with the release checksums. A runner on Linux and a Mac produce the same bytes. The README links to the runs on main and claims no status of its own.
 - Keep no exceptions for the secret scanner. The [security guide](SECURITY.md#secret-scan) names each flagged file and shows how to check it.
+- Name what the wallet uses today apart from what is archived. The README lists one dated account with the code that RPC returned for it. The V1 contracts keep their evidence in a section of their own.
+- Say that Docker serves a static wallet and deploys nothing. Your browser creates the account.
+- Ship the Phosphor licence beside the website icons, so both static builds carry it. The text is the project's own.
 
 ## 2026-12-28 · A shorter way to a real payment
 

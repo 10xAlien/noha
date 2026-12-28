@@ -10,7 +10,7 @@ An LSL publisher can forge timestamps, samples and metadata. The [wake estimates
 2. With consent, connect the headband over Bluetooth using a local Muse-compatible LSL publisher. Verify its [channel names, units and timing](#before-any-live-session). A publisher omitting units requires [explicit calibration settings](#verified-muse-outlet-without-unit-metadata).
 3. Open the printed `/live` URL. Enter the exact stream name, accept the processing notice and select **Connect headset**. Look for **LIVE** during acquisition. Follow the [enrollment and approval steps](#awake-to-sign).
 
-Docker feeds [recorded data](datasets.md#docker-replay) directly to the engine. It requires neither Bluetooth nor an LSL publisher.
+The Docker wallet replays [recorded data](datasets.md#docker-replay) in the browser. It needs no engine, Bluetooth or LSL publisher.
 
 ## Offline launcher
 

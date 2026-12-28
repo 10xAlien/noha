@@ -16,6 +16,6 @@ Update the tokens and assets in Figma and export them here. Import `tokens.css` 
 ## Licences
 
 - Icons: [Solar](https://github.com/480-Design/Solar-Icon-Set) by 480 Design, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [About page](../../apps/web/src/app/site/pages.tsx) includes the credit. The files are unmodified Line Duotone exports.
-- Website icons: [Phosphor](https://github.com/phosphor-icons/core) by Phosphor Icons, licensed under the MIT License. The files are unmodified exports.
+- Website icons: [Phosphor 2.1.1](https://github.com/phosphor-icons/core) by Phosphor Icons, licensed under the [MIT License](icons/site/LICENSE.txt). The drawings are unmodified. Some files have shorter names. The notice travels with the icons to `/ui/icons/site/LICENSE.txt` in both static builds.
 - Token glyphs: [cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons) by atomiclabs, CC0 1.0.
 - The [web app](../../apps/web/package.json) loads Geist, Geist Mono and Readex Pro through Fontsource. The landing hero and the browser wallet add [Lexend and Lexend Giga](../../apps/web/src/noha/fonts/OFL.txt). All five use the SIL Open Font License 1.1.
