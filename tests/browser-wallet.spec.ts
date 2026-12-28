@@ -1121,6 +1121,8 @@ test("History shows a receipt in full, and only after a ledger has answered", as
   );
 
   // Nothing is cut off, and nothing runs out of the page.
+  await page.keyboard.press("Tab");
+  await opener(payment).focus();
   for (const width of [320, 390, 768, 860, 1080, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(whole).toBeVisible();
@@ -1134,12 +1136,27 @@ test("History shows a receipt in full, and only after a ledger has answered", as
     ).toEqual([]);
     for (const target of [opener(payment), whole.getByRole("button")])
       expect((await target.boundingBox())?.height, `at ${width}px`).toBeGreaterThanOrEqual(44);
-    // The time under the name stays inside its row.
+    // The focus ring goes around the name. The list does not cut it off.
+    const ring = await opener(payment).evaluate((button) => {
+      const { outlineOffset, outlineStyle, outlineWidth } = getComputedStyle(button);
+      const reach = Number.parseFloat(outlineOffset) + Number.parseFloat(outlineWidth);
+      const box = button.getBoundingClientRect();
+      const list = button.closest(".page")?.getBoundingClientRect();
+      return {
+        style: outlineStyle,
+        room: box.left - reach - (list?.left ?? box.left),
+        bottom: box.bottom + reach,
+      };
+    });
+    expect(ring.style, `at ${width}px`).toBe("solid");
+    expect(ring.room, `at ${width}px`).toBeGreaterThanOrEqual(0);
+    // The time under the name stays inside its row, and below the ring.
     const [time, line] = [receipt(payment).locator(".narrow"), receipt(payment)];
     if (await time.isVisible()) {
       const [low, edge] = [await time.boundingBox(), await line.boundingBox()];
       if (!low || !edge) throw Error("No row on screen");
       expect(edge.y + edge.height - (low.y + low.height), `at ${width}px`).toBeGreaterThan(5);
+      expect(low.y - ring.bottom, `at ${width}px`).toBeGreaterThanOrEqual(0);
     }
   }
   await opener(payment).click();

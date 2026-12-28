@@ -1637,15 +1637,19 @@ body:has(> .noha) {
 .noha .receipts tr > .r {
   width: 11%;
 }
-/* In History a row opens to the whole receipt. Both buttons are 44px high to press, and take the height of
-   their text. */
+/* In History a row opens to the whole receipt. Both buttons are 44px high to press, but take the height of
+   their text and wear the focus ring around it. */
 .noha .receipts th button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   height: 44px;
-  margin: -12px 0;
+  margin: -12px;
+  padding: 0 12px;
   font: inherit;
+}
+.noha .receipts button:focus-visible {
+  outline-offset: -8px;
 }
 .noha .receipts th svg {
   width: 11px;
@@ -1674,9 +1678,13 @@ body:has(> .noha) {
 }
 .noha .whole-row dt button {
   height: 44px;
-  margin: -12px 0 -12px 12px;
+  margin: -12px -4px;
+  padding: 0 16px;
   color: var(--paper);
   font-size: 14px;
+}
+.noha .whole-row dt button:focus-visible {
+  outline-offset: -12px; /* the hash is right below */
 }
 /* where a column does not fit, what it says stands under the name */
 .noha .narrow {
@@ -1731,6 +1739,9 @@ body:has(> .noha) {
 }
 .noha .page.hist {
   top: calc(var(--ty) + 84px);
+  /* it scrolls, so it would cut off the focus ring of a row's name */
+  margin-left: -12px;
+  padding-left: 12px;
 }
 .noha .page.lab {
   top: 96px;
